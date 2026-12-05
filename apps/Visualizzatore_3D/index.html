@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Showroom 3D</title>
-<meta name="app-version" content="1.1.1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -149,20 +148,6 @@
   .switch input:checked::after { transform: translateX(18px); }
   .range { display: block; margin-top: 12px; font-size: 13px; color: var(--ink-dim); }
   .range input { width: 100%; accent-color: var(--brass); margin-top: 6px; }
-  .range b { float: right; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
-
-  details > summary {
-    list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
-    font-size: 15px; font-weight: 600; color: var(--brass); letter-spacing: .01em; padding: 2px 0;
-  }
-  details > summary::-webkit-details-marker { display: none; }
-  details > summary::after {
-    content: ""; width: 9px; height: 9px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
-    transform: rotate(45deg) translateY(-2px); transition: transform .2s; margin-right: 4px;
-  }
-  details[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
-  details > summary:hover { filter: brightness(1.12); }
-  details[open] > summary { margin-bottom: 12px; }
 
 
   .pads { display: flex; gap: 14px; align-items: center; margin-top: 14px; }
@@ -193,8 +178,6 @@
   .segbtn:hover { color: var(--ink); }
   .segbtn.on { background: var(--brass); color: #1b1608; }
   .seg-label { margin: 14px 0 0; font-size: 12.5px; color: var(--ink-dim); }
-
-  .version { margin: 6px 0 0; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.08); font-size: 12px; color: var(--ink-dim); text-align: center; letter-spacing: .02em; }
 
   :focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 
@@ -294,42 +277,6 @@
     <button class="linkbtn" id="resetColor">Ripristina i colori originali</button>
   </section>
 
-  <section id="texSection">
-    <details id="texDetails">
-      <summary>Texture personalizzata</summary>
-      <p class="note" id="texTarget" style="margin-top:0"></p>
-      <div class="row" style="margin-top:10px">
-        <button class="btn" id="texLoad">Carica immagine</button>
-        <button class="btn ghost" id="texRemove" disabled>Rimuovi</button>
-      </div>
-      <input type="file" id="texInput" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden>
-      <p class="note">JPG o PNG. Il colore scelto qui sopra fa da tinta: con il bianco vedi i colori originali dell'immagine.</p>
-      <div id="texControls" hidden>
-        <label class="range">Grandezza in orizzontale <b id="vSu"></b>
-          <input type="range" id="texSu" min="-1" max="1" step="0.01" value="0"></label>
-        <label class="range">Grandezza in verticale <b id="vSv"></b>
-          <input type="range" id="texSv" min="-1" max="1" step="0.01" value="0"></label>
-        <label class="switch"><span>Mantieni le proporzioni</span><input type="checkbox" id="texLock" checked></label>
-        <p class="note" style="margin-top:2px">×1 = l'immagine copre il componente una volta. Sotto ×1 diventa più piccola e si ripete, sopra ×1 si ingrandisce.</p>
-        <label class="range">Sposta in orizzontale <b id="vOu"></b>
-          <input type="range" id="texOu" min="-1" max="1" step="0.01" value="0"></label>
-        <label class="range">Sposta in verticale <b id="vOv"></b>
-          <input type="range" id="texOv" min="-1" max="1" step="0.01" value="0"></label>
-        <label class="range">Rotazione <b id="vRot"></b>
-          <input type="range" id="texRot" min="0" max="360" step="1" value="0"></label>
-        <select id="texWrap" aria-label="Comportamento ai bordi">
-          <option value="10497">Ripeti l'immagine</option>
-          <option value="33648">Ripeti a specchio</option>
-          <option value="33071">Estendi i bordi</option>
-        </select>
-        <div class="row" style="margin-top:10px">
-          <button class="btn ghost" id="texRot90">Ruota di 90°</button>
-          <button class="btn ghost" id="texReset">Azzera mapping</button>
-        </div>
-      </div>
-    </details>
-  </section>
-
   <section id="flameSection">
     <h2>Fiamma</h2>
     <label class="switch"><span>Fiamma animata (video)</span><input type="checkbox" id="flameToggle" disabled></label>
@@ -383,7 +330,6 @@
     </label>
     <button class="linkbtn" id="resetCam">Riporta la camera al centro</button>
   </section>
-  <p class="version" id="appVersion"></p>
 </aside>
 
 <script type="module">
@@ -403,11 +349,6 @@ try { customElements.get("model-viewer").meshoptDecoderLocation = "https://cdn.j
 
 const $ = (id) => document.getElementById(id);
 const viewer = $("viewer");
-
-/* Versione dell'app: da aggiornare a ogni modifica (numero.funzioni.correzioni) */
-const APP_VERSION = "1.1.1", APP_DATE = "2026-12-05";
-$("appVersion").textContent = `Showroom 3D · versione ${APP_VERSION} · ${APP_DATE}`;
-console.info("Showroom 3D", APP_VERSION);
 
 /* ------------------------------------------------------------------
    Menu laterale (si nasconde per vedere meglio il prodotto)
@@ -666,7 +607,6 @@ function hexOf(rgba) {
 }
 
 function buildMaterials() {
-  texRecs.clear();
   const model = viewer.model;
   const mats = model ? model.materials : [];
   originals = new Map();
@@ -695,7 +635,6 @@ function applyColor(hex) {
 
 function syncSwatchState() {
   const m = currentMat(); if (!m) return;
-  syncTexUI();
   const cur = hexOf(m.pbrMetallicRoughness.baseColorFactor).toLowerCase();
   document.querySelectorAll(".sw").forEach((s) => s.classList.toggle("active", s.dataset.c.toLowerCase() === cur));
   $("customColor").value = cur;
@@ -705,7 +644,6 @@ document.querySelectorAll(".sw").forEach((s) => (s.onclick = () => applyColor(s.
 $("customColor").oninput = (e) => applyColor(e.target.value);
 $("matSelect").onchange = syncSwatchState;
 $("resetColor").onclick = () => {
-  [...texRecs.keys()].forEach(removeTex);
   originals.forEach((rgba, m) => { if (!isFlame(m)) m.pbrMetallicRoughness.setBaseColorFactor(rgba); });
   syncSwatchState(); toast("Colori originali ripristinati");
 };
@@ -798,12 +736,11 @@ function renderFlame(f, srcEl) {
   // il nero diventa trasparente: la trasparenza segue la luminosità del pixel
   const img = ctx.getImageData(0, 0, w, h), d = img.data;
   const lo = (st.thr / 100) * 255, span = Math.max(20, 170 - lo);
-  const pre = f.mode === "image";
   for (let i = 0; i < d.length; i += 4) {
     const A = d[i + 3];
     if (A === 0) continue;
     let r = d[i], g = d[i + 1], b = d[i + 2];
-    if (pre && A < 255) { const k = A / 255; r *= k; g *= k; b *= k; }   // solo immagine fissa: se già semitrasparente conta come "su nero"
+    if (A < 255) { const k = A / 255; r *= k; g *= k; b *= k; }   // un'immagine già semitrasparente conta come "su nero"
     const a = r > g ? (r > b ? r : b) : (g > b ? g : b);
     if (a <= lo) { d[i + 3] = 0; continue; }
     const al = Math.min(1, (a - lo) / span);
@@ -864,6 +801,7 @@ function makeCanvasFor(f, key, w0, h0) {      // una texture per sorgente: video
     const k = Math.min(1, 640 / Math.max(w0, h0));
     canvas.width = Math.max(2, Math.round(w0 * k)); canvas.height = Math.max(2, Math.round(h0 * k));
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    try { tex.sampler.setWrapS("ClampToEdge"); tex.sampler.setWrapT("ClampToEdge"); } catch (e) {}
     f.cache[key] = { tex, canvas, ctx };
   }
   ({ tex: f.tex, canvas: f.canvas, ctx: f.ctx } = f.cache[key]);
@@ -1049,113 +987,6 @@ $("saveGlb").onclick = async () => {
     }
   }
 };
-
-/* ------------------------------------------------------------------
-   Texture personalizzata (JPG / PNG) sul componente selezionato
-------------------------------------------------------------------- */
-const texRecs = new Map();                     // materiale -> { tex, name, st, saved }
-const TEX_DEFAULT = { su: 1, sv: 1, ou: 0, ov: 0, rot: 0, lock: true, wrap: 10497 };
-const curRec = () => texRecs.get(currentMat());
-
-function applyTexMapping(rec) {
-  // Scala e rotazione avvengono attorno al centro dell'immagine; lo spostamento è "l'immagine va verso destra / verso l'alto".
-  const s = rec.st, th = (s.rot * Math.PI) / 180, c = Math.cos(th), n = Math.sin(th);
-  const rx = 1 / s.su, ry = 1 / s.sv;                      // più grande = meno ripetizioni
-  const mx = 0.5 * (rx * c + rx * n), my = 0.5 * (-ry * n + ry * c);
-  const sm = rec.tex.sampler;
-  sm.setWrapS(s.wrap); sm.setWrapT(s.wrap);
-  sm.setScale({ u: rx, v: ry });
-  sm.setRotation(th);
-  sm.setOffset({ u: 0.5 - mx - s.ou, v: 0.5 - my + s.ov });
-}
-
-function syncTexUI() {
-  const m = currentMat(), rec = m && texRecs.get(m);
-  $("texTarget").textContent = m
-    ? "Componente: " + ($("matSelect").selectedOptions[0]?.text || "") + (rec ? " · " + rec.name : "")
-    : "Carica prima un modello.";
-  $("texLoad").disabled = !m;
-  $("texRemove").disabled = !rec;
-  $("texControls").hidden = !rec;
-  if (!rec) return;
-  const s = rec.st;
-  const set = (id, v, out, fmt) => { $(id).value = v; $(out).textContent = fmt(v); };
-  set("texSu", Math.log10(s.su), "vSu", () => "×" + s.su.toFixed(2));
-  set("texSv", Math.log10(s.sv), "vSv", () => "×" + s.sv.toFixed(2));
-  set("texOu", s.ou, "vOu", (v) => (+v).toFixed(2));
-  set("texOv", s.ov, "vOv", (v) => (+v).toFixed(2));
-  set("texRot", s.rot, "vRot", (v) => Math.round(v) + "°");
-  $("texLock").checked = s.lock;
-  $("texWrap").value = String(s.wrap);
-}
-
-async function prepareImage(file) {           // riduce a 2048 px al massimo, così resta leggera anche nel GLB salvato
-  const bmp = await createImageBitmap(file);
-  const k = Math.min(1, 2048 / Math.max(bmp.width, bmp.height));
-  const c = document.createElement("canvas");
-  c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
-  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
-  const png = file.type === "image/png";
-  const mime = png ? "image/png" : "image/jpeg";
-  const blob = await new Promise((res) => c.toBlob(res, mime, 0.92));
-  return { url: URL.createObjectURL(blob), mime };
-}
-
-function removeTex(m) {
-  const rec = texRecs.get(m); if (!rec) return;
-  m.pbrMetallicRoughness.baseColorTexture.setTexture(rec.saved.tex);
-  m.pbrMetallicRoughness.setBaseColorFactor(rec.saved.factor);
-  texRecs.delete(m);
-}
-
-$("texLoad").onclick = () => $("texInput").click();
-$("texInput").onchange = async (e) => {
-  const file = e.target.files[0]; e.target.value = "";
-  const m = currentMat(); if (!file || !m) return;
-  try {
-    const { url, mime } = await prepareImage(file);
-    const tex = await viewer.createTexture(url, mime);
-    URL.revokeObjectURL(url);
-    if (!tex) throw new Error("texture non creata");
-    let rec = texRecs.get(m);
-    if (!rec) {
-      rec = { st: { ...TEX_DEFAULT }, saved: {
-        tex: m.pbrMetallicRoughness.baseColorTexture.texture || null,
-        factor: [...m.pbrMetallicRoughness.baseColorFactor],
-      } };
-      texRecs.set(m, rec);
-    }
-    rec.tex = tex; rec.name = file.name;
-    m.pbrMetallicRoughness.baseColorTexture.setTexture(tex);
-    m.pbrMetallicRoughness.setBaseColorFactor([1, 1, 1, 1]);      // bianco: l'immagine appare coi suoi colori
-    applyTexMapping(rec);
-    syncSwatchState();
-    toast("Texture applicata: " + file.name, 2200);
-  } catch (err) {
-    console.error(err); toast("Non riesco a usare questa immagine (servono JPG o PNG)");
-  }
-};
-$("texRemove").onclick = () => { removeTex(currentMat()); syncSwatchState(); toast("Texture rimossa", 1800); };
-
-[["texSu", "su"], ["texSv", "sv"], ["texOu", "ou"], ["texOv", "ov"], ["texRot", "rot"]].forEach(([id, key]) => {
-  $(id).oninput = (e) => {
-    const rec = curRec(); if (!rec) return;
-    const isSize = key === "su" || key === "sv";
-    const v = isSize ? Math.pow(10, +e.target.value) : +e.target.value;      // la grandezza va da ×0,1 a ×10
-    rec.st[key] = v;
-    if (rec.st.lock && isSize) rec.st.su = rec.st.sv = v;
-    applyTexMapping(rec); syncTexUI();
-  };
-});
-$("texLock").onchange = (e) => {
-  const rec = curRec(); if (!rec) return;
-  rec.st.lock = e.target.checked;
-  if (rec.st.lock) { rec.st.sv = rec.st.su; applyTexMapping(rec); }
-  syncTexUI();
-};
-$("texWrap").onchange = (e) => { const rec = curRec(); if (!rec) return; rec.st.wrap = +e.target.value; applyTexMapping(rec); };
-$("texRot90").onclick = () => { const rec = curRec(); if (!rec) return; rec.st.rot = (rec.st.rot + 90) % 360; applyTexMapping(rec); syncTexUI(); };
-$("texReset").onclick = () => { const rec = curRec(); if (!rec) return; rec.st = { ...TEX_DEFAULT }; applyTexMapping(rec); syncTexUI(); };
 
 /* ------------------------------------------------------------------
    Clic sul prodotto: seleziona il componente nella tendina
