@@ -989,6 +989,54 @@ $("saveGlb").onclick = async () => {
 };
 
 /* ------------------------------------------------------------------
+   Clic sul prodotto: seleziona il componente nella tendina
+------------------------------------------------------------------- */
+function flashMaterial(m) {                    // breve lampo per far vedere quale parte è stata presa
+  if (m._flash) return;
+  try {
+    const prev = [...m.emissiveFactor];
+    m._flash = true;
+    m.setEmissiveFactor([0.5, 0.38, 0.12]);
+    setTimeout(() => { try { m.setEmissiveFactor(prev); } catch (e) {} m._flash = false; }, 380);
+  } catch (e) { m._flash = false; }
+}
+const sameMat = (a, b) => a === b || (a.index !== undefined && a.index === b.index);
+
+function pickAt(x, y) {
+  let m = null;
+  try { m = viewer.materialFromPoint(x, y); } catch (e) { return; }
+  if (!m) return;
+  const ci = colorable.findIndex((c) => sameMat(c, m));
+  if (ci >= 0) {
+    $("matSelect").value = ci;
+    syncSwatchState();
+    flashMaterial(colorable[ci]);
+    toast("Componente: " + $("matSelect").options[ci].text, 1800);
+    if (document.body.classList.contains("panel-hidden")) setPanel(true);
+    $("colorSection").scrollIntoView({ block: "nearest", behavior: "smooth" });
+    return;
+  }
+  const fi = flames.findIndex((f) => sameMat(f.m, m));
+  if (fi >= 0) {
+    $("flameSelect").value = fi;
+    syncFlameControls();
+    toast("Fiamma: " + flames[fi].m.name, 1800);
+    if (document.body.classList.contains("panel-hidden")) setPanel(true);
+    $("flameSection").scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+}
+
+let downPt = null;
+viewer.addEventListener("pointerdown", (e) => { downPt = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+viewer.addEventListener("pointerup", (e) => {
+  const d = downPt; downPt = null;
+  if (!d || !viewer.model) return;
+  if (e.target.closest && e.target.closest("[slot=ar-button]")) return;
+  if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || performance.now() - d.t > 600) return;   // era una rotazione, non un clic
+  pickAt(e.clientX, e.clientY);
+});
+
+/* ------------------------------------------------------------------
    Eventi del viewer e controlli vista
 ------------------------------------------------------------------- */
 viewer.addEventListener("load", () => {
