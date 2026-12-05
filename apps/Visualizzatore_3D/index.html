@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Showroom 3D</title>
-<meta name="app-version" content="1.1.0">
+<meta name="app-version" content="1.1.1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -405,7 +405,7 @@ const $ = (id) => document.getElementById(id);
 const viewer = $("viewer");
 
 /* Versione dell'app: da aggiornare a ogni modifica (numero.funzioni.correzioni) */
-const APP_VERSION = "1.1.0", APP_DATE = "2026-12-05";
+const APP_VERSION = "1.1.1", APP_DATE = "2026-12-05";
 $("appVersion").textContent = `Showroom 3D · versione ${APP_VERSION} · ${APP_DATE}`;
 console.info("Showroom 3D", APP_VERSION);
 
@@ -798,11 +798,12 @@ function renderFlame(f, srcEl) {
   // il nero diventa trasparente: la trasparenza segue la luminosità del pixel
   const img = ctx.getImageData(0, 0, w, h), d = img.data;
   const lo = (st.thr / 100) * 255, span = Math.max(20, 170 - lo);
+  const pre = f.mode === "image";
   for (let i = 0; i < d.length; i += 4) {
     const A = d[i + 3];
     if (A === 0) continue;
     let r = d[i], g = d[i + 1], b = d[i + 2];
-    if (A < 255) { const k = A / 255; r *= k; g *= k; b *= k; }   // un'immagine già semitrasparente conta come "su nero"
+    if (pre && A < 255) { const k = A / 255; r *= k; g *= k; b *= k; }   // solo immagine fissa: se già semitrasparente conta come "su nero"
     const a = r > g ? (r > b ? r : b) : (g > b ? g : b);
     if (a <= lo) { d[i + 3] = 0; continue; }
     const al = Math.min(1, (a - lo) / span);
@@ -863,7 +864,6 @@ function makeCanvasFor(f, key, w0, h0) {      // una texture per sorgente: video
     const k = Math.min(1, 640 / Math.max(w0, h0));
     canvas.width = Math.max(2, Math.round(w0 * k)); canvas.height = Math.max(2, Math.round(h0 * k));
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    try { tex.sampler.setWrapS(33071); tex.sampler.setWrapT(33071); } catch (e) {}
     f.cache[key] = { tex, canvas, ctx };
   }
   ({ tex: f.tex, canvas: f.canvas, ctx: f.ctx } = f.cache[key]);
