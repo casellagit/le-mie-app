@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Showroom 3D</title>
-<meta name="app-version" content="1.0.0">
+<meta name="app-version" content="1.1.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -305,11 +305,12 @@
       <input type="file" id="texInput" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden>
       <p class="note">JPG o PNG. Il colore scelto qui sopra fa da tinta: con il bianco vedi i colori originali dell'immagine.</p>
       <div id="texControls" hidden>
-        <label class="range">Ripetizione orizzontale <b id="vSu"></b>
-          <input type="range" id="texSu" min="0.1" max="10" step="0.05" value="1"></label>
-        <label class="range">Ripetizione verticale <b id="vSv"></b>
-          <input type="range" id="texSv" min="0.1" max="10" step="0.05" value="1"></label>
+        <label class="range">Grandezza in orizzontale <b id="vSu"></b>
+          <input type="range" id="texSu" min="-1" max="1" step="0.01" value="0"></label>
+        <label class="range">Grandezza in verticale <b id="vSv"></b>
+          <input type="range" id="texSv" min="-1" max="1" step="0.01" value="0"></label>
         <label class="switch"><span>Mantieni le proporzioni</span><input type="checkbox" id="texLock" checked></label>
+        <p class="note" style="margin-top:2px">×1 = l'immagine copre il componente una volta. Sotto ×1 diventa più piccola e si ripete, sopra ×1 si ingrandisce.</p>
         <label class="range">Sposta in orizzontale <b id="vOu"></b>
           <input type="range" id="texOu" min="-1" max="1" step="0.01" value="0"></label>
         <label class="range">Sposta in verticale <b id="vOv"></b>
@@ -404,7 +405,7 @@ const $ = (id) => document.getElementById(id);
 const viewer = $("viewer");
 
 /* Versione dell'app: da aggiornare a ogni modifica (numero.funzioni.correzioni) */
-const APP_VERSION = "1.0.0", APP_DATE = "2026-12-05";
+const APP_VERSION = "1.1.0", APP_DATE = "2026-12-05";
 $("appVersion").textContent = `Showroom 3D · versione ${APP_VERSION} · ${APP_DATE}`;
 console.info("Showroom 3D", APP_VERSION);
 
@@ -1059,10 +1060,11 @@ const curRec = () => texRecs.get(currentMat());
 function applyTexMapping(rec) {
   // Scala e rotazione avvengono attorno al centro dell'immagine; lo spostamento è "l'immagine va verso destra / verso l'alto".
   const s = rec.st, th = (s.rot * Math.PI) / 180, c = Math.cos(th), n = Math.sin(th);
-  const mx = 0.5 * (s.su * c + s.su * n), my = 0.5 * (-s.sv * n + s.sv * c);
+  const rx = 1 / s.su, ry = 1 / s.sv;                      // più grande = meno ripetizioni
+  const mx = 0.5 * (rx * c + rx * n), my = 0.5 * (-ry * n + ry * c);
   const sm = rec.tex.sampler;
   sm.setWrapS(s.wrap); sm.setWrapT(s.wrap);
-  sm.setScale({ u: s.su, v: s.sv });
+  sm.setScale({ u: rx, v: ry });
   sm.setRotation(th);
   sm.setOffset({ u: 0.5 - mx - s.ou, v: 0.5 - my + s.ov });
 }
@@ -1078,8 +1080,8 @@ function syncTexUI() {
   if (!rec) return;
   const s = rec.st;
   const set = (id, v, out, fmt) => { $(id).value = v; $(out).textContent = fmt(v); };
-  set("texSu", s.su, "vSu", (v) => "×" + (+v).toFixed(2));
-  set("texSv", s.sv, "vSv", (v) => "×" + (+v).toFixed(2));
+  set("texSu", Math.log10(s.su), "vSu", () => "×" + s.su.toFixed(2));
+  set("texSv", Math.log10(s.sv), "vSv", () => "×" + s.sv.toFixed(2));
   set("texOu", s.ou, "vOu", (v) => (+v).toFixed(2));
   set("texOv", s.ov, "vOv", (v) => (+v).toFixed(2));
   set("texRot", s.rot, "vRot", (v) => Math.round(v) + "°");
@@ -1138,8 +1140,10 @@ $("texRemove").onclick = () => { removeTex(currentMat()); syncSwatchState(); toa
 [["texSu", "su"], ["texSv", "sv"], ["texOu", "ou"], ["texOv", "ov"], ["texRot", "rot"]].forEach(([id, key]) => {
   $(id).oninput = (e) => {
     const rec = curRec(); if (!rec) return;
-    rec.st[key] = +e.target.value;
-    if (rec.st.lock && (key === "su" || key === "sv")) rec.st.su = rec.st.sv = +e.target.value;
+    const isSize = key === "su" || key === "sv";
+    const v = isSize ? Math.pow(10, +e.target.value) : +e.target.value;      // la grandezza va da ×0,1 a ×10
+    rec.st[key] = v;
+    if (rec.st.lock && isSize) rec.st.su = rec.st.sv = v;
     applyTexMapping(rec); syncTexUI();
   };
 });
