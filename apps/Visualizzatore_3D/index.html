@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Showroom 3D</title>
-<meta name="app-version" content="1.1.2">
+<meta name="app-version" content="1.2.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -305,6 +305,21 @@
       <input type="file" id="texInput" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden>
       <p class="note">JPG o PNG. Il colore scelto qui sopra fa da tinta: con il bianco vedi i colori originali dell'immagine.</p>
       <div id="texControls" hidden>
+        <div id="texProjBox">
+          <p class="seg-label" style="margin-top:0">Come l'immagine si avvolge sul componente</p>
+          <select id="texProj" aria-label="Proiezione della texture">
+            <option value="orig">Originale del modello</option>
+            <option value="cyl">Cilindrica (parti tonde)</option>
+            <option value="sph">Sferica</option>
+            <option value="box">A scatola (da ogni lato)</option>
+          </select>
+          <select id="texAxis" aria-label="Asse della proiezione" hidden>
+            <option value="1">Intorno all'asse verticale (Y)</option>
+            <option value="0">Intorno all'asse X</option>
+            <option value="2">Intorno all'asse Z</option>
+          </select>
+          <p class="note">Se su una parte tonda la texture è deformata o stirata, prova «Cilindrica»; se non basta, «A scatola».</p>
+        </div>
         <label class="range">Grandezza in orizzontale <b id="vSu"></b>
           <input type="range" id="texSu" min="-1" max="1" step="0.01" value="0"></label>
         <label class="range">Grandezza in verticale <b id="vSv"></b>
@@ -406,7 +421,7 @@ const $ = (id) => document.getElementById(id);
 const viewer = $("viewer");
 
 /* Versione dell'app: da aggiornare a ogni modifica (numero.funzioni.correzioni) */
-const APP_VERSION = "1.1.2", APP_DATE = "2026-12-05";
+const APP_VERSION = "1.2.0", APP_DATE = "2026-12-05";
 $("appVersion").textContent = `Showroom 3D · versione ${APP_VERSION} · ${APP_DATE}`;
 console.info("Showroom 3D", APP_VERSION);
 
@@ -1062,7 +1077,7 @@ $("saveGlb").onclick = async () => {
    Texture personalizzata (JPG / PNG) sul componente selezionato
 ------------------------------------------------------------------- */
 const texRecs = new Map();                     // materiale -> { tex, name, st, saved }
-const TEX_DEFAULT = { su: 1, sv: 1, ou: 0, ov: 0, rot: 0, lock: true, wrap: 10497 };
+const TEX_DEFAULT = { su: 1, sv: 1, ou: 0, ov: 0, rot: 0, lock: true, wrap: 10497, proj: "orig", axis: 1 };
 const curRec = () => texRecs.get(currentMat());
 
 function applyTexMapping(rec) {
@@ -1093,6 +1108,10 @@ function syncTexUI() {
   set("texOu", s.ou, "vOu", (v) => (+v).toFixed(2));
   set("texOv", s.ov, "vOv", (v) => (+v).toFixed(2));
   set("texRot", s.rot, "vRot", (v) => Math.round(v) + "°");
+  $("texProjBox").hidden = !threeScene();
+  $("texProj").value = s.proj || "orig";
+  $("texAxis").value = String(s.axis ?? 1);
+  $("texAxis").hidden = !(s.proj === "cyl" || s.proj === "sph");
   $("texLock").checked = s.lock;
   $("texWrap").value = String(s.wrap);
 }
@@ -1109,8 +1128,70 @@ async function prepareImage(file) {           // riduce a 2048 px al massimo, co
   return { url: URL.createObjectURL(blob), mime };
 }
 
+/* ---- Proiezione delle coordinate UV (per superfici tonde dove le UV originali deformano la texture) ---- */
+const symOf = (obj, desc) => Object.getOwnPropertySymbols(obj).find((x) => x.description === desc);
+function threeScene() { const sy = symOf(viewer, "scene"); return sy ? viewer[sy] : null; }
+function threeMaterialsOf(m) { const sy = symOf(m, "correlatedObjects"); return sy && m[sy] ? [...m[sy]] : []; }
+
+function projectedGeometry(g, mode, axis) {
+  const ng = g.index ? g.toNonIndexed() : g.clone();      // senza indici: ogni triangolo ha le sue UV
+  const pos = ng.attributes.position, n = pos.count;
+  const P = new Float32Array(n * 3);
+  const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) {
+    const v = k === 0 ? pos.getX(i) : k === 1 ? pos.getY(i) : pos.getZ(i);
+    P[i * 3 + k] = v; if (v < mn[k]) mn[k] = v; if (v > mx[k]) mx[k] = v;
+  }
+  const size = [0, 1, 2].map((k) => mx[k] - mn[k]), ctr = [0, 1, 2].map((k) => (mn[k] + mx[k]) / 2);
+  const maxd = Math.max(...size) || 1;
+  const uv = new Float32Array(n * 2);
+  const h = axis, a = (axis + 1) % 3, b = (axis + 2) % 3;
+  const R = Math.max(size[a], size[b]) / 2 || maxd / 2;
+  for (let t = 0; t < n; t += 3) {
+    if (mode === "box") {
+      const e1 = [0, 1, 2].map((k) => P[(t + 1) * 3 + k] - P[t * 3 + k]);
+      const e2 = [0, 1, 2].map((k) => P[(t + 2) * 3 + k] - P[t * 3 + k]);
+      const nr = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+      const ax = Math.abs(nr[0]) >= Math.abs(nr[1]) && Math.abs(nr[0]) >= Math.abs(nr[2]) ? 0 : Math.abs(nr[1]) >= Math.abs(nr[2]) ? 1 : 2;
+      const [ca, cb] = ax === 0 ? [2, 1] : ax === 1 ? [0, 2] : [0, 1];
+      for (let j = 0; j < 3; j++) {
+        const i = t + j;
+        uv[i * 2] = (nr[ax] < 0 ? mx[ca] - P[i * 3 + ca] : P[i * 3 + ca] - mn[ca]) / maxd;
+        uv[i * 2 + 1] = (P[i * 3 + cb] - mn[cb]) / maxd;
+      }
+    } else {
+      for (let j = 0; j < 3; j++) {
+        const i = t + j, dx = P[i * 3 + a] - ctr[a], dz = P[i * 3 + b] - ctr[b];
+        uv[i * 2] = Math.atan2(dx, dz) / (2 * Math.PI) + 0.5;
+        if (mode === "cyl") uv[i * 2 + 1] = (P[i * 3 + h] - mn[h]) / (2 * Math.PI * R);
+        else {
+          const dy = P[i * 3 + h] - ctr[h], r = Math.hypot(dx, dz, dy) || 1;
+          uv[i * 2 + 1] = Math.acos(Math.max(-1, Math.min(1, dy / r))) / Math.PI;
+        }
+      }
+      const u0 = uv[t * 2], u1 = uv[(t + 1) * 2], u2 = uv[(t + 2) * 2];     // triangoli a cavallo della "cucitura": si portano dallo stesso lato
+      if (Math.max(u0, u1, u2) - Math.min(u0, u1, u2) > 0.5) for (let j = 0; j < 3; j++) if (uv[(t + j) * 2] < 0.5) uv[(t + j) * 2] += 1;
+    }
+  }
+  ng.setAttribute("uv", new pos.constructor(uv, 2));
+  return ng;
+}
+
+function applyProjection(m, mode, axis) {
+  const sc = threeScene(); if (!sc) return false;
+  const found = new Set(threeMaterialsOf(m));
+  sc.traverse((o) => {
+    if (!o.isMesh || !o.geometry || Array.isArray(o.material)) return;
+    if (found.size ? !found.has(o.material) : o.material.name !== m.name) return;
+    if (!o.userData._origGeom) o.userData._origGeom = o.geometry;
+    o.geometry = mode === "orig" ? o.userData._origGeom : projectedGeometry(o.userData._origGeom, mode, axis);
+  });
+  return true;
+}
+
 function removeTex(m) {
   const rec = texRecs.get(m); if (!rec) return;
+  try { applyProjection(m, "orig", 1); } catch (e) { console.warn(e); }
   m.pbrMetallicRoughness.baseColorTexture.setTexture(rec.saved.tex);
   m.pbrMetallicRoughness.setBaseColorFactor(rec.saved.factor);
   texRecs.delete(m);
@@ -1163,7 +1244,20 @@ $("texLock").onchange = (e) => {
 };
 $("texWrap").onchange = (e) => { const rec = curRec(); if (!rec) return; rec.st.wrap = +e.target.value; applyTexMapping(rec); };
 $("texRot90").onclick = () => { const rec = curRec(); if (!rec) return; rec.st.rot = (rec.st.rot + 90) % 360; applyTexMapping(rec); syncTexUI(); };
-$("texReset").onclick = () => { const rec = curRec(); if (!rec) return; rec.st = { ...TEX_DEFAULT }; applyTexMapping(rec); syncTexUI(); };
+$("texReset").onclick = () => {
+  const rec = curRec(); if (!rec) return;
+  rec.st = { ...TEX_DEFAULT };
+  try { applyProjection(currentMat(), "orig", 1); } catch (e) { console.warn(e); }
+  applyTexMapping(rec); syncTexUI();
+};
+const reproject = () => {
+  const rec = curRec(); if (!rec) return;
+  try { if (!applyProjection(currentMat(), rec.st.proj, rec.st.axis)) toast("Proiezione non disponibile"); }
+  catch (e) { console.error(e); toast("Non riesco a cambiare la proiezione di questo componente"); }
+  syncTexUI();
+};
+$("texProj").onchange = (e) => { const rec = curRec(); if (!rec) return; rec.st.proj = e.target.value; reproject(); };
+$("texAxis").onchange = (e) => { const rec = curRec(); if (!rec) return; rec.st.axis = +e.target.value; reproject(); };
 
 /* ------------------------------------------------------------------
    Clic sul prodotto: seleziona il componente nella tendina
