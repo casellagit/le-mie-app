@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Showroom 3D</title>
-<meta name="app-version" content="1.2.0">
+<meta name="app-version" content="1.3.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -294,6 +294,15 @@
     <button class="linkbtn" id="resetColor">Ripristina i colori originali</button>
   </section>
 
+  <section id="opSection">
+    <h2>Trasparenza</h2>
+    <p class="note" id="opTarget" style="margin-top:0"></p>
+    <label class="range">Opacità <b id="vOp"></b>
+      <input type="range" id="opRange" min="0" max="100" step="1" value="100"></label>
+    <label class="switch"><span>Nascondi il componente</span><input type="checkbox" id="opHide"></label>
+    <button class="linkbtn" id="opReset" style="margin-top:6px">Ripristina la visibilità</button>
+  </section>
+
   <section id="texSection">
     <details id="texDetails">
       <summary>Texture personalizzata</summary>
@@ -421,7 +430,7 @@ const $ = (id) => document.getElementById(id);
 const viewer = $("viewer");
 
 /* Versione dell'app: da aggiornare a ogni modifica (numero.funzioni.correzioni) */
-const APP_VERSION = "1.2.0", APP_DATE = "2026-12-05";
+const APP_VERSION = "1.3.0", APP_DATE = "2026-12-05";
 $("appVersion").textContent = `Showroom 3D · versione ${APP_VERSION} · ${APP_DATE}`;
 console.info("Showroom 3D", APP_VERSION);
 
@@ -682,7 +691,7 @@ function hexOf(rgba) {
 }
 
 function buildMaterials() {
-  texRecs.clear();
+  texRecs.clear(); opRecs.clear();
   const model = viewer.model;
   const mats = model ? model.materials : [];
   originals = new Map();
@@ -705,13 +714,14 @@ function currentMat() { return colorable[+$("matSelect").value || 0]; }
 function applyColor(hex) {
   const m = currentMat(); if (!m) return;
   m.pbrMetallicRoughness.setBaseColorFactor(hex);
+  reapplyOpacity(m);                            // il colore non deve cancellare la trasparenza
   $("customColor").value = hex;
   syncSwatchState();
 }
 
 function syncSwatchState() {
   const m = currentMat(); if (!m) return;
-  syncTexUI();
+  syncTexUI(); syncOpacityUI();
   const cur = hexOf(m.pbrMetallicRoughness.baseColorFactor).toLowerCase();
   document.querySelectorAll(".sw").forEach((s) => s.classList.toggle("active", s.dataset.c.toLowerCase() === cur));
   $("customColor").value = cur;
@@ -722,6 +732,7 @@ $("customColor").oninput = (e) => applyColor(e.target.value);
 $("matSelect").onchange = syncSwatchState;
 $("resetColor").onclick = () => {
   [...texRecs.keys()].forEach(removeTex);
+  resetAllOpacity();
   originals.forEach((rgba, m) => { if (!isFlame(m)) m.pbrMetallicRoughness.setBaseColorFactor(rgba); });
   syncSwatchState(); toast("Colori originali ripristinati");
 };
@@ -1095,7 +1106,7 @@ function applyTexMapping(rec) {
 function syncTexUI() {
   const m = currentMat(), rec = m && texRecs.get(m);
   $("texTarget").textContent = m
-    ? "Componente: " + ($("matSelect").selectedOptions[0]?.text || "") + (rec ? " · " + rec.name : "")
+    ? "Componente: " + (optBase($("matSelect").selectedOptions[0])) + (rec ? " · " + rec.name : "")
     : "Carica prima un modello.";
   $("texLoad").disabled = !m;
   $("texRemove").disabled = !rec;
@@ -1195,6 +1206,7 @@ function removeTex(m) {
   m.pbrMetallicRoughness.baseColorTexture.setTexture(rec.saved.tex);
   m.pbrMetallicRoughness.setBaseColorFactor(rec.saved.factor);
   texRecs.delete(m);
+  reapplyOpacity(m);
 }
 
 $("texLoad").onclick = () => $("texInput").click();
@@ -1217,6 +1229,7 @@ $("texInput").onchange = async (e) => {
     rec.tex = tex; rec.name = file.name;
     m.pbrMetallicRoughness.baseColorTexture.setTexture(tex);
     m.pbrMetallicRoughness.setBaseColorFactor([1, 1, 1, 1]);      // bianco: l'immagine appare coi suoi colori
+    reapplyOpacity(m);
     applyTexMapping(rec);
     syncSwatchState();
     toast("Texture applicata: " + file.name, 2200);
@@ -1258,6 +1271,74 @@ const reproject = () => {
 };
 $("texProj").onchange = (e) => { const rec = curRec(); if (!rec) return; rec.st.proj = e.target.value; reproject(); };
 $("texAxis").onchange = (e) => { const rec = curRec(); if (!rec) return; rec.st.axis = +e.target.value; reproject(); };
+
+/* ------------------------------------------------------------------
+   Trasparenza e visibilità del componente selezionato
+------------------------------------------------------------------- */
+const opRecs = new Map();                      // materiale -> { opacity, hidden, orig }
+const optBase = (o) => (o ? (o.dataset.base || o.text) : "");
+function opRec(m) {
+  let r = opRecs.get(m);
+  if (!r) {
+    r = { opacity: 1, hidden: false, orig: { alpha: m.alphaMode, a: m.pbrMetallicRoughness.baseColorFactor[3] } };
+    opRecs.set(m, r);
+  }
+  return r;
+}
+
+function setMeshesShown(m, shown) {            // nascosto davvero: non si vede, non fa ombra, non si clicca, non viene esportato
+  const sc = threeScene(); if (!sc) return false;
+  const found = new Set(threeMaterialsOf(m));
+  sc.traverse((o) => {
+    if (!o.isMesh || Array.isArray(o.material)) return;
+    if (found.size ? !found.has(o.material) : o.material.name !== m.name) return;
+    o.visible = shown; o.layers.set(shown ? 0 : 1);
+  });
+  return true;
+}
+
+function applyOpacity(m) {
+  const r = opRecs.get(m); if (!r) return;
+  const sceneOk = setMeshesShown(m, !r.hidden);
+  const alpha = r.hidden && !sceneOk ? 0 : r.orig.a * r.opacity;   // senza accesso alla scena, "nascondi" = completamente trasparente
+  const f = [...m.pbrMetallicRoughness.baseColorFactor]; f[3] = alpha;
+  m.pbrMetallicRoughness.setBaseColorFactor(f);
+  m.setAlphaMode(alpha < r.orig.a || r.opacity < 1 ? "BLEND" : r.orig.alpha);
+  try { threeMaterialsOf(m).forEach((tm) => { tm.depthWrite = r.opacity >= 1; }); } catch (e) {}   // evita "buchi" dietro alle parti semitrasparenti
+}
+const reapplyOpacity = (m) => { if (opRecs.has(m)) applyOpacity(m); };
+function resetOpacity(m) {
+  const r = opRecs.get(m); if (!r) return;
+  r.opacity = 1; r.hidden = false; applyOpacity(m); opRecs.delete(m);
+}
+const resetAllOpacity = () => [...opRecs.keys()].forEach(resetOpacity);
+
+function syncOpacityUI() {
+  const m = currentMat(), r = m && opRecs.get(m);
+  const op = r ? r.opacity : 1, hid = r ? r.hidden : false;
+  $("opTarget").textContent = m ? "Componente: " + optBase($("matSelect").selectedOptions[0]) : "Carica prima un modello.";
+  $("opRange").value = Math.round(op * 100);
+  $("vOp").textContent = Math.round(op * 100) + "%";
+  $("opHide").checked = hid;
+  $("opRange").disabled = !m || hid;
+  $("opHide").disabled = !m;
+  [...$("matSelect").options].forEach((o, i) => {                  // nella tendina si vede quali componenti sono stati modificati
+    if (!o.dataset.base) o.dataset.base = o.text;
+    const rr = opRecs.get(colorable[i]);
+    o.text = o.dataset.base + (rr ? (rr.hidden ? " · nascosto" : rr.opacity < 1 ? " · " + Math.round(rr.opacity * 100) + "%" : "") : "");
+  });
+}
+
+$("opRange").oninput = (e) => {
+  const m = currentMat(); if (!m) return;
+  opRec(m).opacity = +e.target.value / 100; applyOpacity(m); syncOpacityUI();
+};
+$("opHide").onchange = (e) => {
+  const m = currentMat(); if (!m) return;
+  opRec(m).hidden = e.target.checked; applyOpacity(m); syncOpacityUI();
+  if (e.target.checked) toast("Componente nascosto: lo ritrovi nella tendina dei colori", 2800);
+};
+$("opReset").onclick = () => { const m = currentMat(); if (!m) return; resetOpacity(m); syncOpacityUI(); };
 
 /* ------------------------------------------------------------------
    Clic sul prodotto: seleziona il componente nella tendina
