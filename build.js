@@ -41,7 +41,7 @@ fs.writeFileSync(path.join(OUT, 'index.html'), `<!DOCTYPE html>
 <html lang="it"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Le mie app</title>
+<title>Le app di Enzo</title>
 ${ICON}
 <style>
   :root { color-scheme: light dark; }
@@ -53,7 +53,7 @@ ${ICON}
   .card:hover { background: #8882; }
 </style></head>
 <body>
-<h1>Le mie app</h1>
+<h1>Le app di Enzo</h1>
 <div class="grid">
 ${cards}
 </div>
