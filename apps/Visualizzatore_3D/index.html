@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Showroom 3D</title>
-<meta name="app-version" content="1.4.0">
+<title>Visualizzatore 3d</title>
+<meta name="app-version" content="1.5.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -76,6 +76,7 @@
     scrollbar-width: thin; scrollbar-color: var(--slate-3) transparent;
   }
   .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+  .ver { font-size: 12px; font-weight: 600; color: var(--brass); margin-left: 4px; white-space: nowrap; letter-spacing: .02em; }
   .iconbtn {
     margin-left: auto; flex: none; width: 40px; height: 40px; border-radius: 12px; border: 0; cursor: pointer;
     background: var(--slate-3); color: var(--ink); display: grid; place-items: center;
@@ -95,7 +96,7 @@
     background: radial-gradient(circle at 50% 85%, #fff2b0 0 12%, var(--ember) 45%, #7a1d00 100%);
     box-shadow: 0 0 22px rgba(255,106,26,.45);
   }
-  .brand b { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; display: block; line-height: 1; }
+  .brand b { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; display: block; line-height: 1; }
   .brand small { color: var(--ink-dim); font-size: 12.5px; }
 
   section { padding: 18px 0; border-top: 1px solid rgba(255,255,255,.08); }
@@ -276,7 +277,7 @@
 <aside class="panel">
   <div class="brand">
     <div class="brand-mark"></div>
-    <div><b>Showroom 3D</b><small>Il tuo catalogo in tre dimensioni</small></div>
+    <div><b>Visualizzatore 3d <span class="ver" id="appVer"></span></b><small>by Vincenzo Celano</small></div>
     <button class="iconbtn" id="panelClose" aria-label="Nascondi il menu" title="Nascondi il menu"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
   </div>
 
@@ -296,7 +297,8 @@
   </section>
 
   <section id="colorSection">
-    <h2>Colori</h2>
+    <details id="colorDetails">
+      <summary>Colori</summary>
     <select id="matSelect" disabled aria-label="Componente da colorare" style="margin-top:0"></select>
     <div class="swatches" id="swatches">
       <button class="sw" data-c="#b3261e" style="background:#b3261e" title="Rosso" aria-label="Rosso"></button>
@@ -308,15 +310,18 @@
       <label class="picker" title="Colore personalizzato"><input type="color" id="customColor" value="#b3261e" aria-label="Colore personalizzato"></label>
     </div>
     <button class="linkbtn" id="resetColor">Ripristina i colori originali</button>
+    </details>
   </section>
 
   <section id="opSection">
-    <h2>Trasparenza</h2>
+    <details id="opDetails">
+      <summary>Trasparenza</summary>
     <p class="note" id="opTarget" style="margin-top:0"></p>
     <label class="range">Opacità <b id="vOp"></b>
       <input type="range" id="opRange" min="0" max="100" step="1" value="100"></label>
     <label class="switch"><span>Nascondi il componente</span><input type="checkbox" id="opHide"></label>
     <button class="linkbtn" id="opReset" style="margin-top:6px">Ripristina la visibilità</button>
+    </details>
   </section>
 
   <section id="texSection">
@@ -371,7 +376,8 @@
   </section>
 
   <section id="flameSection">
-    <h2>Fiamma</h2>
+    <details id="flameDetails">
+      <summary>Fiamma</summary>
     <label class="switch"><span>Fiamma animata (video)</span><input type="checkbox" id="flameToggle" disabled></label>
     <p class="note" id="flameNote"></p>
     <div id="flameTools" hidden>
@@ -403,17 +409,10 @@
       <button class="linkbtn" id="flameClear" style="margin-top:4px">Azzera tutte le regolazioni salvate della fiamma</button>
       <p class="tools-label">Tieni premuto un tasto per muovere la fiamma in continuo. Le regolazioni restano salvate per questo modello.</p>
     </div>
+    </details>
   </section>
 
-  <section>
-    <h2>Salva</h2>
-    <button class="btn" id="saveGlb" style="width:100%" disabled>Salva come nuovo GLB</button>
-    <select id="exportFlame" aria-label="Come salvare la fiamma" hidden>
-      <option value="still">Fiamma come immagine fissa</option>
-      <option value="off">Fiamma originale del modello</option>
-    </select>
-    <p class="note">I colori scelti finiscono nel nuovo file. Un GLB non può contenere video: la fiamma viene salvata come immagine ferma, nella posizione e nella misura che hai impostato, con il fotogramma del momento del salvataggio.</p>
-  </section>
+
 
   <section id="measSection">
     <details id="measDetails">
@@ -462,15 +461,27 @@
   </section>
 
   <section>
-    <h2>Vista</h2>
+    <details id="viewDetails">
+      <summary>Vista</summary>
     <label class="switch"><span>Rotazione automatica</span><input type="checkbox" id="autoRotate"></label>
     <label class="switch"><span>Ombra a terra</span><input type="checkbox" id="shadowToggle" checked></label>
     <label class="range">Luminosità
       <input type="range" id="exposure" min="0.3" max="2" step="0.05" value="1">
     </label>
     <button class="linkbtn" id="resetCam">Riporta la camera al centro</button>
+    </details>
   </section>
-  <p class="version" id="appVersion"></p>
+  <section>
+    <details id="saveDetails">
+      <summary>Salva</summary>
+    <button class="btn" id="saveGlb" style="width:100%" disabled>Salva come nuovo GLB</button>
+    <select id="exportFlame" aria-label="Come salvare la fiamma" hidden>
+      <option value="still">Fiamma come immagine fissa</option>
+      <option value="off">Fiamma originale del modello</option>
+    </select>
+    <p class="note">I colori scelti finiscono nel nuovo file. Un GLB non può contenere video: la fiamma viene salvata come immagine ferma, nella posizione e nella misura che hai impostato, con il fotogramma del momento del salvataggio.</p>
+    </details>
+  </section>
 </aside>
 
 <script type="module">
@@ -492,9 +503,10 @@ const $ = (id) => document.getElementById(id);
 const viewer = $("viewer");
 
 /* Versione dell'app: da aggiornare a ogni modifica (numero.funzioni.correzioni) */
-const APP_VERSION = "1.4.0", APP_DATE = "2026-12-05";
-$("appVersion").textContent = `Showroom 3D · versione ${APP_VERSION} · ${APP_DATE}`;
-console.info("Showroom 3D", APP_VERSION);
+const APP_VERSION = "1.5.0", APP_DATE = "2026-12-05";
+$("appVer").textContent = "v" + APP_VERSION;
+$("appVer").title = "Versione " + APP_VERSION + " del " + APP_DATE;
+console.info("Visualizzatore 3d", APP_VERSION);
 
 /* ------------------------------------------------------------------
    Menu laterale (si nasconde per vedere meglio il prodotto)
@@ -1689,6 +1701,7 @@ function pickAt(x, y) {
     flashMaterial(colorable[ci]);
     toast("Componente: " + $("matSelect").options[ci].text, 1800);
     if (document.body.classList.contains("panel-hidden")) setPanel(true);
+    $("colorDetails").open = true;
     $("colorSection").scrollIntoView({ block: "nearest", behavior: "smooth" });
     return;
   }
@@ -1698,6 +1711,7 @@ function pickAt(x, y) {
     syncFlameControls();
     toast("Fiamma: " + flames[fi].m.name, 1800);
     if (document.body.classList.contains("panel-hidden")) setPanel(true);
+    $("flameDetails").open = true;
     $("flameSection").scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
 }
