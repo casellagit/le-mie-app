@@ -1,0 +1,1814 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Visualizzatore 3d</title>
+<meta name="app-version" content="1.6.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --stone-1: #e4e1dc;
+    --stone-2: #b9b5af;
+    --slate: #1d2428;
+    --slate-2: #2a343a;
+    --slate-3: #3a464d;
+    --brass: #d2a85f;
+    --ember: #ff6a1a;
+    --ink: #f2efe9;
+    --ink-dim: #a7b0b5;
+    --radius: 18px;
+    --font: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: var(--font); color: var(--ink); }
+  body {
+    background:
+      radial-gradient(ellipse 70% 60% at 62% 45%, #f3f1ed 0%, transparent 70%),
+      linear-gradient(160deg, var(--stone-1), var(--stone-2));
+  }
+
+  /* ---------- viewer ---------- */
+  :root { --offset: 352px; --sheet: 0px; }
+  model-viewer {
+    position: absolute; top: 0; right: 0; left: var(--offset); bottom: var(--sheet);
+    width: auto; height: auto;
+    --poster-color: transparent;
+    background: transparent;
+    outline: none;
+  }
+  .stage-title {
+    position: absolute; right: 32px; bottom: 26px; text-align: right;
+    color: #2c3338; pointer-events: none; max-width: 50vw;
+  }
+  .stage-title h1 {
+    margin: 0; font-size: clamp(28px, 4.2vw, 64px); font-weight: 800;
+    letter-spacing: -0.03em; line-height: .95;
+    overflow-wrap: anywhere;
+  }
+  .stage-title p { margin: 8px 0 0; font-size: 14px; color: #5d666c; }
+
+  .empty {
+    position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
+    text-align: center; color: #3a4349; padding: 0 24px 0 calc(var(--offset) + 24px);
+  }
+  .empty strong { display: block; font-size: clamp(22px, 3vw, 38px); letter-spacing: -0.02em; font-weight: 800; }
+  .empty span { display: block; margin-top: 10px; font-size: 15px; color: #606a70; }
+  .empty.hidden { display: none; }
+
+  .dropzone {
+    position: absolute; inset: 12px; border: 2px dashed var(--slate); border-radius: 26px;
+    background: rgba(29,36,40,.07); display: none; place-items: center; z-index: 30;
+    font-size: 26px; font-weight: 800; color: var(--slate); pointer-events: none;
+  }
+  body.dragging .dropzone { display: grid; }
+
+  /* ---------- panel ---------- */
+  .panel {
+    transition: transform .3s ease, opacity .25s ease, visibility 0s linear 0s;
+    overscroll-behavior: contain;
+    position: absolute; top: 16px; left: 16px; bottom: 16px; width: 320px; z-index: 10;
+    background: linear-gradient(180deg, var(--slate-2), var(--slate));
+    border-radius: 24px; padding: 22px 20px; overflow-y: auto;
+    box-shadow: 0 30px 60px -20px rgba(20,25,28,.55), inset 0 1px 0 rgba(255,255,255,.06);
+    scrollbar-width: thin; scrollbar-color: var(--slate-3) transparent;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+  .ver { font-size: 12px; font-weight: 600; color: var(--brass); margin-left: 4px; white-space: nowrap; letter-spacing: .02em; }
+  .iconbtn {
+    margin-left: auto; flex: none; width: 40px; height: 40px; border-radius: 12px; border: 0; cursor: pointer;
+    background: var(--slate-3); color: var(--ink); display: grid; place-items: center;
+  }
+  .iconbtn:hover { background: #4a585f; }
+  .iconbtn svg, .fab svg { width: 20px; height: 20px; }
+  .fab {
+    position: absolute; top: 16px; left: 16px; z-index: 12; width: 52px; height: 52px; border-radius: 17px; border: 0;
+    background: var(--slate); color: var(--ink); display: none; place-items: center; cursor: pointer;
+    box-shadow: 0 14px 30px -10px rgba(20,25,28,.6);
+  }
+  body.panel-hidden { --offset: 0px; --sheet: 0px; }
+  body.panel-hidden .panel { transform: translateX(calc(-100% - 24px)); opacity: 0; visibility: hidden; pointer-events: none; transition: transform .3s ease, opacity .25s ease, visibility 0s linear .3s; }
+  body.panel-hidden .fab { display: grid; }
+  .brand-mark {
+    width: 38px; height: 38px; border-radius: 12px; flex: none;
+    background: radial-gradient(circle at 50% 85%, #fff2b0 0 12%, var(--ember) 45%, #7a1d00 100%);
+    box-shadow: 0 0 22px rgba(255,106,26,.45);
+  }
+  .brand b { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; display: block; line-height: 1; }
+  .brand small { color: var(--ink-dim); font-size: 12.5px; }
+
+  section { padding: 18px 0; border-top: 1px solid rgba(255,255,255,.08); }
+  section:first-of-type { border-top: 0; padding-top: 0; }
+  h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; color: var(--brass); letter-spacing: .01em; }
+
+  .row { display: flex; gap: 8px; }
+  button, select, input[type=color] { font-family: inherit; }
+  .btn {
+    flex: 1; border: 0; cursor: pointer; padding: 11px 14px; border-radius: 12px;
+    background: var(--brass); color: #1b1608; font-weight: 600; font-size: 14px;
+    transition: transform .12s, filter .12s;
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:active { transform: translateY(1px); }
+  .btn.ghost { background: var(--slate-3); color: var(--ink); }
+  .btn[hidden] { display: none; }
+
+  select {
+    width: 100%; margin-top: 10px; padding: 11px 12px; border-radius: 12px;
+    background: #141a1d; color: var(--ink); border: 1px solid var(--slate-3); font-size: 14px;
+  }
+  select:disabled { opacity: .5; }
+  .note { margin: 10px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-dim); }
+  .note.warn { color: #f0b37a; }
+
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+  .sw {
+    width: 34px; height: 34px; border-radius: 50%; border: 2px solid transparent; cursor: pointer;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); transition: transform .12s, border-color .12s;
+    padding: 0;
+  }
+  .sw:hover { transform: scale(1.1); }
+  .sw.active { border-color: var(--brass); }
+  .picker {
+    position: relative; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; cursor: pointer;
+    background: conic-gradient(#f33, #fc3, #3c6, #3cf, #63f, #f3c, #f33);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.25);
+  }
+  .picker input { position: absolute; inset: -8px; width: 60px; height: 60px; opacity: 0; cursor: pointer; }
+  .linkbtn {
+    margin-top: 12px; background: none; border: 0; padding: 0; color: var(--ink-dim);
+    font-size: 13px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+  }
+  .linkbtn:hover { color: var(--ink); }
+
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; cursor: pointer; padding: 6px 0; }
+  .switch input { appearance: none; width: 44px; height: 26px; border-radius: 13px; background: var(--slate-3); position: relative; cursor: pointer; transition: background .2s; flex: none; margin: 0; }
+  .switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .switch input:checked { background: var(--ember); }
+  .switch input:checked::after { transform: translateX(18px); }
+  .range { display: block; margin-top: 12px; font-size: 13px; color: var(--ink-dim); }
+  .range input { width: 100%; accent-color: var(--brass); margin-top: 6px; }
+  .range b { float: right; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  details > summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+    font-size: 15px; font-weight: 600; color: var(--brass); letter-spacing: .01em; padding: 2px 0;
+  }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary::after {
+    content: ""; width: 9px; height: 9px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+    transform: rotate(45deg) translateY(-2px); transition: transform .2s; margin-right: 4px;
+  }
+  details[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
+  details > summary:hover { filter: brightness(1.12); }
+  details[open] > summary { margin-bottom: 12px; }
+
+
+  .pads { display: flex; gap: 14px; align-items: center; margin-top: 14px; }
+  .dpad { display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); gap: 4px; }
+  .dpad .up { grid-area: 1 / 2; } .dpad .left { grid-area: 2 / 1; } .dpad .mid { grid-area: 2 / 2; }
+  .dpad .right { grid-area: 2 / 3; } .dpad .down { grid-area: 3 / 2; }
+  .pad {
+    border: 0; border-radius: 12px; background: var(--slate-3); color: var(--ink); cursor: pointer;
+    display: grid; place-items: center; touch-action: none; user-select: none; font-size: 22px; line-height: 1;
+  }
+  .pad:hover { background: #4a585f; }
+  .pad:active { background: var(--brass); color: #1b1608; }
+  .pad.mid { background: transparent; box-shadow: inset 0 0 0 1px var(--slate-3); }
+  .pad svg { width: 20px; height: 20px; }
+  .zoomcol { display: grid; grid-template-columns: repeat(2, 44px); gap: 4px; }
+  .zoomcol .pad { width: 44px; height: 44px; }
+  .pad.save { width: 100%; height: auto; padding: 12px; font-size: 14px; font-weight: 600; background: var(--brass); color: #1b1608; }
+  .pad.save:hover { filter: brightness(1.08); background: var(--brass); }
+  .pad.save:disabled { opacity: .6; cursor: progress; }
+  .tools-label { margin: 14px 0 0; font-size: 12.5px; color: var(--ink-dim); }
+
+  @keyframes nudge { 0%,100% { box-shadow: 0 0 0 0 rgba(210,168,95,0); } 50% { box-shadow: 0 0 0 6px rgba(210,168,95,.55); } }
+  .btn.attention { animation: nudge 1s ease-in-out 4; }
+  @media (prefers-reduced-motion: reduce) { .btn.attention { animation: none; outline: 2px solid var(--brass); } }
+
+  .seg { display: flex; gap: 4px; padding: 4px; margin-top: 12px; background: #141a1d; border-radius: 13px; }
+  .segbtn { flex: 1; border: 0; padding: 9px 8px; border-radius: 9px; background: transparent; color: var(--ink-dim); font-size: 14px; font-weight: 600; cursor: pointer; }
+  .segbtn:hover { color: var(--ink); }
+  .segbtn.on { background: var(--brass); color: #1b1608; }
+  .seg-label { margin: 14px 0 0; font-size: 12.5px; color: var(--ink-dim); }
+
+  .version { margin: 6px 0 0; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.08); font-size: 12px; color: var(--ink-dim); text-align: center; letter-spacing: .02em; }
+
+  .mlayer { position: absolute; top: 0; right: 0; left: var(--offset); bottom: var(--sheet); z-index: 5; pointer-events: none; overflow: hidden; }
+  .mlayer svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .mlayer line { stroke: #ffd27a; stroke-width: 2; stroke-dasharray: 6 4; filter: drop-shadow(0 0 2px rgba(0,0,0,.7)); }
+  .mlabel { position: absolute; transform: translate(-50%, -50%); background: var(--slate); color: var(--ink); font-size: 13px; font-weight: 600;
+    padding: 4px 10px; border-radius: 999px; white-space: nowrap; box-shadow: 0 6px 16px -6px rgba(0,0,0,.6); }
+  .mdot { width: 14px; height: 14px; border-radius: 50%; background: var(--brass); border: 2px solid #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.35); pointer-events: none; }
+  .mhint { position: absolute; top: 72px; left: calc(var(--offset) / 2 + 50%); transform: translateX(-50%); z-index: 20; pointer-events: none;
+    background: var(--brass); color: #1b1608; font-size: 14px; font-weight: 600; padding: 8px 16px; border-radius: 999px; box-shadow: 0 10px 24px -8px rgba(0,0,0,.5); }
+  body.measuring #viewer { cursor: crosshair !important; }
+  .mlist { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; }
+  .mlist li { display: flex; justify-content: space-between; align-items: center; background: #141a1d; border-radius: 10px; padding: 7px 10px; font-size: 13.5px; }
+  .mlist li button { border: 0; background: none; color: var(--ink-dim); cursor: pointer; font-size: 18px; line-height: 1; padding: 0 2px; }
+  .mlist li button:hover { color: var(--ink); }
+
+  .urlrow { margin-top: 10px; }
+  .urlrow input {
+    flex: 1; min-width: 0; padding: 11px 12px; border-radius: 12px; font: inherit; font-size: 14px;
+    background: #141a1d; color: var(--ink); border: 1px solid var(--slate-3);
+  }
+  .urlrow .btn { flex: none; }
+
+  :focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+
+  .ar-btn {
+    position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+    margin-left: 0; padding: 11px 18px; border-radius: 999px; border: 0; cursor: pointer;
+    background: var(--slate); color: var(--ink); font-weight: 600; font-size: 14px;
+    box-shadow: 0 10px 24px -8px rgba(0,0,0,.5);
+  }
+
+  .toast {
+    position: absolute; top: 20px; left: 50%; margin-left: 0; transform: translate(-50%, -20px);
+    background: var(--slate); color: var(--ink); padding: 10px 18px; border-radius: 999px; font-size: 14px;
+    opacity: 0; transition: .3s; z-index: 40; pointer-events: none; box-shadow: 0 10px 24px -8px rgba(0,0,0,.5);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- mobile ---------- */
+  @media (max-width: 760px) {
+    :root { --offset: 0px; --sheet: 52vh; }
+    @supports (height: 100dvh) { :root { --sheet: 52dvh; } }
+    body.panel-hidden { --sheet: 0px; }
+    .panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 52vh; border-radius: 24px; padding: 16px 16px calc(18px + env(safe-area-inset-bottom)); }
+    @supports (height: 100dvh) { .panel { max-height: 52dvh; } }
+    body.panel-hidden .panel { transform: translateY(calc(100% + 24px)); }
+    .fab { top: auto; bottom: calc(18px + env(safe-area-inset-bottom)); left: 16px; }
+    .brand { margin-bottom: 14px; }
+    section { padding: 14px 0; }
+    select { font-size: 16px; }
+    .stage-title { right: 18px; bottom: auto; top: 16px; max-width: 72vw; }
+    .stage-title h1 { font-size: 30px; }
+    .empty { padding: 0 24px 45vh; }
+    body.panel-hidden .empty { padding-bottom: 0; }
+    .ar-btn { bottom: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<model-viewer id="viewer" camera-controls touch-action="none" ar
+  shadow-intensity="1" shadow-softness="1" exposure="1" environment-image="neutral"
+  interaction-prompt="none" alt="Modello 3D">
+  <button slot="ar-button" class="ar-btn">Vedi nella tua stanza</button>
+</model-viewer>
+
+<div class="stage-title">
+  <h1 id="modelName"></h1>
+  <p id="modelMeta"></p>
+</div>
+
+<div class="empty" id="empty">
+  <div>
+    <strong>Scegli un modello da guardare</strong>
+    <span>Seleziona la cartella con i tuoi file .glb, oppure trascinane uno qui.</span>
+  </div>
+</div>
+<div class="dropzone">Rilascia il file .glb</div>
+<div class="toast" id="toast"></div>
+<div class="mlayer" id="mLayer"><svg id="mSvg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<div class="mhint" id="mHint" hidden>Clicca due punti sul prodotto</div>
+
+<button class="fab" id="panelOpen" aria-label="Mostra il menu" title="Mostra il menu"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h8M15 5h2M3 10h2M9 10h8M3 15h10M17 15h0"/><circle cx="13" cy="5" r="1.8"/><circle cx="7" cy="10" r="1.8"/><circle cx="15" cy="15" r="1.8"/></svg></button>
+
+<aside class="panel">
+  <div class="brand">
+    <div class="brand-mark"></div>
+    <div><b>Visualizzatore 3d <span class="ver" id="appVer"></span></b><small>by Vincenzo Celano</small></div>
+    <button class="iconbtn" id="panelClose" aria-label="Nascondi il menu" title="Nascondi il menu"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+  </div>
+
+  <section>
+    <h2>Modelli</h2>
+    <div class="row">
+      <button class="btn" id="pickFolder">Scegli cartella</button>
+      <button class="btn ghost" id="pickFile">Apri file</button>
+    </div>
+    <button class="btn ghost" id="reopen" style="margin-top:8px;width:100%" hidden></button>
+    <select id="modelSelect" disabled aria-label="Modello da visualizzare">
+      <option>Nessun modello caricato</option>
+    </select>
+    <div class="row urlrow">
+      <input type="url" id="urlInput" placeholder="…oppure incolla il link di un .glb" aria-label="Indirizzo del file .glb" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button class="btn ghost" id="urlGo">Carica</button>
+    </div>
+    <p class="note" id="folderNote"></p>
+    <p class="note" id="arNote" hidden></p>
+    <input type="file" id="fileInput" accept=".glb,model/gltf-binary,application/octet-stream" multiple hidden>
+    <input type="file" id="folderInput" webkitdirectory multiple hidden>
+  </section>
+
+  <section id="colorSection">
+    <details id="colorDetails">
+      <summary>Colori</summary>
+    <select id="matSelect" disabled aria-label="Componente da colorare" style="margin-top:0"></select>
+    <div class="swatches" id="swatches">
+      <button class="sw" data-c="#b3261e" style="background:#b3261e" title="Rosso" aria-label="Rosso"></button>
+      <button class="sw" data-c="#f1efea" style="background:#f1efea" title="Bianco" aria-label="Bianco"></button>
+      <button class="sw" data-c="#141414" style="background:#141414" title="Nero" aria-label="Nero"></button>
+      <button class="sw" data-c="#4a5258" style="background:#4a5258" title="Grafite" aria-label="Grafite"></button>
+      <button class="sw" data-c="#2f5d4a" style="background:#2f5d4a" title="Verde bosco" aria-label="Verde bosco"></button>
+      <button class="sw" data-c="#c97b3d" style="background:#c97b3d" title="Rame" aria-label="Rame"></button>
+      <label class="picker" title="Colore personalizzato"><input type="color" id="customColor" value="#b3261e" aria-label="Colore personalizzato"></label>
+    </div>
+    <button class="linkbtn" id="resetColor">Ripristina i colori originali</button>
+    </details>
+  </section>
+
+  <section id="opSection">
+    <details id="opDetails">
+      <summary>Trasparenza</summary>
+    <p class="note" id="opTarget" style="margin-top:0"></p>
+    <label class="range">Opacità <b id="vOp"></b>
+      <input type="range" id="opRange" min="0" max="100" step="1" value="100"></label>
+    <label class="switch"><span>Nascondi il componente</span><input type="checkbox" id="opHide"></label>
+    <button class="linkbtn" id="opReset" style="margin-top:6px">Ripristina la visibilità</button>
+    </details>
+  </section>
+
+  <section id="texSection">
+    <details id="texDetails">
+      <summary>Texture personalizzata</summary>
+      <p class="note" id="texTarget" style="margin-top:0"></p>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="texLoad">Carica immagine</button>
+        <button class="btn ghost" id="texRemove" disabled>Rimuovi</button>
+      </div>
+      <input type="file" id="texInput" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden>
+      <p class="note">JPG o PNG. Il colore scelto qui sopra fa da tinta: con il bianco vedi i colori originali dell'immagine.</p>
+      <div id="texControls" hidden>
+        <div id="texProjBox">
+          <p class="seg-label" style="margin-top:0">Come l'immagine si avvolge sul componente</p>
+          <select id="texProj" aria-label="Proiezione della texture">
+            <option value="orig">Originale del modello</option>
+            <option value="cyl">Cilindrica (parti tonde)</option>
+            <option value="sph">Sferica</option>
+            <option value="box">A scatola (da ogni lato)</option>
+          </select>
+          <select id="texAxis" aria-label="Asse della proiezione" hidden>
+            <option value="1">Intorno all'asse verticale (Y)</option>
+            <option value="0">Intorno all'asse X</option>
+            <option value="2">Intorno all'asse Z</option>
+          </select>
+          <p class="note">Se su una parte tonda la texture è deformata o stirata, prova «Cilindrica»; se non basta, «A scatola».</p>
+        </div>
+        <label class="range">Grandezza in orizzontale <b id="vSu"></b>
+          <input type="range" id="texSu" min="-1" max="1" step="0.01" value="0"></label>
+        <label class="range">Grandezza in verticale <b id="vSv"></b>
+          <input type="range" id="texSv" min="-1" max="1" step="0.01" value="0"></label>
+        <label class="switch"><span>Mantieni le proporzioni</span><input type="checkbox" id="texLock" checked></label>
+        <p class="note" style="margin-top:2px">×1 = l'immagine copre il componente una volta. Sotto ×1 diventa più piccola e si ripete, sopra ×1 si ingrandisce.</p>
+        <label class="range">Sposta in orizzontale <b id="vOu"></b>
+          <input type="range" id="texOu" min="-1" max="1" step="0.01" value="0"></label>
+        <label class="range">Sposta in verticale <b id="vOv"></b>
+          <input type="range" id="texOv" min="-1" max="1" step="0.01" value="0"></label>
+        <label class="range">Rotazione <b id="vRot"></b>
+          <input type="range" id="texRot" min="0" max="360" step="1" value="0"></label>
+        <select id="texWrap" aria-label="Comportamento ai bordi">
+          <option value="10497">Ripeti l'immagine</option>
+          <option value="33648">Ripeti a specchio</option>
+          <option value="33071">Estendi i bordi</option>
+        </select>
+        <div class="row" style="margin-top:10px">
+          <button class="btn ghost" id="texRot90">Ruota di 90°</button>
+          <button class="btn ghost" id="texReset">Azzera mapping</button>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <section id="flameSection">
+    <details id="flameDetails">
+      <summary>Fiamma</summary>
+    <label class="switch"><span>Fiamma animata (video)</span><input type="checkbox" id="flameToggle" disabled></label>
+    <p class="note" id="flameNote"></p>
+    <div id="flameTools" hidden>
+      <select id="flameSelect" aria-label="Fiamma da regolare"></select>
+      <p class="seg-label">Video usato per questa fiamma</p>
+      <div class="seg" role="group" aria-label="Video della fiamma" style="margin-top:6px">
+        <button type="button" class="segbtn" data-video="fiamma">fiamma</button>
+        <button type="button" class="segbtn" data-video="fiammal">fiammal</button>
+      </div>
+      <div class="pads">
+        <div class="dpad">
+          <button class="pad up" data-act="up" aria-label="Sposta la fiamma in alto"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l6-6 6 6"/></svg></button>
+          <button class="pad left" data-act="left" aria-label="Sposta la fiamma a sinistra"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4l-6 6 6 6"/></svg></button>
+          <button class="pad mid" id="flameCenter" aria-label="Riporta la fiamma al centro" title="Riporta al centro"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="2.5"/></svg></button>
+          <button class="pad right" data-act="right" aria-label="Sposta la fiamma a destra"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l6 6-6 6"/></svg></button>
+          <button class="pad down" data-act="down" aria-label="Sposta la fiamma in basso"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l6 6 6-6"/></svg></button>
+        </div>
+        <div class="zoomcol">
+          <button class="pad" data-act="zin" aria-label="Ingrandisci la fiamma">+</button>
+          <button class="pad" data-act="zout" aria-label="Riduci la fiamma">−</button>
+          <button class="pad" data-rot="-90" aria-label="Ruota la fiamma di 90 gradi a sinistra" title="Ruota di 90° a sinistra"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10a5.5 5.5 0 1 0 1.8-4.1"/><path d="M4.5 3.5v3.8h3.8"/></svg></button>
+          <button class="pad" data-rot="90" aria-label="Ruota la fiamma di 90 gradi a destra" title="Ruota di 90° a destra"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 10a5.5 5.5 0 1 1-1.8-4.1"/><path d="M15.5 3.5v3.8h-3.8"/></svg></button>
+        </div>
+      </div>
+      <label class="switch" style="margin-top:12px"><span>Capovolgi in verticale</span><input type="checkbox" id="flameFlip" checked></label>
+      <label class="range">Sfondo nero trasparente
+        <input type="range" id="flameThr" min="0" max="40" step="1" value="8">
+      </label>
+      <button class="linkbtn" id="flameClear" style="margin-top:4px">Azzera tutte le regolazioni salvate della fiamma</button>
+      <p class="tools-label">Tieni premuto un tasto per muovere la fiamma in continuo. Le regolazioni restano salvate per questo modello.</p>
+    </div>
+    </details>
+  </section>
+
+
+
+  <section id="measSection">
+    <details id="measDetails">
+      <summary>Misura</summary>
+      <label class="switch"><span>Strumento di misura</span><input type="checkbox" id="mToggle"></label>
+      <p class="note">Attivalo e clicca due punti sul prodotto: compare la distanza in cm. Esc annulla il punto in corso.</p>
+      <select id="mUnit" aria-label="Unità del modello">
+        <option value="m">Il modello è in metri</option>
+        <option value="cm">Il modello è in centimetri</option>
+        <option value="mm">Il modello è in millimetri</option>
+      </select>
+      <p class="note" id="mDims"></p>
+      <ul class="mlist" id="mList"></ul>
+      <button class="linkbtn" id="mClear">Cancella tutte le misure</button>
+    </details>
+  </section>
+
+  <section id="secSection">
+    <details id="secDetails">
+      <summary>Secondo prodotto</summary>
+      <select id="sSelect" aria-label="Secondo prodotto" style="margin-top:0"><option value="-1">Nessun secondo prodotto</option></select>
+      <div id="sTools" hidden>
+        <div class="pads">
+          <div class="dpad">
+            <button class="pad up" data-sec="away" aria-label="Allontana dalla vista" title="Più lontano"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l6-6 6 6"/></svg></button>
+            <button class="pad left" data-sec="left" aria-label="Sposta a sinistra"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4l-6 6 6 6"/></svg></button>
+            <button class="pad mid" data-sec="ground" aria-label="Appoggia a terra" title="Appoggia a terra"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v9M6 9l4 4 4-4M4 17h12"/></svg></button>
+            <button class="pad right" data-sec="right" aria-label="Sposta a destra"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l6 6-6 6"/></svg></button>
+            <button class="pad down" data-sec="near" aria-label="Avvicina alla vista" title="Più vicino"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l6 6 6-6"/></svg></button>
+          </div>
+          <div class="zoomcol">
+            <button class="pad" data-sec="szin" aria-label="Ingrandisci">+</button>
+            <button class="pad" data-sec="szout" aria-label="Riduci">−</button>
+            <button class="pad" data-sec="rotl" aria-label="Ruota a sinistra" title="Ruota a sinistra"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10a5.5 5.5 0 1 0 1.8-4.1"/><path d="M4.5 3.5v3.8h3.8"/></svg></button>
+            <button class="pad" data-sec="rotr" aria-label="Ruota a destra" title="Ruota a destra"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 10a5.5 5.5 0 1 1-1.8-4.1"/><path d="M15.5 3.5v3.8h-3.8"/></svg></button>
+          </div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn ghost" data-sec="raise">Alza</button>
+          <button class="btn ghost" data-sec="lower">Abbassa</button>
+        </div>
+        <p class="note" id="sInfo"></p>
+      </div>
+      <p class="note">Serve per confrontare ingombri e distanze. Le frecce si muovono rispetto alla vista; tieni premuto per un movimento continuo (2 cm per volta). Il secondo prodotto non viene incluso nel GLB salvato.</p>
+    </details>
+  </section>
+
+  <section>
+    <details id="viewDetails">
+      <summary>Vista</summary>
+    <label class="switch"><span>Rotazione automatica</span><input type="checkbox" id="autoRotate"></label>
+    <label class="switch"><span>Ombra a terra</span><input type="checkbox" id="shadowToggle" checked></label>
+    <label class="range">Luminosità
+      <input type="range" id="exposure" min="0.3" max="2" step="0.05" value="1">
+    </label>
+    <button class="linkbtn" id="resetCam">Riporta la camera al centro</button>
+    </details>
+  </section>
+  <section>
+    <details id="saveDetails">
+      <summary>Salva</summary>
+    <button class="btn" id="saveGlb" style="width:100%" disabled>Salva come nuovo GLB</button>
+    <select id="exportFlame" aria-label="Come salvare la fiamma" hidden>
+      <option value="still">Fiamma come immagine fissa</option>
+      <option value="off">Fiamma originale del modello</option>
+    </select>
+    <p class="note">I colori scelti finiscono nel nuovo file. Un GLB non può contenere video: la fiamma viene salvata come immagine ferma, nella posizione e nella misura che hai impostato, con il fotogramma del momento del salvataggio.</p>
+    </details>
+  </section>
+</aside>
+
+<script type="module">
+/* ------------------------------------------------------------------
+   Caricamento di <model-viewer>: prima dalla CDN, poi dal file locale
+------------------------------------------------------------------- */
+const MV_SOURCES = [
+  "https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js",
+  "./model-viewer.min.js"
+];
+for (const src of MV_SOURCES) {
+  try { await import(src); break; } catch (e) { console.warn("model-viewer non caricato da", src); }
+}
+await customElements.whenDefined("model-viewer");
+// model-viewer decomprime Draco e KTX2 da solo, ma NON la compressione meshopt: serve indicare il decoder.
+try { customElements.get("model-viewer").meshoptDecoderLocation = "https://cdn.jsdelivr.net/npm/meshoptimizer@0.20.0/meshopt_decoder.js"; } catch (e) { console.warn("decoder meshopt non impostato", e); }
+
+const $ = (id) => document.getElementById(id);
+const viewer = $("viewer");
+
+/* Versione dell'app: da aggiornare a ogni modifica (numero.funzioni.correzioni) */
+const APP_VERSION = "1.6.0", APP_DATE = "2026-12-10";
+$("appVer").textContent = "v" + APP_VERSION;
+$("appVer").title = "Versione " + APP_VERSION + " del " + APP_DATE;
+console.info("Visualizzatore 3d", APP_VERSION);
+
+/* ------------------------------------------------------------------
+   Menu laterale (si nasconde per vedere meglio il prodotto)
+------------------------------------------------------------------- */
+const isPhone = () => matchMedia("(max-width: 760px)").matches;
+let closeAfterLoad = false;
+function setPanel(open) { document.body.classList.toggle("panel-hidden", !open); }
+$("panelClose").onclick = () => setPanel(false);
+$("panelOpen").onclick = () => setPanel(true);
+addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (pendingM) { cancelPending(); return; }              // prima annulla il punto di misura in corso
+  setPanel(document.body.classList.contains("panel-hidden"));
+});
+
+/* ------------------------------------------------------------------
+   Utilità
+------------------------------------------------------------------- */
+const hasDirPicker = "showDirectoryPicker" in window;
+/* Nome del materiale -> video da usare come fiamma */
+const FLAME_VIDEOS = [
+  { rx: /^fiamma[_\s-]?l(\.\d+)?$/i, src: "./fiamma_l.mp4" },   // "fiammal" -> fiamma_l.mp4
+  { rx: /^fiamma(\.\d+)?$/i,           src: "./fiamma.mp4"   },   // "fiamma"  -> fiamma.mp4
+];
+const flameSrcFor = (name) => (FLAME_VIDEOS.find((f) => f.rx.test((name || "").trim())) || {}).src;
+const isFlame = (m) => !!flameSrcFor(m.name);
+let toastTimer;
+function toast(msg, ms = 2600) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), ms);
+}
+function attention(el) { el.classList.remove("attention"); void el.offsetWidth; el.classList.add("attention"); }
+const prettyName = (n) => n.replace(/\.(glb|gltf)$/i, "").replace(/[_-]+/g, " ");
+
+/* Memorizza l'ultima cartella scelta (solo Chrome/Edge) */
+const db = {
+  open: () => new Promise((res, rej) => {
+    const r = indexedDB.open("showroom3d", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv");
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }),
+  async get(k) { const d = await this.open(); return new Promise((res) => { const q = d.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); },
+  async set(k, v) { const d = await this.open(); return new Promise((res) => { const q = d.transaction("kv", "readwrite").objectStore("kv").put(v, k); q.onsuccess = q.onerror = () => res(); }); }
+};
+
+/* ------------------------------------------------------------------
+   Elenco modelli
+------------------------------------------------------------------- */
+let entries = [];          // { label, getFile }
+let currentUrl = null;
+let currentLabel = "";
+
+function fillSelect() { fillSelectMain(); fillSecondSelect(); }
+function fillSelectMain() {
+  const sel = $("modelSelect");
+  sel.innerHTML = "";
+  if (!entries.length) {
+    sel.disabled = true;
+    sel.innerHTML = "<option>Nessun modello caricato</option>";
+    return;
+  }
+  entries.sort((a, b) => a.label.localeCompare(b.label, "it", { numeric: true }));
+  entries.forEach((e, i) => sel.add(new Option(e.label, i)));
+  sel.disabled = false;
+}
+
+function failLoad(name, msg) {
+  $("modelName").textContent = prettyName(name || "");
+  $("modelMeta").textContent = msg;
+  $("empty").classList.add("hidden");
+  toast(msg);
+}
+
+async function showEntry(i) {
+  const e = entries[i]; if (!e) return;
+  currentLabel = e.label;
+  closeAfterLoad = isPhone();           // su telefono, dopo la scelta il menu si chiude e si vede il prodotto
+  let file;
+  try {
+    file = await e.getFile();
+    const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+    if (String.fromCharCode(...head) !== "glTF") {
+      failLoad(file.name, head[0] === 0x7b
+        ? "Questo è un .gltf (testo), non un .glb. Esporta il modello in formato GLB."
+        : file.size === 0
+          ? "Il file risulta vuoto (0 byte): copialo sul disco e riprova."
+          : `Il file non è un GLB valido (${file.size} byte, inizia con ${[...head].map((b) => b.toString(16).padStart(2, "0")).join(" ")}).`);
+      return;
+    }
+    const buf = await file.arrayBuffer();
+    try { glbParts = parseGlb(buf); } catch (e) { glbParts = null; }
+    if (currentUrl) URL.revokeObjectURL(currentUrl);
+    currentUrl = URL.createObjectURL(new Blob([buf], { type: "model/gltf-binary" }));
+    $("modelName").textContent = prettyName(file.name);
+    $("modelMeta").textContent = "Caricamento…";
+    $("empty").classList.add("hidden");
+    viewer.src = currentUrl;
+  } catch (err) {
+    console.error(err);
+    failLoad(file ? file.name : e.label, "Non riesco a leggere il file dal disco.");
+  }
+}
+
+async function scanDir(dir, prefix = "", depth = 0, out = []) {
+  for await (const [name, handle] of dir.entries()) {
+    if (handle.kind === "file" && /\.glb$/i.test(name)) {
+      out.push({ label: prefix + prettyName(name), getFile: () => handle.getFile() });
+    } else if (handle.kind === "directory" && depth < 4 && !name.startsWith(".") && name !== "node_modules") {
+      await scanDir(handle, prefix + name + " / ", depth + 1, out);
+    }
+  }
+  return out;
+}
+
+async function openFolderHandle(handle) {
+  try {
+    $("folderNote").textContent = "Cerco i file .glb…";
+    entries = await scanDir(handle);
+    fillSelect();
+    if (!entries.length) { $("folderNote").textContent = `Nessun file .glb trovato in «${handle.name}».`; $("folderNote").className = "note warn"; return; }
+    $("folderNote").className = "note";
+    $("folderNote").textContent = `${entries.length} modelli in «${handle.name}».`;
+    await showEntry(0);
+  } catch (err) { console.error(err); toast("Non riesco a leggere la cartella"); }
+}
+
+$("pickFolder").onclick = async () => {
+  if (hasDirPicker) {
+    try {
+      const handle = await window.showDirectoryPicker({ mode: "read" });
+      db.set("dir", handle).catch(() => {});
+      $("reopen").hidden = true;
+      await openFolderHandle(handle);
+    } catch (e) { /* annullato */ }
+  } else {
+    $("folderInput").click();
+  }
+};
+
+$("folderInput").onchange = (ev) => {
+  const files = [...ev.target.files].filter((f) => /\.glb$/i.test(f.name));
+  entries = files.map((f) => ({ label: prettyName(f.webkitRelativePath || f.name).replace(/\//g, " / "), getFile: async () => f }));
+  fillSelect();
+  if (!entries.length) { $("folderNote").className = "note warn"; $("folderNote").textContent = "Nessun file .glb trovato nella cartella."; return; }
+  $("folderNote").className = "note"; $("folderNote").textContent = `${entries.length} modelli trovati.`;
+  showEntry(0);
+  ev.target.value = "";
+};
+
+$("pickFile").onclick = () => $("fileInput").click();
+$("fileInput").onchange = (ev) => {
+  addFiles([...ev.target.files]); ev.target.value = "";
+};
+
+async function addFiles(files) {
+  const glbs = [], empty = [];
+  for (const f of files) {
+    if (!f) continue;
+    if (f.size === 0) { empty.push(f); continue; }
+    let ok = /\.glb$/i.test(f.name);
+    if (!ok) {
+      try { ok = String.fromCharCode(...new Uint8Array(await f.slice(0, 4).arrayBuffer())) === "glTF"; } catch (e) {}
+    }
+    if (ok) glbs.push(f);
+  }
+  if (!glbs.length && empty.length) {
+    const msg = `Il browser ha ricevuto «${empty[0].name}» vuoto (0 byte). Succede trascinando dalla barra dei download, da cartelle cloud o da archivi: usa «Apri file».`;
+    $("modelMeta").textContent = "File non leggibile dal trascinamento";
+    toast(msg, 8000); attention($("pickFile"));
+    return;
+  }
+  if (!glbs.length) {
+    const got = files.filter(Boolean).map((f) => `${f.name || "senza nome"} (${f.size} byte)`).join(", ");
+    toast(got ? "Servono file .glb. Ricevuto: " + got : "Il browser non ha passato nessun file: riprova a trascinare");
+    return;
+  }
+  const added = glbs.map((f) => ({ label: prettyName(f.name || "modello.glb"), getFile: async () => f }));
+  entries.push(...added);
+  fillSelect();
+  const idx = entries.indexOf(added[0]);
+  $("modelSelect").value = idx;
+  $("folderNote").className = "note";
+  $("folderNote").textContent = `${entries.length} modelli in elenco.`;
+  showEntry(idx);
+}
+
+$("modelSelect").onchange = (e) => showEntry(+e.target.value);
+
+if (!hasDirPicker && !/OculusBrowser|Quest/i.test(navigator.userAgent)) {
+  $("folderNote").className = "note warn";
+  $("folderNote").textContent = "Questo browser non permette di ricordare la cartella: ti verrà chiesto di confermarla ad ogni apertura. Con Chrome o Edge è più comodo.";
+}
+
+/* Cartella usata l'ultima volta */
+if (hasDirPicker) {
+  db.get("dir").then((h) => {
+    if (!h) return;
+    const b = $("reopen"); b.textContent = `Riapri «${h.name}»`; b.hidden = false;
+    b.onclick = async () => {
+      try {
+        if ((await h.requestPermission({ mode: "read" })) === "granted") { b.hidden = true; openFolderHandle(h); }
+      } catch (e) { toast("Permesso negato"); }
+    };
+  }).catch(() => {});
+}
+
+/* ------------------------------------------------------------------
+   Meta Quest: niente selezione cartelle (il browser non la offre), solo file o link
+------------------------------------------------------------------- */
+const isQuest = /OculusBrowser|Quest/i.test(navigator.userAgent);
+if (isQuest) {
+  $("pickFolder").hidden = true;
+  $("pickFile").classList.remove("ghost");
+  $("folderNote").className = "note";
+  $("folderNote").textContent = "Su Meta Quest scegli i file .glb dalla cartella Download del visore oppure incolla un link.";
+}
+function updateArNote() {
+  const n = $("arNote");
+  if (!isQuest) { n.hidden = true; return; }
+  setTimeout(() => {
+    n.hidden = false;
+    n.className = viewer.canActivateAR ? "note" : "note warn";
+    n.textContent = viewer.canActivateAR
+      ? "Realtà mista disponibile: premi «Vedi nella tua stanza» sotto il modello."
+      : "Realtà mista non disponibile ora: serve un Quest con passthrough (3, 3S, Pro) e il browser aggiornato.";
+  }, 800);
+}
+viewer.addEventListener("load", updateArNote);
+
+/* Caricamento da indirizzo (anche con ?model=link nell'URL della pagina) */
+async function loadFromUrl(raw) {
+  const u = (raw || "").trim();
+  if (!u) return;
+  $("urlGo").disabled = true;
+  $("folderNote").className = "note"; $("folderNote").textContent = "Scarico il modello…";
+  try {
+    const abs = new URL(u, location.href);
+    const r = await fetch(abs);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const blob = await r.blob();
+    const name = decodeURIComponent(abs.pathname.split("/").pop() || "modello.glb");
+    await addFiles([new File([blob], /\.glb$/i.test(name) ? name : name + ".glb")]);
+  } catch (err) {
+    console.error(err);
+    $("folderNote").className = "note warn";
+    $("folderNote").textContent = "Non riesco a scaricare il file. Il sito che lo ospita deve consentire l'accesso da altre pagine (CORS): GitHub, Netlify o la stessa cartella di questa pagina vanno bene, Drive e Dropbox no.";
+  } finally { $("urlGo").disabled = false; }
+}
+$("urlGo").onclick = () => loadFromUrl($("urlInput").value);
+$("urlInput").addEventListener("keydown", (e) => { if (e.key === "Enter") loadFromUrl(e.target.value); });
+{ const q = new URLSearchParams(location.search).get("model"); if (q) { $("urlInput").value = q; loadFromUrl(q); } }
+
+/* Trascina e rilascia */
+let dragDepth = 0;
+addEventListener("dragenter", (e) => { e.preventDefault(); dragDepth++; document.body.classList.add("dragging"); });
+addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove("dragging"); } });
+addEventListener("dragover", (e) => e.preventDefault());
+addEventListener("drop", async (e) => {
+  e.preventDefault(); dragDepth = 0; document.body.classList.remove("dragging");
+  // Tutto va richiesto subito, in modo sincrono: dopo un "await" il browser svuota i dati del trascinamento.
+  const dt = e.dataTransfer;
+  const items = [...(dt.items || [])].filter((it) => it.kind === "file");
+  const fromList = [...(dt.files || [])];
+  const fromItems = items.map((it) => it.getAsFile()).filter(Boolean);
+  const dropped = (fromList.length ? fromList : fromItems);
+  const copies = dropped.map((f) =>                       // copia in memoria, così il file resta leggibile
+    f.arrayBuffer().then((buf) => new File([buf], f.name, { type: f.type })).catch(() => f));
+  const entryFiles = items.map((it) => {                 // API più vecchia: a volte legge dove le altre danno 0 byte
+    const en = it.webkitGetAsEntry ? it.webkitGetAsEntry() : null;
+    return new Promise((res) => (en && en.isFile ? en.file(res, () => res(null)) : res(null)));
+  });
+  const handles = items.map((it) => (it.getAsFileSystemHandle ? it.getAsFileSystemHandle().catch(() => null) : null));
+
+  const dir = (await Promise.all(handles)).find((h) => h && h.kind === "directory");
+  if (dir) { await openFolderHandle(dir); return; }
+  const ready = await Promise.all(copies.map(async (pending, i) => {
+    let c = await pending;
+    if (c.size === 0) {                                   // seconda strada: il "puntatore" al file
+      try {
+        const h = await handles[i];
+        if (h && h.kind === "file") {
+          const hf = await h.getFile();
+          if (hf.size) c = new File([await hf.arrayBuffer()], hf.name, { type: hf.type });
+        }
+      } catch (err) { /* resta vuoto */ }
+    }
+    if (c.size === 0) {                                   // terza strada
+      try {
+        const ef = await entryFiles[i];
+        if (ef && ef.size) c = new File([await ef.arrayBuffer()], ef.name, { type: ef.type });
+      } catch (err) { /* resta vuoto */ }
+    }
+    return c;
+  }));
+  console.log("drop:", [...(dt.types || [])], ready.map((f) => `${f.name} ${f.size}`));
+  addFiles(ready);
+});
+
+/* ------------------------------------------------------------------
+   Materiali e colori
+------------------------------------------------------------------- */
+let originals = new Map();   // materiale -> colore originale
+let colorable = [];          // materiali modificabili
+
+function hexOf(rgba) {
+  return "#" + rgba.slice(0, 3).map((v) => Math.round(Math.pow(v, 1 / 2.2) * 255).toString(16).padStart(2, "0")).join("");
+}
+
+function buildMaterials() {
+  texRecs.clear(); opRecs.clear();
+  const model = viewer.model;
+  const mats = model ? model.materials : [];
+  originals = new Map();
+  colorable = [];
+  const sel = $("matSelect");
+  sel.innerHTML = "";
+  mats.forEach((m, i) => {
+    originals.set(m, [...m.pbrMetallicRoughness.baseColorFactor]);
+    if (isFlame(m)) return;
+    colorable.push(m);
+    sel.add(new Option(m.name ? prettyName(m.name) : `Componente ${i + 1}`, colorable.length - 1));
+  });
+  sel.disabled = !colorable.length;
+  $("colorSection").style.display = colorable.length ? "" : "none";
+  syncSwatchState();
+}
+
+function currentMat() { return colorable[+$("matSelect").value || 0]; }
+
+function applyColor(hex) {
+  const m = currentMat(); if (!m) return;
+  m.pbrMetallicRoughness.setBaseColorFactor(hex);
+  reapplyOpacity(m);                            // il colore non deve cancellare la trasparenza
+  $("customColor").value = hex;
+  syncSwatchState();
+}
+
+function syncSwatchState() {
+  const m = currentMat(); if (!m) return;
+  syncTexUI(); syncOpacityUI();
+  const cur = hexOf(m.pbrMetallicRoughness.baseColorFactor).toLowerCase();
+  document.querySelectorAll(".sw").forEach((s) => s.classList.toggle("active", s.dataset.c.toLowerCase() === cur));
+  $("customColor").value = cur;
+}
+
+document.querySelectorAll(".sw").forEach((s) => (s.onclick = () => applyColor(s.dataset.c)));
+$("customColor").oninput = (e) => applyColor(e.target.value);
+$("matSelect").onchange = syncSwatchState;
+$("resetColor").onclick = () => {
+  [...texRecs.keys()].forEach(removeTex);
+  resetAllOpacity();
+  originals.forEach((rgba, m) => { if (!isFlame(m)) m.pbrMetallicRoughness.setBaseColorFactor(rgba); });
+  syncSwatchState(); toast("Colori originali ripristinati");
+};
+
+/* ------------------------------------------------------------------
+   Fiamma: il video viene disegnato su un canvas, il nero diventa
+   trasparente e il canvas fa da texture del materiale.
+------------------------------------------------------------------- */
+/* L'immagine fissa della fiamma si legge dal GLB stesso (model-viewer non la rende accessibile). */
+let glbParts = null;
+function parseGlb(buf) {
+  const dv = new DataView(buf);
+  if (dv.getUint32(0, true) !== 0x46546c67) return null;            // "glTF"
+  const jsonLen = dv.getUint32(12, true);
+  const json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jsonLen)));
+  const off = 20 + jsonLen;
+  const bin = off + 8 <= buf.byteLength ? new Uint8Array(buf, off + 8, Math.min(dv.getUint32(off, true), buf.byteLength - off - 8)) : new Uint8Array(0);
+  return { json, bin };
+}
+async function imageForMaterial(name) {
+  if (!glbParts) return null;
+  const { json, bin } = glbParts;
+  const mat = (json.materials || []).find((m) => m.name === name);
+  if (!mat) return null;
+  const idx = mat.pbrMetallicRoughness?.baseColorTexture?.index ?? mat.emissiveTexture?.index;
+  if (idx == null) return null;
+  const tex = json.textures[idx];
+  const srcIdx = tex.source ?? tex.extensions?.EXT_texture_webp?.source;
+  const im = json.images?.[srcIdx];
+  if (!im) return null;
+  let blob;
+  if (im.bufferView != null) {
+    const bv = json.bufferViews[im.bufferView], o = bv.byteOffset || 0;
+    blob = new Blob([bin.subarray(o, o + bv.byteLength)], { type: im.mimeType || "image/png" });
+  } else if (im.uri && im.uri.startsWith("data:")) {
+    blob = await (await fetch(im.uri)).blob();
+  } else return null;
+  return createImageBitmap(blob);
+}
+
+const DEFAULT_FLAME = { x: 0, y: 0, z: 1, rot: 0, flip: true, thr: 8, video: "auto" };
+const VIDEO_FILES = { fiamma: "./fiamma.mp4", fiammal: "./fiamma_l.mp4" };   // scelta manuale, vale più del nome del materiale
+const shortName = (src) => src.replace("./", "");
+let flames = [];                 // { m, src, st, key, video, tex, canvas, ctx, ... }
+let flameOn = false, flameRaf = 0;
+const videoCache = new Map();
+
+function getVideo(src) {
+  if (!videoCache.has(src)) {
+    const v = document.createElement("video");
+    v.muted = true; v.loop = true; v.playsInline = true; v.preload = "auto";
+    v.crossOrigin = "anonymous"; v.src = src;
+    v.play().catch(() => {});
+    videoCache.set(src, v);
+  }
+  return videoCache.get(src);
+}
+const whenMeta = (v) => new Promise((res, rej) => {
+  if (v.readyState >= 1) return res();
+  v.addEventListener("loadedmetadata", res, { once: true });
+  v.addEventListener("error", () => rej(new Error("video non trovato: " + v.getAttribute("src"))), { once: true });
+});
+
+function loadFlameState(key) {
+  try { return { ...DEFAULT_FLAME, ...JSON.parse(localStorage.getItem(key)) }; } catch (e) { return { ...DEFAULT_FLAME }; }
+}
+function saveFlameState(f) {
+  try {
+    localStorage.setItem(f.key, JSON.stringify(f.st));
+    localStorage.setItem(f.key + ":img", JSON.stringify(f.sti));
+  } catch (e) {}
+  f.dirty = true;
+}
+const stOf = (f) => (f.mode === "image" ? f.sti : f.st);      // regolazioni della modalità in uso (video o immagine fissa)
+
+function renderFlame(f, srcEl) {
+  const { canvas: c, ctx } = f, st = stOf(f);
+  const w = c.width, h = c.height;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  if (st.flip) { ctx.translate(0, h); ctx.scale(1, -1); }
+  ctx.translate(w / 2 + st.x * w, h / 2 + st.y * h);
+  ctx.scale(st.z, st.z);
+  ctx.rotate(((st.rot || 0) * Math.PI) / 180);
+  const quarter = Math.abs(((st.rot || 0) / 90) % 2) === 1;      // 90° / 270°: l'immagine ruotata riempie comunque il piano
+  const dw = quarter ? h : w, dh = quarter ? w : h;
+  ctx.drawImage(srcEl, -dw / 2, -dh / 2, dw, dh);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+  // il nero diventa trasparente: la trasparenza segue la luminosità del pixel
+  const img = ctx.getImageData(0, 0, w, h), d = img.data;
+  const lo = (st.thr / 100) * 255, span = Math.max(20, 170 - lo);
+  for (let i = 0; i < d.length; i += 4) {
+    const A = d[i + 3];
+    if (A === 0) continue;
+    let r = d[i], g = d[i + 1], b = d[i + 2];
+    if (A < 255) { const k = A / 255; r *= k; g *= k; b *= k; }   // un'immagine già semitrasparente conta come "su nero"
+    const a = r > g ? (r > b ? r : b) : (g > b ? g : b);
+    if (a <= lo) { d[i + 3] = 0; continue; }
+    const al = Math.min(1, (a - lo) / span);
+    d[i] = Math.min(255, r / al); d[i + 1] = Math.min(255, g / al); d[i + 2] = Math.min(255, b / al);
+    d[i + 3] = al * 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function flameLoop() {
+  if (!flames.length) { flameRaf = 0; return; }
+  for (const f of flames) {
+    if (!f.ctx || (f.mode !== "video" && f.mode !== "image")) continue;
+    let need = f.dirty, srcEl = f.imgEl;
+    if (f.mode === "video") {
+      const v = f.video; srcEl = v;
+      if (v.readyState < 2) continue;
+      if (v.currentTime !== f.last) { need = true; f.last = v.currentTime; }
+    }
+    if (!need) continue;
+    f.dirty = false;
+    try { renderFlame(f, srcEl); f.tex.source.update(); }
+    catch (err) {
+      console.error(err); flameRaf = 0;
+      toast("Il browser blocca la lettura dell'immagine: apri la pagina da un server locale (non da file).");
+      return;
+    }
+  }
+  flameRaf = requestAnimationFrame(flameLoop);
+}
+const ensureFlameLoop = () => { if (!flameRaf && flames.length) flameRaf = requestAnimationFrame(flameLoop); };
+
+function lookFlame(f) {                       // aspetto del materiale con la texture elaborata
+  const m = f.m;
+  m.setAlphaMode("BLEND");
+  try { m.setDoubleSided(true); } catch (e) {}
+  m.pbrMetallicRoughness.setBaseColorFactor([0, 0, 0, 1]);   // il colore arriva dall'emissione, la trasparenza dalla texture
+  m.pbrMetallicRoughness.baseColorTexture.setTexture(f.tex);
+  m.setEmissiveFactor([1, 1, 1]);
+  m.emissiveTexture.setTexture(f.tex);
+  f.dirty = true;
+}
+function restoreRaw(f) {                      // materiale com'era nel file
+  const m = f.m, sv = f.saved; if (!sv) return;
+  m.emissiveTexture.setTexture(sv.emisTex);
+  m.setEmissiveFactor(sv.emis);
+  m.pbrMetallicRoughness.baseColorTexture.setTexture(sv.baseTex);
+  m.pbrMetallicRoughness.setBaseColorFactor(sv.base);
+  m.setAlphaMode(sv.alpha);
+  try { m.setDoubleSided(sv.ds); } catch (e) {}
+  f.mode = "raw";
+}
+function makeCanvasFor(f, key, w0, h0) {      // una texture per sorgente: video e immagine hanno proporzioni diverse
+  f.cache = f.cache || {};
+  if (!f.cache[key]) {
+    const tex = viewer.createCanvasTexture();
+    const canvas = tex.source.element;
+    const k = Math.min(1, 640 / Math.max(w0, h0));
+    canvas.width = Math.max(2, Math.round(w0 * k)); canvas.height = Math.max(2, Math.round(h0 * k));
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    try { tex.sampler.setWrapS("ClampToEdge"); tex.sampler.setWrapT("ClampToEdge"); } catch (e) {}
+    f.cache[key] = { tex, canvas, ctx };
+  }
+  ({ tex: f.tex, canvas: f.canvas, ctx: f.ctx } = f.cache[key]);
+}
+async function applyImage(f) {                // immagine fissa del modello, col fondo nero reso trasparente
+  await f.imgReady;
+  if (!f.imgEl) { restoreRaw(f); return false; }
+  makeCanvasFor(f, "img", f.imgEl.width, f.imgEl.height);
+  f.mode = "image";
+  lookFlame(f);
+  return true;
+}
+
+async function setFlame(on) {
+  flameOn = on;
+  for (const f of flames) {
+    if (on) {
+      try {
+        f.video = getVideo(f.src);
+        await whenMeta(f.video);
+        makeCanvasFor(f, f.src, f.video.videoWidth, f.video.videoHeight);
+        f.mode = "video";
+        f.last = -1;
+        lookFlame(f);
+      } catch (err) {
+        console.error(err);
+        toast("Video «" + shortName(f.src) + "» non disponibile: uso l'immagine fissa del modello.");
+        await applyImage(f);
+      }
+    } else {
+      await applyImage(f);
+    }
+  }
+  ensureFlameLoop();
+  syncFlameControls(); updateFlameNote();
+}
+
+const activeFlame = () => flames[+$("flameSelect").value || 0];
+
+function updateFlameNote() {
+  if (!flames.length) return;
+  const sel = $("flameSelect");
+  flames.forEach((f, i) => { if (sel.options[i]) sel.options[i].text = `${f.m.name} (${shortName(f.src)})`; });
+  const f = flames[0];
+  const what = (g) => g.mode === "image" ? "immagine fissa del modello" : g.mode === "raw" ? "nessuna immagine nel modello, resta com'è" : "usa " + shortName(g.src);
+  $("flameNote").textContent = flames.length === 1
+    ? `«${f.m.name}»: ${what(f)}.`
+    : "Scegli quale fiamma regolare.";
+}
+
+document.querySelectorAll("[data-video]").forEach((btn) => {
+  btn.onclick = () => {
+    const f = activeFlame(); if (!f) return;
+    f.st.video = btn.dataset.video;
+    f.src = VIDEO_FILES[f.st.video];
+    saveFlameState(f); syncFlameControls(); updateFlameNote();
+    if (flameOn) setFlame(true);                       // riapplica la fiamma col video scelto
+  };
+});
+
+function syncFlameControls() {
+  const f = activeFlame(); if (!f) return;
+  document.querySelectorAll("[data-video]").forEach((b) => {
+    const on = VIDEO_FILES[b.dataset.video] === f.src;
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+  });
+  $("flameFlip").checked = stOf(f).flip;
+  $("flameThr").value = stOf(f).thr;
+}
+
+function nudge(act) {
+  const f = activeFlame(); if (!f) return;
+  const s = stOf(f), step = 0.02;
+  if (act === "up") s.y -= step;
+  if (act === "down") s.y += step;
+  if (act === "left") s.x -= step;
+  if (act === "right") s.x += step;
+  if (act === "zin") s.z = Math.min(5, s.z * 1.05);
+  if (act === "zout") s.z = Math.max(0.2, s.z / 1.05);
+  saveFlameState(f);
+}
+
+document.querySelectorAll("[data-rot]").forEach((btn) => {
+  btn.onclick = () => {
+    const f = activeFlame(); if (!f) return;
+    const s = stOf(f); s.rot = ((((s.rot || 0) + +btn.dataset.rot) % 360) + 360) % 360;
+    saveFlameState(f);
+  };
+});
+
+document.querySelectorAll("[data-act]").forEach((btn) => {
+  let t1, t2;
+  const stop = () => { clearTimeout(t1); clearInterval(t2); };
+  btn.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); nudge(btn.dataset.act);
+    t1 = setTimeout(() => { t2 = setInterval(() => nudge(btn.dataset.act), 50); }, 350);
+  });
+  ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => btn.addEventListener(ev, stop));
+  btn.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nudge(btn.dataset.act); } });
+});
+$("flameCenter").onclick = () => { const f = activeFlame(); if (!f) return; if (f.mode === "image") f.sti = { ...DEFAULT_FLAME }; else f.st = { ...DEFAULT_FLAME, video: f.st.video }; saveFlameState(f); syncFlameControls(); };
+$("flameFlip").onchange = (e) => { const f = activeFlame(); if (f) { stOf(f).flip = e.target.checked; saveFlameState(f); } };
+$("flameThr").oninput = (e) => { const f = activeFlame(); if (f) { stOf(f).thr = +e.target.value; saveFlameState(f); } };
+$("flameSelect").onchange = syncFlameControls;
+$("flameClear").onclick = () => {               // cancella posizione, zoom, rotazione e cursore del nero salvati nel browser
+  try { Object.keys(localStorage).filter((k) => k.startsWith("flame:")).forEach((k) => localStorage.removeItem(k)); } catch (e) {}
+  flames.forEach((f) => { f.st = { ...DEFAULT_FLAME }; f.sti = { ...DEFAULT_FLAME }; f.src = f.auto || f.src; f.dirty = true; });
+  if (flameOn) setFlame(true);
+  syncFlameControls(); updateFlameNote();
+  toast("Regolazioni della fiamma azzerate");
+};
+$("flameToggle").onchange = (e) => setFlame(e.target.checked);
+
+function buildFlame() {
+  cancelAnimationFrame(flameRaf); flameRaf = 0; flameOn = false;
+  flames = (viewer.model?.materials || []).filter(isFlame).map((m) => {
+    const key = `flame:${currentLabel}:${m.name}`;
+    const st = loadFlameState(key), auto = flameSrcFor(m.name);
+    const saved = {
+      alpha: m.alphaMode, ds: m.doubleSided,
+      base: [...m.pbrMetallicRoughness.baseColorFactor],
+      baseTex: m.pbrMetallicRoughness.baseColorTexture.texture || null,
+      emis: [...(m.emissiveFactor || [0, 0, 0])],
+      emisTex: m.emissiveTexture.texture || null,
+    };
+    const f = { m, auto, src: VIDEO_FILES[st.video] || auto, key, st, sti: loadFlameState(key + ":img"), saved, mode: null, dirty: true, last: -1, imgEl: null };
+    f.imgReady = imageForMaterial(m.name).then((bmp) => { f.imgEl = bmp; }).catch((e) => { console.warn("immagine della fiamma non letta", e); });
+    return f;
+  });
+  const t = $("flameToggle"), note = $("flameNote"), sel = $("flameSelect");
+  t.disabled = !flames.length;
+  $("flameTools").hidden = !flames.length;
+  sel.innerHTML = "";
+  flames.forEach((f, i) => sel.add(new Option(`${f.m.name} (${shortName(f.src)})`, i)));
+  sel.style.display = flames.length > 1 ? "" : "none";
+  if (flames.length) {
+    updateFlameNote();
+    t.checked = true; syncFlameControls(); setFlame(true);
+  } else {
+    t.checked = false;
+    note.textContent = "Nessun materiale chiamato «fiamma» o «fiammal» in questo modello.";
+  }
+}
+
+/* ------------------------------------------------------------------
+   Salvataggio in un nuovo GLB
+------------------------------------------------------------------- */
+$("saveGlb").onclick = async () => {
+  if (!viewer.model) return;
+  const btn = $("saveGlb");
+  const base = ((currentLabel.split(" / ").pop()) || "modello") + "-personalizzato";
+  let handle = null;
+  if ("showSaveFilePicker" in window) {          // va chiesto subito, mentre il clic è "fresco"
+    try {
+      handle = await window.showSaveFilePicker({
+        suggestedName: base.replace(/\s+/g, "-") + ".glb",
+        types: [{ description: "Modello 3D (GLB)", accept: { "model/gltf-binary": [".glb"] } }],
+      });
+    } catch (e) { return; }                      // annullato
+  }
+  btn.disabled = true; btn.textContent = "Salvataggio…";
+  const wasOn = flameOn, mode = $("exportFlame").value;
+  try {
+    cancelAnimationFrame(flameRaf); flameRaf = 0;
+    if (flames.length) {
+      if (mode === "off") flames.forEach(restoreRaw);
+      else flames.forEach((f) => {
+        if (f.ctx && (f.mode === "video" || f.mode === "image")) {
+          renderFlame(f, f.mode === "image" ? f.imgEl : f.video); f.tex.source.update();
+        }
+      });
+    }
+    const blob = await viewer.exportScene({ binary: true });
+    if (handle) {
+      const w = await handle.createWritable(); await w.write(blob); await w.close();
+    } else {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = base.replace(/\s+/g, "-") + ".glb";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }
+    toast("Nuovo GLB salvato");
+  } catch (err) {
+    console.error(err); toast("Non sono riuscito a salvare il GLB");
+  } finally {
+    btn.disabled = false; btn.textContent = "Salva come nuovo GLB";
+    if (flames.length) {
+      if (mode === "off") await setFlame(wasOn);
+      ensureFlameLoop();
+    }
+  }
+};
+
+/* ------------------------------------------------------------------
+   Texture personalizzata (JPG / PNG) sul componente selezionato
+------------------------------------------------------------------- */
+const texRecs = new Map();                     // materiale -> { tex, name, st, saved }
+const TEX_DEFAULT = { su: 1, sv: 1, ou: 0, ov: 0, rot: 0, lock: true, wrap: 10497, proj: "orig", axis: 1 };
+const curRec = () => texRecs.get(currentMat());
+
+function applyTexMapping(rec) {
+  // Scala e rotazione avvengono attorno al centro dell'immagine; lo spostamento è "l'immagine va verso destra / verso l'alto".
+  const s = rec.st, th = (s.rot * Math.PI) / 180, c = Math.cos(th), n = Math.sin(th);
+  const rx = 1 / s.su, ry = 1 / s.sv;                      // più grande = meno ripetizioni
+  const mx = 0.5 * (rx * c + rx * n), my = 0.5 * (-ry * n + ry * c);
+  const sm = rec.tex.sampler;
+  sm.setWrapS(s.wrap); sm.setWrapT(s.wrap);
+  sm.setScale({ u: rx, v: ry });
+  sm.setRotation(th);
+  sm.setOffset({ u: 0.5 - mx - s.ou, v: 0.5 - my + s.ov });
+}
+
+function syncTexUI() {
+  const m = currentMat(), rec = m && texRecs.get(m);
+  $("texTarget").textContent = m
+    ? "Componente: " + (optBase($("matSelect").selectedOptions[0])) + (rec ? " · " + rec.name : "")
+    : "Carica prima un modello.";
+  $("texLoad").disabled = !m;
+  $("texRemove").disabled = !rec;
+  $("texControls").hidden = !rec;
+  if (!rec) return;
+  const s = rec.st;
+  const set = (id, v, out, fmt) => { $(id).value = v; $(out).textContent = fmt(v); };
+  set("texSu", Math.log10(s.su), "vSu", () => "×" + s.su.toFixed(2));
+  set("texSv", Math.log10(s.sv), "vSv", () => "×" + s.sv.toFixed(2));
+  set("texOu", s.ou, "vOu", (v) => (+v).toFixed(2));
+  set("texOv", s.ov, "vOv", (v) => (+v).toFixed(2));
+  set("texRot", s.rot, "vRot", (v) => Math.round(v) + "°");
+  $("texProjBox").hidden = !threeScene();
+  $("texProj").value = s.proj || "orig";
+  $("texAxis").value = String(s.axis ?? 1);
+  $("texAxis").hidden = !(s.proj === "cyl" || s.proj === "sph");
+  $("texLock").checked = s.lock;
+  $("texWrap").value = String(s.wrap);
+}
+
+async function prepareImage(file) {           // riduce a 2048 px al massimo, così resta leggera anche nel GLB salvato
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 2048 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  const png = file.type === "image/png";
+  const mime = png ? "image/png" : "image/jpeg";
+  const blob = await new Promise((res) => c.toBlob(res, mime, 0.92));
+  return { url: URL.createObjectURL(blob), mime };
+}
+
+/* ---- Proiezione delle coordinate UV (per superfici tonde dove le UV originali deformano la texture) ---- */
+const symOf = (obj, desc) => Object.getOwnPropertySymbols(obj).find((x) => x.description === desc);
+function threeScene(el = viewer) { const sy = symOf(el, "scene"); return sy ? el[sy] : null; }
+function threeMaterialsOf(m) { const sy = symOf(m, "correlatedObjects"); return sy && m[sy] ? [...m[sy]] : []; }
+
+function projectedGeometry(g, mode, axis) {
+  const ng = g.index ? g.toNonIndexed() : g.clone();      // senza indici: ogni triangolo ha le sue UV
+  const pos = ng.attributes.position, n = pos.count;
+  const P = new Float32Array(n * 3);
+  const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) {
+    const v = k === 0 ? pos.getX(i) : k === 1 ? pos.getY(i) : pos.getZ(i);
+    P[i * 3 + k] = v; if (v < mn[k]) mn[k] = v; if (v > mx[k]) mx[k] = v;
+  }
+  const size = [0, 1, 2].map((k) => mx[k] - mn[k]), ctr = [0, 1, 2].map((k) => (mn[k] + mx[k]) / 2);
+  const maxd = Math.max(...size) || 1;
+  const uv = new Float32Array(n * 2);
+  const h = axis, a = (axis + 1) % 3, b = (axis + 2) % 3;
+  const R = Math.max(size[a], size[b]) / 2 || maxd / 2;
+  for (let t = 0; t < n; t += 3) {
+    if (mode === "box") {
+      const e1 = [0, 1, 2].map((k) => P[(t + 1) * 3 + k] - P[t * 3 + k]);
+      const e2 = [0, 1, 2].map((k) => P[(t + 2) * 3 + k] - P[t * 3 + k]);
+      const nr = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+      const ax = Math.abs(nr[0]) >= Math.abs(nr[1]) && Math.abs(nr[0]) >= Math.abs(nr[2]) ? 0 : Math.abs(nr[1]) >= Math.abs(nr[2]) ? 1 : 2;
+      const [ca, cb] = ax === 0 ? [2, 1] : ax === 1 ? [0, 2] : [0, 1];
+      for (let j = 0; j < 3; j++) {
+        const i = t + j;
+        uv[i * 2] = (nr[ax] < 0 ? mx[ca] - P[i * 3 + ca] : P[i * 3 + ca] - mn[ca]) / maxd;
+        uv[i * 2 + 1] = (P[i * 3 + cb] - mn[cb]) / maxd;
+      }
+    } else {
+      for (let j = 0; j < 3; j++) {
+        const i = t + j, dx = P[i * 3 + a] - ctr[a], dz = P[i * 3 + b] - ctr[b];
+        uv[i * 2] = Math.atan2(dx, dz) / (2 * Math.PI) + 0.5;
+        if (mode === "cyl") uv[i * 2 + 1] = (P[i * 3 + h] - mn[h]) / (2 * Math.PI * R);
+        else {
+          const dy = P[i * 3 + h] - ctr[h], r = Math.hypot(dx, dz, dy) || 1;
+          uv[i * 2 + 1] = Math.acos(Math.max(-1, Math.min(1, dy / r))) / Math.PI;
+        }
+      }
+      const u0 = uv[t * 2], u1 = uv[(t + 1) * 2], u2 = uv[(t + 2) * 2];     // triangoli a cavallo della "cucitura": si portano dallo stesso lato
+      if (Math.max(u0, u1, u2) - Math.min(u0, u1, u2) > 0.5) for (let j = 0; j < 3; j++) if (uv[(t + j) * 2] < 0.5) uv[(t + j) * 2] += 1;
+    }
+  }
+  ng.setAttribute("uv", new pos.constructor(uv, 2));
+  return ng;
+}
+
+function applyProjection(m, mode, axis) {
+  const sc = threeScene(); if (!sc) return false;
+  const found = new Set(threeMaterialsOf(m));
+  sc.traverse((o) => {
+    if (!o.isMesh || !o.geometry || Array.isArray(o.material)) return;
+    if (found.size ? !found.has(o.material) : o.material.name !== m.name) return;
+    if (!o.userData._origGeom) o.userData._origGeom = o.geometry;
+    o.geometry = mode === "orig" ? o.userData._origGeom : projectedGeometry(o.userData._origGeom, mode, axis);
+  });
+  return true;
+}
+
+function removeTex(m) {
+  const rec = texRecs.get(m); if (!rec) return;
+  try { applyProjection(m, "orig", 1); } catch (e) { console.warn(e); }
+  m.pbrMetallicRoughness.baseColorTexture.setTexture(rec.saved.tex);
+  m.pbrMetallicRoughness.setBaseColorFactor(rec.saved.factor);
+  texRecs.delete(m);
+  reapplyOpacity(m);
+}
+
+$("texLoad").onclick = () => $("texInput").click();
+$("texInput").onchange = async (e) => {
+  const file = e.target.files[0]; e.target.value = "";
+  const m = currentMat(); if (!file || !m) return;
+  try {
+    const { url, mime } = await prepareImage(file);
+    const tex = await viewer.createTexture(url, mime);
+    URL.revokeObjectURL(url);
+    if (!tex) throw new Error("texture non creata");
+    let rec = texRecs.get(m);
+    if (!rec) {
+      rec = { st: { ...TEX_DEFAULT }, saved: {
+        tex: m.pbrMetallicRoughness.baseColorTexture.texture || null,
+        factor: [...m.pbrMetallicRoughness.baseColorFactor],
+      } };
+      texRecs.set(m, rec);
+    }
+    rec.tex = tex; rec.name = file.name;
+    m.pbrMetallicRoughness.baseColorTexture.setTexture(tex);
+    m.pbrMetallicRoughness.setBaseColorFactor([1, 1, 1, 1]);      // bianco: l'immagine appare coi suoi colori
+    reapplyOpacity(m);
+    applyTexMapping(rec);
+    syncSwatchState();
+    toast("Texture applicata: " + file.name, 2200);
+  } catch (err) {
+    console.error(err); toast("Non riesco a usare questa immagine (servono JPG o PNG)");
+  }
+};
+$("texRemove").onclick = () => { removeTex(currentMat()); syncSwatchState(); toast("Texture rimossa", 1800); };
+
+[["texSu", "su"], ["texSv", "sv"], ["texOu", "ou"], ["texOv", "ov"], ["texRot", "rot"]].forEach(([id, key]) => {
+  $(id).oninput = (e) => {
+    const rec = curRec(); if (!rec) return;
+    const isSize = key === "su" || key === "sv";
+    const v = isSize ? Math.pow(10, +e.target.value) : +e.target.value;      // la grandezza va da ×0,1 a ×10
+    rec.st[key] = v;
+    if (rec.st.lock && isSize) rec.st.su = rec.st.sv = v;
+    applyTexMapping(rec); syncTexUI();
+  };
+});
+$("texLock").onchange = (e) => {
+  const rec = curRec(); if (!rec) return;
+  rec.st.lock = e.target.checked;
+  if (rec.st.lock) { rec.st.sv = rec.st.su; applyTexMapping(rec); }
+  syncTexUI();
+};
+$("texWrap").onchange = (e) => { const rec = curRec(); if (!rec) return; rec.st.wrap = +e.target.value; applyTexMapping(rec); };
+$("texRot90").onclick = () => { const rec = curRec(); if (!rec) return; rec.st.rot = (rec.st.rot + 90) % 360; applyTexMapping(rec); syncTexUI(); };
+$("texReset").onclick = () => {
+  const rec = curRec(); if (!rec) return;
+  rec.st = { ...TEX_DEFAULT };
+  try { applyProjection(currentMat(), "orig", 1); } catch (e) { console.warn(e); }
+  applyTexMapping(rec); syncTexUI();
+};
+const reproject = () => {
+  const rec = curRec(); if (!rec) return;
+  try { if (!applyProjection(currentMat(), rec.st.proj, rec.st.axis)) toast("Proiezione non disponibile"); }
+  catch (e) { console.error(e); toast("Non riesco a cambiare la proiezione di questo componente"); }
+  syncTexUI();
+};
+$("texProj").onchange = (e) => { const rec = curRec(); if (!rec) return; rec.st.proj = e.target.value; reproject(); };
+$("texAxis").onchange = (e) => { const rec = curRec(); if (!rec) return; rec.st.axis = +e.target.value; reproject(); };
+
+/* ------------------------------------------------------------------
+   Trasparenza e visibilità del componente selezionato
+------------------------------------------------------------------- */
+const opRecs = new Map();                      // materiale -> { opacity, hidden, orig }
+const optBase = (o) => (o ? (o.dataset.base || o.text) : "");
+function opRec(m) {
+  let r = opRecs.get(m);
+  if (!r) {
+    r = { opacity: 1, hidden: false, orig: { alpha: m.alphaMode, a: m.pbrMetallicRoughness.baseColorFactor[3] } };
+    opRecs.set(m, r);
+  }
+  return r;
+}
+
+function setMeshesShown(m, shown) {            // nascosto davvero: non si vede, non fa ombra, non si clicca, non viene esportato
+  const sc = threeScene(); if (!sc) return false;
+  const found = new Set(threeMaterialsOf(m));
+  sc.traverse((o) => {
+    if (!o.isMesh || Array.isArray(o.material)) return;
+    if (found.size ? !found.has(o.material) : o.material.name !== m.name) return;
+    o.visible = shown; o.layers.set(shown ? 0 : 1);
+  });
+  return true;
+}
+
+function applyOpacity(m) {
+  const r = opRecs.get(m); if (!r) return;
+  const sceneOk = setMeshesShown(m, !r.hidden);
+  const alpha = r.hidden && !sceneOk ? 0 : r.orig.a * r.opacity;   // senza accesso alla scena, "nascondi" = completamente trasparente
+  const f = [...m.pbrMetallicRoughness.baseColorFactor]; f[3] = alpha;
+  m.pbrMetallicRoughness.setBaseColorFactor(f);
+  m.setAlphaMode(alpha < r.orig.a || r.opacity < 1 ? "BLEND" : r.orig.alpha);
+  try { threeMaterialsOf(m).forEach((tm) => { tm.depthWrite = r.opacity >= 1; }); } catch (e) {}   // evita "buchi" dietro alle parti semitrasparenti
+}
+const reapplyOpacity = (m) => { if (opRecs.has(m)) applyOpacity(m); };
+function resetOpacity(m) {
+  const r = opRecs.get(m); if (!r) return;
+  r.opacity = 1; r.hidden = false; applyOpacity(m); opRecs.delete(m);
+}
+const resetAllOpacity = () => [...opRecs.keys()].forEach(resetOpacity);
+
+function syncOpacityUI() {
+  const m = currentMat(), r = m && opRecs.get(m);
+  const op = r ? r.opacity : 1, hid = r ? r.hidden : false;
+  $("opTarget").textContent = m ? "Componente: " + optBase($("matSelect").selectedOptions[0]) : "Carica prima un modello.";
+  $("opRange").value = Math.round(op * 100);
+  $("vOp").textContent = Math.round(op * 100) + "%";
+  $("opHide").checked = hid;
+  $("opRange").disabled = !m || hid;
+  $("opHide").disabled = !m;
+  [...$("matSelect").options].forEach((o, i) => {                  // nella tendina si vede quali componenti sono stati modificati
+    if (!o.dataset.base) o.dataset.base = o.text;
+    const rr = opRecs.get(colorable[i]);
+    o.text = o.dataset.base + (rr ? (rr.hidden ? " · nascosto" : rr.opacity < 1 ? " · " + Math.round(rr.opacity * 100) + "%" : "") : "");
+  });
+}
+
+$("opRange").oninput = (e) => {
+  const m = currentMat(); if (!m) return;
+  opRec(m).opacity = +e.target.value / 100; applyOpacity(m); syncOpacityUI();
+};
+$("opHide").onchange = (e) => {
+  const m = currentMat(); if (!m) return;
+  opRec(m).hidden = e.target.checked; applyOpacity(m); syncOpacityUI();
+  if (e.target.checked) toast("Componente nascosto: lo ritrovi nella tendina dei colori", 2800);
+};
+$("opReset").onclick = () => { const m = currentMat(); if (!m) return; resetOpacity(m); syncOpacityUI(); };
+
+/* ------------------------------------------------------------------
+   Misura da punto a punto
+------------------------------------------------------------------- */
+const UNIT_CM = { m: 100, cm: 1, mm: 0.1 };      // centimetri per ogni unità del modello
+let unitKey = "m", measureOn = false, pendingM = null, mSeq = 0, mRaf = 0;
+const measures = [];
+const cmPerUnit = () => UNIT_CM[unitKey];
+const fmt1 = (v) => v.toFixed(1).replace(".", ",");
+const fmtLen = (cm) => (cm >= 1000 ? String(Math.round(cm)) : fmt1(cm)) + " cm";
+const vstr = (p) => `${p.x}m ${p.y}m ${p.z}m`;
+const mLayer = $("mLayer"), mSvg = $("mSvg");
+
+function addDot(name, hit) {                   // il puntino segue il punto del prodotto mentre ruoti la vista
+  const d = document.createElement("div");
+  d.slot = name; d.className = "mdot";
+  d.dataset.position = vstr(hit.position); d.dataset.normal = vstr(hit.normal);
+  viewer.appendChild(d);
+  return d;
+}
+function cancelPending() {
+  if (!pendingM) return;
+  pendingM.dotA.remove(); pendingM = null;
+  $("mHint").textContent = "Clicca due punti sul prodotto";
+}
+function removeMeasure(id) {
+  const i = measures.findIndex((m) => m.id === id); if (i < 0) return;
+  const m = measures[i];
+  m.dotA.remove(); m.dotB.remove(); m.line.remove(); m.label.remove();
+  measures.splice(i, 1); renderMeasureList();
+}
+function clearMeasures() { cancelPending(); [...measures].forEach((m) => removeMeasure(m.id)); }
+
+function mClick(x, y) {
+  let hit = null;
+  try { hit = viewer.positionAndNormalFromPoint(x, y); } catch (e) { console.warn(e); }
+  if (!hit) { toast("Clicca su una parte del prodotto", 1600); return; }
+  if (!pendingM) {
+    const id = ++mSeq, na = "hotspot-m" + id + "a";
+    pendingM = { id, a: hit, na, dotA: addDot(na, hit) };
+    $("mHint").textContent = "Ora clicca il secondo punto";
+    return;
+  }
+  const p = pendingM; pendingM = null;
+  const nb = "hotspot-m" + p.id + "b", A = p.a.position, B = hit.position;
+  const m = { id: p.id, na: p.na, nb, dotA: p.dotA, dotB: addDot(nb, hit),
+    units: Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z) };
+  m.line = document.createElementNS("http://www.w3.org/2000/svg", "line"); mSvg.appendChild(m.line);
+  m.label = document.createElement("div"); m.label.className = "mlabel"; mLayer.appendChild(m.label);
+  measures.push(m);
+  $("mHint").textContent = "Clicca due punti sul prodotto";
+  renderMeasureList(); ensureMeasureLoop();
+}
+
+function measureLoop() {
+  if (!measures.length) { mRaf = 0; return; }
+  for (const m of measures) {
+    const qa = viewer.queryHotspot(m.na), qb = viewer.queryHotspot(m.nb);
+    const ok = qa && qb && qa.canvasPosition.z < 1 && qb.canvasPosition.z < 1;
+    m.line.style.display = m.label.style.display = ok ? "" : "none";
+    if (!ok) continue;
+    const A = qa.canvasPosition, B = qb.canvasPosition;
+    m.line.setAttribute("x1", A.x); m.line.setAttribute("y1", A.y);
+    m.line.setAttribute("x2", B.x); m.line.setAttribute("y2", B.y);
+    m.label.style.left = (A.x + B.x) / 2 + "px"; m.label.style.top = (A.y + B.y) / 2 + "px";
+    const t = fmtLen(m.units * cmPerUnit());
+    if (m.label.textContent !== t) m.label.textContent = t;
+  }
+  mRaf = requestAnimationFrame(measureLoop);
+}
+const ensureMeasureLoop = () => { if (!mRaf && measures.length) mRaf = requestAnimationFrame(measureLoop); };
+
+function renderMeasureList() {
+  const ul = $("mList"); ul.innerHTML = "";
+  measures.forEach((m, i) => {
+    const li = document.createElement("li");
+    const sp = document.createElement("span"); sp.textContent = `Misura ${i + 1}: ${fmtLen(m.units * cmPerUnit())}`;
+    const b = document.createElement("button"); b.textContent = "×"; b.setAttribute("aria-label", "Elimina la misura " + (i + 1));
+    b.onclick = () => removeMeasure(m.id);
+    li.append(sp, b); ul.appendChild(li);
+  });
+  $("mClear").style.display = measures.length ? "" : "none";
+}
+
+function updateMeasureInfo(auto) {
+  let d; try { d = viewer.getDimensions(); } catch (e) { return; }
+  if (!d) return;
+  if (auto) {                                  // di solito un prodotto sta tra pochi cm e 3 m: si indovina l'unità del file
+    const mx = Math.max(d.x, d.y, d.z);
+    unitKey = mx < 10 ? "m" : mx <= 300 ? "cm" : "mm";
+    $("mUnit").value = unitKey;
+  }
+  const k = cmPerUnit();
+  $("mDims").textContent = `Dimensioni del prodotto: ${fmt1(d.x * k)} × ${fmt1(d.y * k)} × ${fmt1(d.z * k)} cm (larghezza × altezza × profondità). Se non ti sembrano giuste, cambia l'unità qui sopra.`;
+}
+
+$("mToggle").onchange = (e) => {
+  measureOn = e.target.checked;
+  document.body.classList.toggle("measuring", measureOn);
+  $("mHint").hidden = !measureOn;
+  if (!measureOn) cancelPending();
+  else if (isPhone()) setPanel(false);          // su telefono il menu si chiude per vedere il prodotto
+};
+$("mUnit").onchange = (e) => { unitKey = e.target.value; updateMeasureInfo(false); renderMeasureList(); updateSecondInfo(); };
+$("mClear").onclick = clearMeasures;
+renderMeasureList();
+
+/* ------------------------------------------------------------------
+   Secondo prodotto nella stessa scena
+------------------------------------------------------------------- */
+const second = { entry: null, obj: null, loader: null };
+
+function getLoader() {                         // un <model-viewer> nascosto che serve solo a leggere il file
+  if (!second.loader) {
+    const v = document.createElement("model-viewer");
+    v.setAttribute("loading", "eager"); v.setAttribute("aria-hidden", "true");
+    v.style.cssText = "position:fixed;left:-9999px;top:0;width:64px;height:64px;pointer-events:none;";
+    document.body.appendChild(v);
+    second.loader = v;
+  }
+  return second.loader;
+}
+
+function fillSecondSelect() {
+  const sel = $("sSelect"); if (!sel) return;
+  sel.innerHTML = "";
+  sel.add(new Option("Nessun secondo prodotto", -1));
+  entries.forEach((e, i) => sel.add(new Option(e.label, i)));
+  const idx = second.entry ? entries.indexOf(second.entry) : -1;
+  sel.value = String(idx);
+}
+
+function boxes() {
+  const sc = threeScene(); if (!sc || !second.obj) return null;
+  const Box3 = sc.boundingBox.constructor, V3 = sc.size.constructor;
+  return { sc, V3, b1: new Box3().setFromObject(sc.model), b2: new Box3().setFromObject(second.obj), Box3 };
+}
+
+function updateSecondInfo() {
+  const bx = boxes(); if (!bx) return;
+  const { b1, b2, V3 } = bx, k = cmPerUnit(), s = b2.getSize(new V3());
+  const gx = Math.max(0, b1.min.x - b2.max.x, b2.min.x - b1.max.x);
+  const gy = Math.max(0, b1.min.y - b2.max.y, b2.min.y - b1.max.y);
+  const gz = Math.max(0, b1.min.z - b2.max.z, b2.min.z - b1.max.z);
+  const d = Math.hypot(gx, gy, gz) * k;
+  $("sInfo").textContent = `Dimensioni: ${fmt1(s.x * k)} × ${fmt1(s.y * k)} × ${fmt1(s.z * k)} cm · ` +
+    (d > 0.05 ? `distanza dal primo prodotto: ${fmtLen(d)}` : "i due prodotti si toccano o si sovrappongono");
+}
+
+function frameBoth() {                         // inquadra entrambi i prodotti
+  const bx = boxes(); if (!bx) return;
+  const { b1, b2, V3 } = bx, u = b1.clone().union(b2);
+  const c = u.getCenter(new V3()), k = Math.max(1, u.getSize(new V3()).length() / (b1.getSize(new V3()).length() || 1)) * 1.08;
+  const o = viewer.getCameraOrbit();
+  viewer.cameraTarget = `${c.x}m ${c.y}m ${c.z}m`;
+  viewer.cameraOrbit = `${o.theta}rad ${o.phi}rad ${o.radius * k}m`;
+  viewer.maxCameraOrbit = `auto auto ${o.radius * k * 3}m`;
+}
+function unframe() {
+  const o = viewer.getCameraOrbit();
+  viewer.cameraTarget = "auto auto auto";
+  viewer.cameraOrbit = `${o.theta}rad ${o.phi}rad auto`;
+  viewer.maxCameraOrbit = "auto";
+}
+
+function placeSecond() {                       // accanto al primo, appoggiato alla stessa base
+  const bx = boxes(); if (!bx) return;
+  const o = second.obj, { b1, V3, Box3 } = bx;
+  o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.updateMatrixWorld(true);
+  const b2 = new Box3().setFromObject(o);
+  const gap = 0.1 * Math.max(...b1.getSize(new V3()).toArray());
+  const c1 = b1.getCenter(new V3()), c2 = b2.getCenter(new V3());
+  o.position.x += b1.max.x + gap - b2.min.x;
+  o.position.z += c1.z - c2.z;
+  o.position.y += b1.min.y - b2.min.y;
+  o.updateMatrixWorld(true);
+}
+
+function clearSecond() {
+  const sc = threeScene();
+  if (second.obj && sc) { sc.target.remove(second.obj); sc.queueRender(); }
+  second.obj = null;
+  $("sTools").hidden = true;
+}
+
+async function loadSecond(i) {
+  const sel = $("sSelect");
+  clearSecond();
+  if (i < 0) { second.entry = null; try { unframe(); } catch (e) {} return; }
+  const sc = threeScene();
+  if (!sc || !viewer.model) { toast("Carica prima il primo prodotto"); sel.value = "-1"; second.entry = null; return; }
+  const entry = entries[i]; second.entry = entry;
+  let url = null;
+  try {
+    const file = await entry.getFile();
+    const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+    if (String.fromCharCode(...head) !== "glTF") throw new Error("non è un GLB valido");
+    url = URL.createObjectURL(new Blob([await file.arrayBuffer()], { type: "model/gltf-binary" }));
+    const v = getLoader();
+    await new Promise((res, rej) => {
+      v.addEventListener("load", res, { once: true });
+      v.addEventListener("error", (ev) => rej(new Error((ev.detail && ev.detail.sourceError && ev.detail.sourceError.message) || "errore di lettura")), { once: true });
+      v.src = url;
+    });
+    const sc2 = threeScene(v);
+    if (!sc2 || !sc2.model) throw new Error("scena non raggiungibile");
+    if (second.entry !== entry) return;        // nel frattempo è stato scelto altro
+    second.obj = sc2.model.clone(true);
+    sc.target.add(second.obj);
+    placeSecond(); frameBoth(); updateSecondInfo();
+    $("sTools").hidden = false;
+    sc.queueRender();
+    toast("Secondo prodotto aggiunto", 1800);
+  } catch (err) {
+    console.error(err); clearSecond(); second.entry = null; sel.value = "-1";
+    toast("Non riesco ad aggiungere questo prodotto (" + String(err.message || err).slice(0, 80) + ")", 4000);
+  } finally { if (url) URL.revokeObjectURL(url); }
+}
+
+function reseatSecond() {                      // il primo prodotto è cambiato: il secondo si rimette accanto
+  const sc = threeScene();
+  if (!second.obj || !sc) return;
+  if (second.obj.parent !== sc.target) sc.target.add(second.obj);
+  placeSecond(); frameBoth(); updateSecondInfo(); sc.queueRender();
+}
+
+function moveSecond(act) {
+  const o = second.obj, sc = threeScene(); if (!o || !sc) return;
+  const { theta } = viewer.getCameraOrbit();
+  const right = [Math.cos(theta), -Math.sin(theta)], away = [-Math.sin(theta), -Math.cos(theta)];   // direzioni "a schermo" sul pavimento
+  const st = 2 / cmPerUnit();                  // 2 cm
+  const go = (v, sgn) => { o.position.x += v[0] * st * sgn; o.position.z += v[1] * st * sgn; };
+  if (act === "right") go(right, 1);
+  else if (act === "left") go(right, -1);
+  else if (act === "away") go(away, 1);
+  else if (act === "near") go(away, -1);
+  else if (act === "raise") o.position.y += st;
+  else if (act === "lower") o.position.y -= st;
+  else if (act === "rotl") o.rotation.y += (5 * Math.PI) / 180;
+  else if (act === "rotr") o.rotation.y -= (5 * Math.PI) / 180;
+  else if (act === "szin") o.scale.multiplyScalar(1.02);
+  else if (act === "szout") o.scale.multiplyScalar(1 / 1.02);
+  else if (act === "ground") { o.updateMatrixWorld(true); const bx = boxes(); if (bx) o.position.y += bx.b1.min.y - bx.b2.min.y; }
+  o.updateMatrixWorld(true);
+  sc.queueRender(); updateSecondInfo();
+}
+
+function bindHold(btn, fn) {
+  let t1, t2;
+  const stop = () => { clearTimeout(t1); clearInterval(t2); };
+  btn.addEventListener("pointerdown", (e) => { e.preventDefault(); fn(); t1 = setTimeout(() => { t2 = setInterval(fn, 50); }, 350); });
+  ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => btn.addEventListener(ev, stop));
+  btn.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); } });
+}
+document.querySelectorAll("[data-sec]").forEach((b) => bindHold(b, () => moveSecond(b.dataset.sec)));
+$("sSelect").onchange = (e) => loadSecond(+e.target.value);
+fillSecondSelect();
+
+/* ------------------------------------------------------------------
+   Clic sul prodotto: seleziona il componente nella tendina
+------------------------------------------------------------------- */
+function flashMaterial(m) {                    // breve lampo per far vedere quale parte è stata presa
+  if (m._flash) return;
+  try {
+    const prev = [...m.emissiveFactor];
+    m._flash = true;
+    m.setEmissiveFactor([0.5, 0.38, 0.12]);
+    setTimeout(() => { try { m.setEmissiveFactor(prev); } catch (e) {} m._flash = false; }, 380);
+  } catch (e) { m._flash = false; }
+}
+const sameMat = (a, b) => a === b || (a.index !== undefined && a.index === b.index);
+
+function pickAt(x, y) {
+  let m = null;
+  try { m = viewer.materialFromPoint(x, y); } catch (e) { return; }
+  if (!m) return;
+  const ci = colorable.findIndex((c) => sameMat(c, m));
+  if (ci >= 0) {
+    $("matSelect").value = ci;
+    syncSwatchState();
+    flashMaterial(colorable[ci]);
+    toast("Componente: " + $("matSelect").options[ci].text, 1800);
+    if (document.body.classList.contains("panel-hidden")) setPanel(true);
+    $("colorDetails").open = true;
+    $("colorSection").scrollIntoView({ block: "nearest", behavior: "smooth" });
+    return;
+  }
+  const fi = flames.findIndex((f) => sameMat(f.m, m));
+  if (fi >= 0) {
+    $("flameSelect").value = fi;
+    syncFlameControls();
+    toast("Fiamma: " + flames[fi].m.name, 1800);
+    if (document.body.classList.contains("panel-hidden")) setPanel(true);
+    $("flameDetails").open = true;
+    $("flameSection").scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+}
+
+let downPt = null;
+viewer.addEventListener("pointerdown", (e) => { downPt = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+viewer.addEventListener("pointerup", (e) => {
+  const d = downPt; downPt = null;
+  if (!d || !viewer.model) return;
+  if (e.target.closest && e.target.closest("[slot=ar-button]")) return;
+  if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || performance.now() - d.t > 600) return;   // era una rotazione, non un clic
+  if (measureOn) mClick(e.clientX, e.clientY); else pickAt(e.clientX, e.clientY);
+});
+
+/* ------------------------------------------------------------------
+   Eventi del viewer e controlli vista
+------------------------------------------------------------------- */
+viewer.addEventListener("load", () => {
+  if (closeAfterLoad) { setPanel(false); closeAfterLoad = false; }
+  clearMeasures(); updateMeasureInfo(true); reseatSecond();
+  buildMaterials();
+  buildFlame();
+  $("saveGlb").disabled = false;
+  $("exportFlame").hidden = !flames.length;
+  const n = viewer.model.materials.length;
+  $("modelMeta").textContent = `${n} ${n === 1 ? "materiale" : "materiali"}`;
+});
+viewer.addEventListener("error", (ev) => {
+  const d = ev.detail || {};
+  const why = (d.sourceError && d.sourceError.message) || d.type || "errore sconosciuto";
+  console.error("model-viewer:", ev.detail);
+  const msg = "Impossibile aprire questo file (" + String(why).slice(0, 110) + ")";
+  $("modelMeta").textContent = msg; toast(msg);
+});
+
+$("autoRotate").onchange = (e) => e.target.checked ? viewer.setAttribute("auto-rotate", "") : viewer.removeAttribute("auto-rotate");
+$("shadowToggle").onchange = (e) => (viewer.shadowIntensity = e.target.checked ? 1 : 0);
+$("exposure").oninput = (e) => (viewer.exposure = +e.target.value);
+$("resetCam").onclick = () => { viewer.cameraOrbit = "auto auto auto"; viewer.cameraTarget = "auto auto auto"; viewer.fieldOfView = "auto"; };
+</script>
+</body>
+</html>
