@@ -132,7 +132,7 @@ canvas#preview{max-width:100%;max-height:calc(100vh - 360px);min-height:240px;bo
 </head>
 <body>
 <header>
-  <div class="logo">R</div><h1>Reel Studio</h1><span class="ver" title="Versione">v1.2</span><p>Trasforma foto e video in reel e GIF</p>
+  <div class="logo">R</div><h1>Reel Studio</h1><span class="ver" title="Versione">v1.3</span><p>Trasforma foto e video in reel e GIF</p>
 </header>
 <main>
 <aside><fieldset id="settings">
@@ -211,10 +211,17 @@ canvas#preview{max-width:100%;max-height:calc(100vh - 360px);min-height:240px;bo
 </div></details>
 
 <details class="acc" id="secExpV"><summary><i>▶</i><b>Esporta video</b><small>MP4 · WebM</small></summary><div class="body">
+  <div class="grp" style="margin-top:2px">Profilo di compressione</div>
+  <div class="chips" id="vPresets" style="margin-top:0">
+    <button class="chip" data-p="max" type="button">Massima qualità</button><button class="chip" data-p="bal" type="button">Bilanciato</button><button class="chip" data-p="light" type="button">Leggero</button><button class="chip" data-p="min" type="button">Minimo peso</button></div>
   <div class="row">
-    <label>Fotogrammi<select id="fps" class="s"><option value="30" selected>30 fps</option><option value="60">60 fps</option><option value="25">25 fps</option></select></label>
-    <label>Qualità<output id="vqo"></output><input id="vq" class="s" type="range" min="2" max="40" step="1" value="12"></label>
+    <label>Risoluzione<select id="vScale" class="s"><option value="1" selected>100% (piena)</option><option value="0.75">75%</option><option value="0.5">50%</option><option value="0.33">33%</option></select></label>
+    <label>Fotogrammi<select id="fps" class="s"><option value="15">15 fps</option><option value="24">24 fps</option><option value="25">25 fps</option><option value="30" selected>30 fps</option><option value="60">60 fps</option></select></label>
+    <label>Qualità video<output id="vqo"></output><input id="vq" class="s" type="range" min="1" max="40" step="1" value="12"></label>
+    <label>Qualità audio<select id="aBr" class="s"><option value="64">64 kbps</option><option value="96">96 kbps</option><option value="128" selected>128 kbps</option><option value="192">192 kbps</option></select></label>
+    <label style="grid-column:1/-1">Peso massimo desiderato<select id="vTarget" class="s"><option value="">Nessun limite (usa la qualità)</option><option value="5">circa 5 MB</option><option value="10">circa 10 MB</option><option value="16">circa 16 MB</option><option value="25">circa 25 MB</option><option value="50">circa 50 MB</option><option value="100">circa 100 MB</option></select></label>
   </div>
+  <p class="hint" id="vOut" style="margin-top:-2px"></p>
   <div class="meter" id="mV"></div>
   <button class="btn p w" id="btnVideo" type="button">Esporta video</button>
   <p class="hint" id="mimeInfo" style="margin-top:8px"></p>
@@ -222,14 +229,19 @@ canvas#preview{max-width:100%;max-height:calc(100vh - 360px);min-height:240px;bo
 </div></details>
 
 <details class="acc" id="secExpG"><summary><i>◍</i><b>Esporta GIF</b><small>Animazione</small></summary><div class="body">
+  <div class="grp" style="margin-top:2px">Profilo di compressione</div>
+  <div class="chips" id="gPresets" style="margin-top:0">
+    <button class="chip" data-p="max" type="button">Massima qualità</button><button class="chip" data-p="bal" type="button">Bilanciato</button><button class="chip" data-p="light" type="button">Leggero</button><button class="chip" data-p="min" type="button">Minimo peso</button></div>
   <div class="row">
-    <label>Larghezza (px)<select id="gifW" class="s"><option>320</option><option selected>480</option><option>640</option><option>800</option><option>1080</option></select></label>
-    <label>Fotogrammi<select id="gifFps" class="s"><option value="10">10 fps</option><option value="12">12 fps</option><option value="15" selected>15 fps</option><option value="20">20 fps</option><option value="25">25 fps</option></select></label>
+    <label>Larghezza (px)<select id="gifW" class="s"><option>240</option><option>320</option><option>360</option><option selected>480</option><option>640</option><option>800</option><option>1080</option></select></label>
+    <label>Fotogrammi<select id="gifFps" class="s"><option value="8">8 fps</option><option value="10">10 fps</option><option value="12">12 fps</option><option value="15" selected>15 fps</option><option value="20">20 fps</option><option value="25">25 fps</option></select></label>
+    <label>Colori<select id="gifCol" class="s"><option value="256" selected>256 (massimi)</option><option value="128">128</option><option value="64">64</option><option value="32">32</option><option value="16">16</option></select></label>
+    <label>Ottimizzazione<select id="gifOpt" class="s"><option value="-1">Nessuna (fotogrammi interi)</option><option value="0" selected>Solo pixel cambiati</option><option value="6">Con tolleranza media</option><option value="14">Con tolleranza forte</option></select></label>
   </div>
   <label class="check" style="margin-bottom:10px"><input id="gifLoop" class="s" type="checkbox" checked> Ripeti all'infinito</label>
   <div class="meter" id="mG"></div>
   <button class="btn p w" id="btnGif" type="button">Esporta GIF</button>
-  <p class="hint" style="margin-top:8px">La GIF non ha audio. Zoom lento, video e testi animati rendono ogni fotogramma diverso: il file pesa di più.</p>
+  <p class="hint" style="margin-top:8px">Meno colori, meno fotogrammi e una larghezza minore riducono molto il peso. L'ottimizzazione salva solo le parti che cambiano tra un fotogramma e l'altro. La GIF non ha audio.</p>
   <div class="progress" id="progG"><div></div></div><div class="status" id="statusG"></div><div class="result" id="resultG"></div>
 </div></details>
 
@@ -285,12 +297,14 @@ function readSettings(){
   S.kbMode = $('kbMode').value; S.kbAmt = Math.max(0, parseFloat($('kbAmt').value) || 0) / 100;
   $('kbAmtO').textContent = Math.round(S.kbAmt * 100) + '%';
   S.loop = $('loop').checked; S.fps = parseInt($('fps').value);
-  S.vq = parseInt($('vq').value); S.bitrate = S.vq * 1e6;
-  S.gifW = parseInt($('gifW').value); S.gifFps = parseInt($('gifFps').value); S.gifLoop = $('gifLoop').checked;
+  S.vq = parseInt($('vq').value); S.vScale = parseFloat($('vScale').value) || 1; S.aBr = parseInt($('aBr').value) * 1000; S.vTarget = parseFloat($('vTarget').value) || 0;
+  S.vW = Math.round(S.W * S.vScale / 2) * 2; S.vH = Math.round(S.H * S.vScale / 2) * 2;
+  S.gifColors = parseInt($('gifCol').value); S.gifTol = parseInt($('gifOpt').value); S.gifW = parseInt($('gifW').value); S.gifFps = parseInt($('gifFps').value); S.gifLoop = $('gifLoop').checked;
   A.vol = $('aVol').value / 100; A.trim = Math.max(0, parseFloat($('aTrim').value) || 0);
   A.fi = Math.max(0, parseFloat($('aFi').value) || 0); A.fo = Math.max(0, parseFloat($('aFo').value) || 0); A.loop = $('aLoop').checked;
   S.durs = items.map(it => { if (it.type !== 'video') return it.o.dur || S.D; const [a, b] = vRange(it); return Math.min(b - a, it.o.dur || (it.o.vmode === 'range' ? Infinity : S.vmax)); });
   S.starts = []; let a = 0; S.durs.forEach(d => { S.starts.push(a); a += d; }); S.total = a;
+  S.bitrate = (S.vTarget && a > 0) ? Math.max(2e5, S.vTarget * 1048576 * 8 * .92 / a - (A.buf ? S.aBr : 0)) : S.vq * 1e6 * S.vScale * S.vScale;
   if (canvas.width !== S.W || canvas.height !== S.H){ canvas.width = S.W; canvas.height = S.H; }
 }
 const total = () => S.total || 0;
@@ -530,6 +544,7 @@ async function seekAll(t){ await Promise.all(activeItems(t).filter(o => items[o.
 
 /* ============ TESTO ============ */
 const FONTS = [['Montserrat','sans-serif'],['Playfair Display','serif'],['Oswald','sans-serif'],['Bebas Neue','sans-serif'],['Anton','sans-serif'],['Abril Fatface','serif'],['Pacifico','cursive'],['Lobster','cursive'],['Dancing Script','cursive'],['Permanent Marker','cursive'],['Righteous','sans-serif'],['Georgia','serif'],['Arial','sans-serif'],['Impact','sans-serif'],['Trebuchet MS','sans-serif'],['Courier New','monospace']];
+const endOf = (T, tot = total()) => T.end > T.start ? T.end : tot;
 const TDEF = {text:'Il tuo testo', x:.5, y:.5, size:96, font:'Montserrat', bold:true, italic:false, under:false, upper:false, align:'center', color:'#ffffff', color2:'#ff4f8b', grad:false, hollow:false, opacity:1, spacing:0, line:1.15, rot:0, width:.9,
   stroke:0, strokeC:'#000000', shadow:0, shadowX:0, shadowY:0, shadowC:'#000000', glow:0, glowC:'#ff4f8b', long:0, longC:'#8b1d4a', ghost:0, box:0, boxC:'#000000', boxPad:24, boxR:16, start:0, end:0, anim:'fade'};
 const PRESETS = [
@@ -586,7 +601,7 @@ function layout(T, W, H){
 }
 function rr(g, x, y, w, h, r){ g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
 function drawText(g, T, W, H, t){
-  const end = T.end > 0 ? T.end : total(); if (t < T.start || t > end) return;
+  const end = endOf(T); if (t < T.start || t > end) return;
   const L = layout(T, W, H), p = clamp((t - T.start) / .6, 0, 1), q = clamp((end - t) / .4, 0, 1);
   let a = T.opacity, dy = 0, sc = 1, lines = L.lines;
   if (T.anim !== 'none') a *= q;
@@ -661,6 +676,7 @@ function fillForm(){
     if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
     if (el.type === 'range') el.previousElementSibling.value = +(+v).toFixed(2);
   });
+  const en = $('tEdit').querySelector('[data-k="end"]'); en.min = T.start; en.title = `Deve essere maggiore di ${fmtS(T.start)} (0 = fino alla fine)`;
   $('tEdit').querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', !!T[b.dataset.t]));
   $('tEdit').querySelectorAll('[data-a]').forEach(b => b.classList.toggle('on', T.align === b.dataset.a));
 }
@@ -675,7 +691,17 @@ $('tEdit').addEventListener('input', e => {
   const T = texts[selT], el = e.target;
   T[k] = el.type === 'checkbox' ? el.checked : (el.type === 'range' || el.type === 'number') ? (parseFloat(el.value) || 0) : el.value;
   if (el.type === 'range') el.previousElementSibling.value = +(+el.value).toFixed(2);
+  if (k === 'start'){
+    T.start = Math.max(0, T.start);
+    if (T.end > 0 && T.end <= T.start) T.end = +(T.start + 1).toFixed(1);
+    const en = $('tEdit').querySelector('[data-k="end"]'); en.value = T.end; en.min = T.start;
+  }
   textChanged();
+});
+$('tEdit').addEventListener('change', e => {
+  if (e.target.dataset.k !== 'end' || selT < 0) return;
+  const T = texts[selT];
+  if (T.end > 0 && T.end < T.start + .1){ T.end = +(T.start + .1).toFixed(1); e.target.value = T.end; textChanged(); }
 });
 $('tEdit').addEventListener('click', e => {
   const b = e.target.closest('.tg'); if (!b || selT < 0) return; const T = texts[selT];
@@ -741,7 +767,7 @@ $('aDel').onclick = () => { audioStop(); A.buf = null; $('wave').hidden = true; 
 function holdKey(t, st){
   if (st.inTrans || kbOn(st.i) || items[st.i].type === 'video') return null;
   return st.i + '|' + texts.map(T => {
-    const e = T.end > 0 ? T.end : total(); if (t < T.start || t > e) return 0;
+    const e = endOf(T); if (t < T.start || t > e) return 0;
     const typ = T.anim === 'type' && (t - T.start) < T.text.length * .06 + .1;
     return T.anim !== 'none' && (t - T.start < .65 || e - t < .45 || typ) ? t : 1;
   }).join(',');
@@ -751,8 +777,8 @@ function gifFrames(){
   for (let f = 0; f < F; f++){ const t = f / S.gifFps, k = holdKey(t, stateAt(t)); if (!(k && k === prev)) n++; prev = k; }
   return n;
 }
-const estVideo = () => (S.bitrate + (A.buf ? 128000 : 0)) * total() / 8 * vK;
-const estGif = () => { const gh = Math.round(S.gifW * S.H / S.W); return gifFrames() * S.gifW * gh * 0.4 * gK; };
+const estVideo = () => (S.bitrate + (A.buf ? S.aBr : 0)) * total() / 8 * vK;
+const estGif = () => { const gh = Math.round(S.gifW * S.H / S.W); const cF = {256:1, 128:.82, 64:.65, 32:.5, 16:.38}[S.gifColors] || 1, oF = S.gifTol < 0 ? 1 : S.gifTol === 0 ? .8 : S.gifTol <= 6 ? .6 : .45; return gifFrames() * S.gifW * gh * 0.4 * cF * oF * gK; };
 ['mV','mG'].forEach(id => $(id).innerHTML = `<div class="mt"><span>Peso del file${id==='mV'?' (stima massima)':' (stima)'}</span><b>–</b></div><div class="bar"><i></i><u hidden></u></div><div class="ticks"><span style="left:30%">1 MB</span><span style="left:60.6%">10 MB</span><span style="left:90.9%">100 MB</span></div><p></p>`);
 function meter(id, est, act){
   const el = $(id), pos = b => clamp(Math.log10(Math.max(b, 1e5) / 1e5) / Math.log10(2000), 0, 1) * 100, val = act || est;
@@ -763,7 +789,9 @@ function meter(id, est, act){
   el.querySelector('p').textContent = ['Leggero · comodo da inviare in chat o email', 'Medio · adatto alla pubblicazione sui social', 'Pesante · potrebbe essere difficile da condividere'][v] + (act ? ' · peso reale dell\'ultimo export' : '');
 }
 function updateMeters(){
-  const q = S.vq; $('vqo').textContent = `${q} Mbps · ${q < 5 ? 'Bassa' : q < 10 ? 'Media' : q < 18 ? 'Alta' : 'Massima'}`;
+  const q = S.vq; $('vq').disabled = !!S.vTarget;
+  $('vqo').textContent = S.vTarget ? 'automatica' : `${q} Mbps · ${q < 5 ? 'Bassa' : q < 10 ? 'Media' : q < 18 ? 'Alta' : 'Massima'}`;
+  $('vOut').textContent = `Uscita: ${S.vW}×${S.vH} px · video ${(S.bitrate / 1e6).toFixed(1).replace('.', ',')} Mbps${A.buf ? ' + audio ' + S.aBr / 1000 + ' kbps' : ''}${S.vScale < 1 && !S.vTarget ? ' (la qualità scala con la risoluzione)' : ''}`;
   $('aVo').textContent = Math.round(A.vol * 100) + '%';
   if (!total()){ ['mV','mG'].forEach(id => { $(id).querySelector('b').textContent = '–'; $(id).querySelector('i').style.width = '0'; $(id).querySelector('p').textContent = 'Carica dei media per vedere il peso stimato.'; $(id).querySelector('u').hidden = true; }); return; }
   meter('mV', estVideo(), actual.video); meter('mG', estGif(), actual.gif);
@@ -788,7 +816,7 @@ function renderTL(){
   if (!tot){ el.innerHTML = '<div class="empty">La timeline apparirà qui dopo aver caricato dei media</div>'; return; }
   const pc = v => (v / tot * 100) + '%', pxs = (wrap.clientWidth || 600) * tlZ / tot;
   el.innerHTML = rulerHTML(tot, pxs) + '<div class="trk">' + items.map((it, k) => `<div class="clip${items[k]===selObj?' sel':''}" data-k="${k}" style="left:${pc(S.starts[k])};width:${pc(S.durs[k])};background-image:url('${it.thumb}')"><span>${it.type==='video' ? '▶ ' : ''}${fmtS(S.durs[k])}s</span></div>`).join('') + '</div>'
-    + '<div class="trk t">' + texts.map((T, i) => { const e = T.end > 0 ? T.end : tot; return `<div class="tb ${i===selT?'sel':''}" data-i="${i}" style="left:${pc(Math.min(T.start, tot))};width:${pc(Math.max(.25, Math.min(e, tot) - Math.min(T.start, tot)))}">${esc(T.text.split('\n')[0])}</div>`; }).join('') + '</div>'
+    + '<div class="trk t">' + texts.map((T, i) => { const e = endOf(T, tot); return `<div class="tb ${i===selT?'sel':''}" data-i="${i}" style="left:${pc(Math.min(T.start, tot))};width:${pc(Math.max(.25, Math.min(e, tot) - Math.min(T.start, tot)))}">${esc(T.text.split('\n')[0])}</div>`; }).join('') + '</div>'
     + '<div class="trk a" title="Clicca per aprire le impostazioni della colonna sonora">' + (A.buf ? `<div class="ab" style="width:${pc(Math.min(tot, A.loop ? tot : Math.max(0, A.buf.duration - A.trim)))}">♪ ${esc(A.name)}</div>` : '<div class="ab0">♪ Clicca per aggiungere una colonna sonora</div>') + '</div><div id="ph"></div>';
   updateTime();
 }
@@ -846,6 +874,12 @@ document.querySelectorAll('.s').forEach(el => el.addEventListener(el.type === 'n
   actual.video = actual.gif = 0; redraw(); fillItemPanel(); if (playing){ playStart = performance.now(); playOffset = curT; }
 }));
 
+const VP = {max:{vq:24,vScale:1,fps:30,aBr:192,vTarget:''}, bal:{vq:12,vScale:1,fps:30,aBr:128,vTarget:''}, light:{vq:8,vScale:.75,fps:30,aBr:96,vTarget:''}, min:{vq:6,vScale:.5,fps:24,aBr:64,vTarget:''}};
+const GP = {max:{gifW:800,gifFps:20,gifCol:256,gifOpt:0}, bal:{gifW:480,gifFps:15,gifCol:256,gifOpt:0}, light:{gifW:360,gifFps:12,gifCol:128,gifOpt:6}, min:{gifW:240,gifFps:10,gifCol:64,gifOpt:14}};
+function applyPreset(map){ Object.entries(map).forEach(([id, v]) => $(id).value = v); actual.video = actual.gif = 0; redraw(); }
+$('vPresets').onclick = e => { const b = e.target.closest('[data-p]'); if (b) applyPreset(VP[b.dataset.p]); };
+$('gPresets').onclick = e => { const b = e.target.closest('[data-p]'); if (b) applyPreset(GP[b.dataset.p]); };
+
 /* ============ UTILITÀ EXPORT ============ */
 let EXK = 'V';
 function setBusy(b){
@@ -856,12 +890,19 @@ function setBusy(b){
 const setProg = p => $('prog' + EXK).firstElementChild.style.width = (p * 100).toFixed(1) + '%';
 const setStatus = s => $('status' + EXK).textContent = s;
 const stamp = () => { const d = new Date(), z = n => String(n).padStart(2,'0'); return `${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`; };
-function showResult(blob, name, kind){
+function showResult(blob, name, kind, poster){
   const url = URL.createObjectURL(blob), r = $('result' + EXK); r.innerHTML = '';
   const el = document.createElement(kind === 'video' ? 'video' : 'img'); el.src = url;
   if (kind === 'video'){ el.controls = true; el.loop = true; el.muted = !A.buf; el.autoplay = true; el.playsInline = true; }
   const a = document.createElement('a'); a.href = url; a.download = name; a.textContent = `Scarica ${name} (${fmtMB(blob.size)})`;
-  r.append(el, a); r.style.display = 'block'; a.click();
+  if (kind === 'gif' && poster){
+    let on = true; const row = document.createElement('div'); row.className = 'btns'; const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn'; el.title = 'Clicca per fermare o far ripartire';
+    const set = () => { el.src = on ? url : poster; b.textContent = on ? '⏸ Ferma anteprima' : '▶ Riproduci anteprima'; };
+    b.onclick = () => { on = !on; set(); }; el.style.cursor = 'pointer'; el.onclick = b.onclick; set();
+    row.append(b, a); r.append(el, row);
+  } else r.append(el, a);
+  r.style.display = 'block'; a.click();
 }
 async function preloadFonts(){ try { await Promise.all(texts.map(T => document.fonts.load(fontStr(T, 40)))); } catch(e){} }
 function pickMime(){
@@ -885,19 +926,22 @@ $('btnVideo').onclick = async () => {
   try {
     await preloadFonts(); const base = estVideo() / vK;
     items.forEach((it, k) => it.type === 'image' && getPrep(k));
-    const stream = canvas.captureStream(S.fps); let dest = null;
+    const scaled = S.vScale < 1; let oc = canvas, og = ctx;
+    if (scaled){ oc = document.createElement('canvas'); oc.width = S.vW; oc.height = S.vH; og = oc.getContext('2d'); }
+    const render = t => { drawFrame(og, t, oc.width, oc.height); if (scaled) ctx.drawImage(oc, 0, 0, S.W, S.H); };
+    const stream = oc.captureStream(S.fps); let dest = null;
     if (A.buf){ dest = actx().createMediaStreamDestination(); dest.stream.getAudioTracks().forEach(tk => stream.addTrack(tk)); }
-    const rec = new MediaRecorder(stream, { mimeType:mime, videoBitsPerSecond:S.bitrate, audioBitsPerSecond:128000 });
+    const rec = new MediaRecorder(stream, { mimeType:mime, videoBitsPerSecond:Math.round(S.bitrate), audioBitsPerSecond:S.aBr });
     const chunks = []; rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
     const stopped = new Promise(r => rec.onstop = r), tot = total();
-    await seekAll(0); drawFrame(ctx, 0, S.W, S.H);
+    await seekAll(0); render(0);
     rec.start(250); audioStart(dest, 0);
     await new Promise(res => {
       const t0 = performance.now();
       const step = () => {
         const t = (performance.now() - t0) / 1000;
-        if (t >= tot){ drawFrame(ctx, tot - 0.001, S.W, S.H); res(); return; }
-        syncVideos(t); drawFrame(ctx, t, S.W, S.H); curT = t; updateTime(); setProg(t / tot);
+        if (t >= tot){ render(tot - 0.001); res(); return; }
+        syncVideos(t); render(t); curT = t; updateTime(); setProg(t / tot);
         requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
@@ -928,17 +972,18 @@ $('btnGif').onclick = async () => {
       const last = plan[plan.length - 1];
       if (key && last && last.key === key) last.delay += delay; else plan.push({ t, key, delay });
     }
-    const enc = new GifEncoder(gw, gh, S.gifLoop);
+    const enc = new GifEncoder(gw, gh, S.gifLoop, { colors: S.gifColors, tol: S.gifTol }); let poster = '';
     for (let n = 0; n < plan.length; n++){
       if (hasVid) await seekAll(plan[n].t);
       drawFrame(gg, plan[n].t, gw, gh);
+      if (n === 0) poster = gc.toDataURL('image/jpeg', .85);
       enc.addFrame(gg.getImageData(0, 0, gw, gh).data, Math.max(2, plan[n].delay));
       setProg((n + 1) / plan.length); setStatus(`Creazione GIF: fotogramma ${n + 1} di ${plan.length}…`);
       if (n % 2 === 0) await new Promise(r => setTimeout(r, 0));
     }
     const blob = new Blob([enc.finish()], { type:'image/gif' });
     gK = clamp(blob.size / base, .05, 5); actual.gif = blob.size;
-    setStatus('GIF pronta.'); showResult(blob, `animazione-${stamp()}.gif`, 'gif');
+    setStatus('GIF pronta.'); showResult(blob, `animazione-${stamp()}.gif`, 'gif', poster);
   } catch(err){ console.error(err); setStatus('Errore durante la creazione della GIF: ' + err.message); }
   finally { pauseVideos(); setBusy(false); redraw(); }
 };
@@ -955,9 +1000,10 @@ class ByteWriter {
 }
 
 // Quantizzazione median-cut su istogramma a 15 bit → palette di 256 colori per fotogramma
-function quantize(rgba, npix){
+function quantize(rgba, npix, maxCol, inc){
   const hist = new Uint32Array(32768), keys = new Uint16Array(npix);
   for (let p=0, q=0; p<npix; p++, q+=4){
+    if (inc && !inc[p]) continue;
     const k = ((rgba[q] >> 3) << 10) | ((rgba[q+1] >> 3) << 5) | (rgba[q+2] >> 3);
     keys[p] = k; hist[k]++;
   }
@@ -975,7 +1021,7 @@ function quantize(rgba, npix){
     return { lo, hi, r: r1-r0, g: g1-g0, b: b1-b0, pop };
   };
   const boxes = [mk(0, arr.length)];
-  while (boxes.length < 256){
+  while (boxes.length < maxCol){
     let best = -1, bs = 0;
     for (let i=0; i<boxes.length; i++){
       const b = boxes[i]; if (b.hi - b.lo < 2) continue;
@@ -1039,19 +1085,51 @@ function lzw(out, indices, minCode){
 }
 
 class GifEncoder {
-  constructor(w, h, loop){
-    this.w = w; this.h = h; this.o = new ByteWriter();
+  constructor(w, h, loop, opt){
+    opt = opt || {}; this.w = w; this.h = h; this.o = new ByteWriter();
+    this.bits = Math.max(2, Math.min(8, Math.ceil(Math.log2(opt.colors || 256))));
+    this.tol = opt.tol === undefined ? -1 : opt.tol; this.ref = null; this.dpos = -1; this.dval = 0;
     const o = this.o;
     o.str('GIF89a'); o.u16(w); o.u16(h); o.byte(0x70); o.byte(0); o.byte(0);
     if (loop){ o.byte(0x21); o.byte(0xFF); o.byte(11); o.str('NETSCAPE2.0'); o.byte(3); o.byte(1); o.u16(0); o.byte(0); }
   }
   addFrame(rgba, delayCs){
-    const o = this.o, n = this.w * this.h;
-    const { palette, idx } = quantize(rgba, n);
-    o.byte(0x21); o.byte(0xF9); o.byte(4); o.byte(0x04); o.u16(Math.min(65535, delayCs)); o.byte(0); o.byte(0);
-    o.byte(0x2C); o.u16(0); o.u16(0); o.u16(this.w); o.u16(this.h); o.byte(0x87);
-    o.bytes(palette, 768);
-    lzw(o, idx, 8);
+    const w = this.w, h = this.h, o = this.o, ncol = 1 << this.bits, diff = this.tol >= 0;
+    let x0 = 0, y0 = 0, rw = w, rh = h, inc = null, trans = -1, sub = rgba;
+    if (diff && this.ref){
+      const ref = this.ref, tol = this.tol, mask = new Uint8Array(w * h);
+      let minx = w, miny = h, maxx = -1, maxy = -1;
+      for (let y = 0, p = 0, q = 0, r = 0; y < h; y++) for (let x = 0; x < w; x++, p++, q += 4, r += 3){
+        if (Math.abs(rgba[q] - ref[r]) > tol || Math.abs(rgba[q+1] - ref[r+1]) > tol || Math.abs(rgba[q+2] - ref[r+2]) > tol){
+          mask[p] = 1; if (x < minx) minx = x; if (x > maxx) maxx = x; if (y < miny) miny = y; if (y > maxy) maxy = y;
+        }
+      }
+      if (maxx < 0){   // identico al precedente: si prolunga solo la durata
+        this.dval = Math.min(65535, this.dval + delayCs); o.buf[this.dpos] = this.dval & 255; o.buf[this.dpos + 1] = this.dval >> 8; return;
+      }
+      x0 = minx; y0 = miny; rw = maxx - minx + 1; rh = maxy - miny + 1; trans = ncol - 1;
+      inc = new Uint8Array(rw * rh); sub = new Uint8Array(rw * rh * 4);
+      for (let y = 0; y < rh; y++){
+        const so = ((y0 + y) * w + x0) * 4, mo = (y0 + y) * w + x0;
+        sub.set(rgba.subarray(so, so + rw * 4), y * rw * 4);
+        for (let x = 0; x < rw; x++) inc[y * rw + x] = mask[mo + x];
+      }
+    }
+    const { palette, idx } = quantize(sub, rw * rh, trans >= 0 ? ncol - 1 : ncol, inc);
+    if (inc) for (let p = 0; p < idx.length; p++) if (!inc[p]) idx[p] = trans;
+    if (diff){
+      if (!this.ref) this.ref = new Uint8Array(w * h * 3);
+      const ref = this.ref;
+      for (let y = 0; y < rh; y++) for (let x = 0; x < rw; x++){
+        const p = y * rw + x; if (inc && !inc[p]) continue;
+        const q = p * 4, r = ((y0 + y) * w + x0 + x) * 3; ref[r] = sub[q]; ref[r+1] = sub[q+1]; ref[r+2] = sub[q+2];
+      }
+    }
+    o.byte(0x21); o.byte(0xF9); o.byte(4); o.byte(0x04 | (trans >= 0 ? 1 : 0));
+    this.dpos = o.len; this.dval = Math.min(65535, delayCs); o.u16(this.dval); o.byte(trans >= 0 ? trans : 0); o.byte(0);
+    o.byte(0x2C); o.u16(x0); o.u16(y0); o.u16(rw); o.u16(rh); o.byte(0x80 | (this.bits - 1));
+    o.bytes(palette, ncol * 3);
+    lzw(o, idx, this.bits);
   }
   finish(){ this.o.byte(0x3B); return this.o.result(); }
 }
