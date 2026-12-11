@@ -87,10 +87,10 @@ button:disabled,fieldset:disabled .btn{opacity:.45;cursor:not-allowed}
 .meter p{margin:4px 0 0;font-size:12px;color:var(--mut)}
 .progress{height:8px;background:var(--p2);border-radius:4px;overflow:hidden;margin-top:14px;display:none}
 .progress div{height:100%;width:0;background:var(--grad);transition:width .1s}
-#status{font-size:12.5px;color:var(--mut);margin-top:8px;min-height:18px}
-#result{margin-top:12px;display:none}
-#result video,#result img{max-width:100%;max-height:280px;border-radius:10px;display:block;margin-bottom:10px}
-#result a{display:inline-block;padding:9px 14px;background:var(--p2);border:1px solid var(--line);color:var(--ink);border-radius:9px;text-decoration:none;font-weight:600;font-size:13px}
+.status{font-size:12.5px;color:var(--mut);margin-top:8px;min-height:18px}
+.result{margin-top:12px;display:none}
+.result video,.result img{max-width:100%;max-height:280px;border-radius:10px;display:block;margin-bottom:10px}
+.result a{display:inline-block;padding:9px 14px;background:var(--p2);border:1px solid var(--line);color:var(--ink);border-radius:9px;text-decoration:none;font-weight:600;font-size:13px}
 .card{background:var(--p1);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
 .canvasWrap{display:flex;justify-content:center;background:repeating-conic-gradient(#171a23 0 25%,#12141b 0 50%) 0 0/22px 22px;border-radius:12px;padding:14px}
 canvas#preview{max-width:100%;max-height:calc(100vh - 360px);min-height:240px;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.55);background:#000;touch-action:none}
@@ -115,11 +115,24 @@ canvas#preview{max-width:100%;max-height:calc(100vh - 360px);min-height:240px;bo
 .ipanel{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#10131b}
 .ipanel .btn{padding:8px 10px;font-size:12px}
 .ipanel .grp:first-child{margin-top:0}
+[hidden]{display:none!important}
+#tlWrap{overflow-x:auto;overflow-y:hidden;border:1px solid var(--line);border-radius:10px;background:#0f1117}
+#tl{border:0;border-radius:0;overflow:visible;min-width:100%;padding-top:0}
+.ruler{position:relative;height:24px;border-bottom:1px solid var(--line);margin-bottom:6px;overflow:hidden}
+.ruler i{position:absolute;bottom:0;width:1px;height:5px;background:#3a4060}
+.ruler i.M{height:11px;background:#8b93a7}
+.ruler span{position:absolute;top:2px;font-size:10px;color:var(--mut);transform:translateX(4px);white-space:nowrap;font-variant-numeric:tabular-nums}
+.trk.a{cursor:pointer}.trk.a:hover .ab,.trk.a:hover .ab0{filter:brightness(1.3)}
+.ab0{position:absolute;left:8px;top:4px;font-size:10.5px;color:#5d6580}
+.tlz{display:flex;align-items:center;gap:6px}.tlz input{width:120px;accent-color:var(--ac)}
+.tlz button{width:28px;height:26px;border:1px solid var(--line);background:var(--p2);color:var(--ink);border-radius:7px;cursor:pointer;font-size:14px;padding:0}
+.tlz button.f{width:auto;padding:0 9px;font-size:12px}
+.tlz small{color:var(--mut);font-size:11px;min-width:34px;text-align:right}
 </style>
 </head>
 <body>
 <header>
-  <div class="logo">R</div><h1>Reel Studio</h1><span class="ver" title="Versione">v1.1</span><p>Trasforma foto e video in reel e GIF</p>
+  <div class="logo">R</div><h1>Reel Studio</h1><span class="ver" title="Versione">v1.2</span><p>Trasforma foto e video in reel e GIF</p>
 </header>
 <main>
 <aside><fieldset id="settings">
@@ -182,7 +195,7 @@ canvas#preview{max-width:100%;max-height:calc(100vh - 360px);min-height:240px;bo
   </div>
 </div></details>
 
-<details class="acc"><summary><i>♪</i><b>Colonna sonora</b><small id="audioSub">Nessuna</small></summary><div class="body">
+<details class="acc" id="secAudio"><summary><i>♪</i><b>Colonna sonora</b><small id="audioSub">Nessuna</small></summary><div class="body">
   <div class="btns" style="margin-bottom:12px"><button class="btn w" id="aPick" type="button">Scegli un brano dal computer…</button></div>
   <input id="aFile" type="file" accept="audio/*" hidden>
   <canvas id="wave" width="640" height="56" hidden></canvas>
@@ -197,8 +210,7 @@ canvas#preview{max-width:100%;max-height:calc(100vh - 360px);min-height:240px;bo
   <p class="hint" style="margin-top:10px">Il brano viene incluso nel video esportato. Le GIF non hanno audio. L'audio originale dei video caricati non viene incluso.</p>
 </div></details>
 
-<details class="acc"><summary><i>⇩</i><b>Esportazione</b></summary><div class="body">
-  <div class="grp" style="margin-top:4px">Video</div>
+<details class="acc" id="secExpV"><summary><i>▶</i><b>Esporta video</b><small>MP4 · WebM</small></summary><div class="body">
   <div class="row">
     <label>Fotogrammi<select id="fps" class="s"><option value="30" selected>30 fps</option><option value="60">60 fps</option><option value="25">25 fps</option></select></label>
     <label>Qualità<output id="vqo"></output><input id="vq" class="s" type="range" min="2" max="40" step="1" value="12"></label>
@@ -206,18 +218,19 @@ canvas#preview{max-width:100%;max-height:calc(100vh - 360px);min-height:240px;bo
   <div class="meter" id="mV"></div>
   <button class="btn p w" id="btnVideo" type="button">Esporta video</button>
   <p class="hint" id="mimeInfo" style="margin-top:8px"></p>
-  <div class="grp">GIF</div>
+  <div class="progress" id="progV"><div></div></div><div class="status" id="statusV"></div><div class="result" id="resultV"></div>
+</div></details>
+
+<details class="acc" id="secExpG"><summary><i>◍</i><b>Esporta GIF</b><small>Animazione</small></summary><div class="body">
   <div class="row">
     <label>Larghezza (px)<select id="gifW" class="s"><option>320</option><option selected>480</option><option>640</option><option>800</option><option>1080</option></select></label>
     <label>Fotogrammi<select id="gifFps" class="s"><option value="10">10 fps</option><option value="12">12 fps</option><option value="15" selected>15 fps</option><option value="20">20 fps</option><option value="25">25 fps</option></select></label>
   </div>
   <label class="check" style="margin-bottom:10px"><input id="gifLoop" class="s" type="checkbox" checked> Ripeti all'infinito</label>
   <div class="meter" id="mG"></div>
-  <button class="btn w" id="btnGif" type="button" style="border-color:#4a5073">Esporta GIF</button>
-  <p class="hint" style="margin-top:8px">Zoom lento, video e testi animati rendono ogni fotogramma diverso: la GIF pesa di più.</p>
-  <div class="progress" id="prog"><div></div></div>
-  <div id="status"></div>
-  <div id="result"></div>
+  <button class="btn p w" id="btnGif" type="button">Esporta GIF</button>
+  <p class="hint" style="margin-top:8px">La GIF non ha audio. Zoom lento, video e testi animati rendono ogni fotogramma diverso: il file pesa di più.</p>
+  <div class="progress" id="progG"><div></div></div><div class="status" id="statusG"></div><div class="result" id="resultG"></div>
 </div></details>
 
 </fieldset></aside>
@@ -232,8 +245,9 @@ canvas#preview{max-width:100%;max-height:calc(100vh - 360px);min-height:240px;bo
     </div>
   </div>
   <div class="card">
-    <div class="tl-h"><h2>Timeline</h2></div>
-    <div id="tl"></div>
+    <div class="tl-h"><h2>Timeline</h2>
+      <div class="tlz"><button id="tlOut" title="Riduci" type="button">−</button><input id="tlZoom" type="range" min="1" max="24" step="0.1" value="1" title="Zoom della timeline (Ctrl + rotellina)"><button id="tlIn" title="Ingrandisci" type="button">+</button><small id="tlZv">×1,0</small><button class="f" id="tlFit" type="button">Adatta</button></div></div>
+    <div id="tlWrap"><div id="tl"></div></div>
   </div>
 </section>
 </main>
@@ -275,11 +289,12 @@ function readSettings(){
   S.gifW = parseInt($('gifW').value); S.gifFps = parseInt($('gifFps').value); S.gifLoop = $('gifLoop').checked;
   A.vol = $('aVol').value / 100; A.trim = Math.max(0, parseFloat($('aTrim').value) || 0);
   A.fi = Math.max(0, parseFloat($('aFi').value) || 0); A.fo = Math.max(0, parseFloat($('aFo').value) || 0); A.loop = $('aLoop').checked;
-  S.durs = items.map(it => it.type === 'video' ? Math.min(it.dur, it.o.dur || S.vmax) : (it.o.dur || S.D));
+  S.durs = items.map(it => { if (it.type !== 'video') return it.o.dur || S.D; const [a, b] = vRange(it); return Math.min(b - a, it.o.dur || (it.o.vmode === 'range' ? Infinity : S.vmax)); });
   S.starts = []; let a = 0; S.durs.forEach(d => { S.starts.push(a); a += d; }); S.total = a;
   if (canvas.width !== S.W || canvas.height !== S.H){ canvas.width = S.W; canvas.height = S.H; }
 }
 const total = () => S.total || 0;
+function vRange(it){ const d = it.dur, o = it.o; if (o.vmode !== 'range') return [0, d]; const a = clamp(o.vs ?? 0, 0, Math.max(0, d - .1)); return [a, clamp(o.ve ?? d, a + .1, d)]; }
 const tType = k => items[k].o.trans || S.trans;
 const tr = k => tType(k) === 'none' ? 0 : Math.min(items[k].o.T ?? S.fade, S.durs[k]);
 
@@ -353,21 +368,33 @@ const OF = [
  ['Zoom', [['kb','Movimento','sel',[GL, ...KB]],['kbAmt','Intensità zoom (%)','rng',0,40,1]]],
  ['Posizione e inquadratura', [['px','Posizione orizzontale (%)','rng',-50,50,1],['py','Posizione verticale (%)','rng',-50,50,1],['scale','Dimensione (%)','rng',50,300,1],['rot','Rotazione (°)','rng',-45,45,1],['fit','Adattamento','sel',[GL, ...FITS]]]]
 ];
+const VTRIM = `<div id="vTrim"><div class="grp">Porzione del video</div><div class="row">
+<label style="grid-column:1/-1">Cosa mostrare<select data-o="vmode"><option value="">Tutto il video</option><option value="range">Solo da un punto a un altro (ritaglio)</option></select></label>
+<label data-r="1">Inizio (s)<output></output><input type="range" data-o="vs" min="0" max="10" step="0.1"></label>
+<label data-r="1">Fine (s)<output></output><input type="range" data-o="ve" min="0" max="10" step="0.1"></label></div>
+<p class="hint" data-r="1" id="vInfo"></p></div>`;
 $('itemPanel').innerHTML = '<div class="grp" id="iTitle">Elemento</div>' + OF.map(([t, fs]) => `<div class="grp">${t}</div><div class="row">` + fs.map(([k, l, ty, a, b, c]) =>
   ty === 'num' ? `<label>${l}<input type="number" data-o="${k}" min="0" step="0.1"></label>`
   : ty === 'sel' ? `<label>${l}<select data-o="${k}">${optHTML(a)}</select></label>`
   : `<label>${l}<output></output><input type="range" data-o="${k}" min="${a}" max="${b}" step="${c}"></label>`).join('') + '</div>').join('')
-  + `<div class="btns" style="margin-top:6px"><button class="btn" id="iTry" type="button">▶ Prova transizione</button><button class="btn" id="iAllT" type="button">Transizione a tutti</button><button class="btn" id="iAllP" type="button">Zoom e posizione a tutti</button><button class="btn" id="iReset" type="button">Ripristina</button></div>`;
+  + VTRIM + `<div class="btns" style="margin-top:6px"><button class="btn" id="iTry" type="button">▶ Prova transizione</button><button class="btn" id="iAllT" type="button">Transizione a tutti</button><button class="btn" id="iAllP" type="button">Zoom e posizione a tutti</button><button class="btn" id="iReset" type="button">Ripristina</button></div>`;
 function fillItemPanel(){
   const pn = $('itemPanel'); pn.hidden = !selObj; if (!selObj) return;
   const o = selObj.o;
+  $('vTrim').hidden = selObj.type !== 'video';
+  pn.querySelectorAll('[data-r]').forEach(x => x.hidden = o.vmode !== 'range');
+  if (selObj.type === 'video'){ const [a, b] = vRange(selObj); $('vInfo').textContent = `Verrà mostrato da ${fmtS(a)} s a ${fmtS(b)} s del video originale (${fmtS(b - a)} s).`; }
   $('iTitle').textContent = `Elemento ${items.indexOf(selObj) + 1} · ${selObj.name}`;
   pn.querySelectorAll('[data-o]').forEach(el => {
     const k = el.dataset.o, v = o[k];
-    if (el.type === 'range'){ const val = k === 'kbAmt' ? (v ?? S.kbAmt) * 100 : (v ?? ODEF[k]); el.value = val; el.previousElementSibling.textContent = Math.round(val); }
+    if (el.type === 'range'){
+      let val; const dd = selObj.dur || 0;
+      if (k === 'kbAmt') val = (v ?? S.kbAmt) * 100; else if (k === 'vs'){ el.max = dd; val = v ?? 0; } else if (k === 've'){ el.max = dd; val = v ?? dd; } else val = v ?? ODEF[k];
+      el.value = val; el.previousElementSibling.textContent = (k === 'vs' || k === 've') ? fmtS(+val) : Math.round(val);
+    }
     else if (el.type === 'number'){
       el.value = v ?? '';
-      el.placeholder = k === 'dur' ? (selObj.type === 'video' ? `${fmtS(Math.min(selObj.dur, S.vmax))} (intero)` : `${fmtS(S.D)} (globale)`) : `${fmtS(S.fade)} (globale)`;
+      el.placeholder = k === 'dur' ? (selObj.type === 'video' ? `${fmtS(S.durs[items.indexOf(selObj)])} (automatica)` : `${fmtS(S.D)} (globale)`) : `${fmtS(S.fade)} (globale)`;
     } else el.value = v || '';
   });
 }
@@ -380,12 +407,17 @@ function selectItem(it, noJump){
 }
 $('itemPanel').addEventListener('input', e => {
   const k = e.target.dataset.o; if (!k || !selObj) return; const el = e.target, o = selObj.o;
-  if (el.type === 'range'){ const v = parseFloat(el.value); o[k] = k === 'kbAmt' ? v / 100 : v; el.previousElementSibling.textContent = Math.round(v); }
+  if (el.type === 'range'){
+    const v = parseFloat(el.value); o[k] = k === 'kbAmt' ? v / 100 : v; el.previousElementSibling.textContent = (k === 'vs' || k === 've') ? fmtS(v) : Math.round(v);
+    if (k === 'vs' && v > (o.ve ?? selObj.dur) - .1) o.ve = Math.min(selObj.dur, v + .1);
+    if (k === 've' && v < (o.vs ?? 0) + .1) o.vs = Math.max(0, v - .1);
+  }
   else if (el.type === 'number'){ if (el.value === '') delete o[k]; else o[k] = Math.max(0, parseFloat(el.value) || 0); }
   else if (el.value === '') delete o[k]; else o[k] = el.value;
   onChange();
   const i = items.indexOf(selObj);
-  if (curT < S.starts[i] || curT >= S.starts[i] + S.durs[i]) goTo(S.starts[i] + Math.min(.3, S.durs[i] / 2));
+  if (k === 'vs' || k === 've' || k === 'vmode'){ fillItemPanel(); goTo(S.starts[i] + (k === 've' ? Math.max(0, S.durs[i] - .05) : .05)); }
+  else if (curT < S.starts[i] || curT >= S.starts[i] + S.durs[i]) goTo(S.starts[i] + Math.min(.3, S.durs[i] / 2));
 });
 const copyKeys = keys => { items.forEach(it => keys.forEach(k => { if (selObj.o[k] !== undefined) it.o[k] = selObj.o[k]; else delete it.o[k]; })); onChange(); };
 $('iAllT').onclick = () => selObj && copyKeys(['trans', 'T']);
@@ -487,14 +519,14 @@ function syncVideos(t){
   items.forEach((it, k) => {
     if (it.type !== 'video') return; const v = it.el;
     if (act.has(k)){
-      const lt = act.get(k);
-      if (lt <= 0){ if (!v.paused) v.pause(); if (v.currentTime > 0.05) v.currentTime = 0; }
-      else { if (Math.abs(v.currentTime - lt) > 0.3) v.currentTime = Math.min(lt, v.duration - 0.05); if (v.paused) v.play().catch(()=>{}); }
+      const lt = act.get(k), s0 = vRange(it)[0];
+      if (lt <= 0){ if (!v.paused) v.pause(); if (Math.abs(v.currentTime - s0) > 0.05) v.currentTime = s0; }
+      else { const ts = s0 + lt; if (Math.abs(v.currentTime - ts) > 0.3) v.currentTime = Math.min(ts, v.duration - 0.05); if (v.paused) v.play().catch(()=>{}); }
     } else if (!v.paused) v.pause();
   });
 }
 const pauseVideos = () => items.forEach(it => it.type === 'video' && it.el.pause());
-async function seekAll(t){ await Promise.all(activeItems(t).filter(o => items[o.k].type === 'video').map(o => seekTo(items[o.k].el, o.lt))); }
+async function seekAll(t){ await Promise.all(activeItems(t).filter(o => items[o.k].type === 'video').map(o => seekTo(items[o.k].el, vRange(items[o.k])[0] + o.lt))); }
 
 /* ============ TESTO ============ */
 const FONTS = [['Montserrat','sans-serif'],['Playfair Display','serif'],['Oswald','sans-serif'],['Bebas Neue','sans-serif'],['Anton','sans-serif'],['Abril Fatface','serif'],['Pacifico','cursive'],['Lobster','cursive'],['Dancing Script','cursive'],['Permanent Marker','cursive'],['Righteous','sans-serif'],['Georgia','serif'],['Arial','sans-serif'],['Impact','sans-serif'],['Trebuchet MS','sans-serif'],['Courier New','monospace']];
@@ -738,20 +770,43 @@ function updateMeters(){
 }
 
 /* ============ TIMELINE E ANTEPRIMA ============ */
+let tlZ = 1;
+const STEPS = [[.1,5],[.2,4],[.5,5],[1,5],[2,4],[5,5],[10,5],[15,3],[30,6],[60,6],[120,4],[300,5],[600,5]];
+function rulerHTML(tot, pxs){
+  const [step, div] = STEPS.find(x => x[0] * pxs >= 80) || STEPS[STEPS.length - 1], minor = step / div;
+  const fmt = v => step < 1 ? v.toFixed(1).replace('.', ',') + 's' : (tot >= 60 || step >= 60) ? Math.floor(v / 60) + ':' + String(Math.round(v % 60)).padStart(2, '0') : Math.round(v) + 's';
+  let h = '<div class="ruler">';
+  for (let i = 0; i * minor <= tot + 1e-6 && i < 4000; i++){
+    const v = i * minor, l = v / tot * 100, M = i % div === 0;
+    h += `<i class="${M ? 'M' : ''}" style="left:${l}%"></i>` + (M ? `<span style="left:${l}%">${fmt(v)}</span>` : '');
+  }
+  return h + '</div>';
+}
 function renderTL(){
-  const tot = total(), el = $('tl');
+  const tot = total(), el = $('tl'), wrap = $('tlWrap');
+  el.style.width = (tlZ * 100) + '%';
   if (!tot){ el.innerHTML = '<div class="empty">La timeline apparirà qui dopo aver caricato dei media</div>'; return; }
-  const pc = v => (v / tot * 100) + '%';
-  el.innerHTML = '<div class="trk">' + items.map((it, k) => `<div class="clip${items[k]===selObj?' sel':''}" data-k="${k}" style="left:${pc(S.starts[k])};width:${pc(S.durs[k])};background-image:url('${it.thumb}')"><span>${it.type==='video' ? '▶ ' : ''}${fmtS(S.durs[k])}s</span></div>`).join('') + '</div>'
+  const pc = v => (v / tot * 100) + '%', pxs = (wrap.clientWidth || 600) * tlZ / tot;
+  el.innerHTML = rulerHTML(tot, pxs) + '<div class="trk">' + items.map((it, k) => `<div class="clip${items[k]===selObj?' sel':''}" data-k="${k}" style="left:${pc(S.starts[k])};width:${pc(S.durs[k])};background-image:url('${it.thumb}')"><span>${it.type==='video' ? '▶ ' : ''}${fmtS(S.durs[k])}s</span></div>`).join('') + '</div>'
     + '<div class="trk t">' + texts.map((T, i) => { const e = T.end > 0 ? T.end : tot; return `<div class="tb ${i===selT?'sel':''}" data-i="${i}" style="left:${pc(Math.min(T.start, tot))};width:${pc(Math.max(.25, Math.min(e, tot) - Math.min(T.start, tot)))}">${esc(T.text.split('\n')[0])}</div>`; }).join('') + '</div>'
-    + '<div class="trk a">' + (A.buf ? `<div class="ab" style="width:${pc(Math.min(tot, A.loop ? tot : Math.max(0, A.buf.duration - A.trim)))}">♪ ${esc(A.name)}</div>` : '') + '</div><div id="ph"></div>';
+    + '<div class="trk a" title="Clicca per aprire le impostazioni della colonna sonora">' + (A.buf ? `<div class="ab" style="width:${pc(Math.min(tot, A.loop ? tot : Math.max(0, A.buf.duration - A.trim)))}">♪ ${esc(A.name)}</div>` : '<div class="ab0">♪ Clicca per aggiungere una colonna sonora</div>') + '</div><div id="ph"></div>';
   updateTime();
 }
+function setZoom(z){
+  const wrap = $('tlWrap'), inner = $('tl'), frac = inner.offsetWidth ? (wrap.scrollLeft + wrap.clientWidth / 2) / inner.offsetWidth : .5;
+  tlZ = clamp(z, 1, 24); $('tlZoom').value = tlZ; $('tlZv').textContent = '×' + tlZ.toFixed(1).replace('.', ',');
+  renderTL(); wrap.scrollLeft = frac * inner.offsetWidth - wrap.clientWidth / 2;
+}
+$('tlZoom').addEventListener('input', e => setZoom(parseFloat(e.target.value)));
+$('tlIn').onclick = () => setZoom(tlZ * 1.5); $('tlOut').onclick = () => setZoom(tlZ / 1.5); $('tlFit').onclick = () => setZoom(1);
+$('tlWrap').addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey){ e.preventDefault(); setZoom(tlZ * (e.deltaY < 0 ? 1.15 : 1 / 1.15)); } }, { passive:false });
+window.addEventListener('resize', () => renderTL());
 function updateTime(){
   const tot = total();
   $('time').textContent = `${fmtS(curT)} / ${fmtS(tot)} s`;
   $('scrub').value = tot ? Math.round(curT / tot * 1000) : 0;
   const ph = $('ph'); if (ph) ph.style.left = (tot ? curT / tot * 100 : 0) + '%';
+  if (playing && tlZ > 1){ const wrap = $('tlWrap'), x = tot ? curT / tot * $('tl').offsetWidth : 0; if (x < wrap.scrollLeft || x > wrap.scrollLeft + wrap.clientWidth - 30) wrap.scrollLeft = x - wrap.clientWidth * .25; }
 }
 function goTo(t){
   if (!items.length) return; stopPlay();
@@ -780,6 +835,7 @@ let tlDrag = false;
 const tlSeek = e => { const r = $('tl').getBoundingClientRect(); goTo((e.clientX - r.left) / r.width * total()); };
 $('tl').addEventListener('pointerdown', e => {
   const c = e.target.closest('.clip'); if (c) selectItem(items[+c.dataset.k], true);
+  if (e.target.closest('.trk.a')) $('secAudio').open = true;
   const b = e.target.closest('.tb'); if (b){ selT = +b.dataset.i; renderChips(); fillForm(); $('secText').open = true; }
   tlDrag = true; $('tl').setPointerCapture(e.pointerId); tlSeek(e);
 });
@@ -791,16 +847,17 @@ document.querySelectorAll('.s').forEach(el => el.addEventListener(el.type === 'n
 }));
 
 /* ============ UTILITÀ EXPORT ============ */
+let EXK = 'V';
 function setBusy(b){
   busy = b; $('settings').disabled = b; $('drop').style.pointerEvents = b ? 'none' : '';
-  $('prog').style.display = b ? 'block' : 'none';
-  if (b){ setProg(0); $('result').style.display = 'none'; }
+  $('prog' + EXK).style.display = b ? 'block' : 'none';
+  if (b){ setProg(0); setStatus(''); $('result' + EXK).style.display = 'none'; }
 }
-const setProg = p => $('prog').firstElementChild.style.width = (p * 100).toFixed(1) + '%';
-const setStatus = s => $('status').textContent = s;
+const setProg = p => $('prog' + EXK).firstElementChild.style.width = (p * 100).toFixed(1) + '%';
+const setStatus = s => $('status' + EXK).textContent = s;
 const stamp = () => { const d = new Date(), z = n => String(n).padStart(2,'0'); return `${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`; };
 function showResult(blob, name, kind){
-  const url = URL.createObjectURL(blob), r = $('result'); r.innerHTML = '';
+  const url = URL.createObjectURL(blob), r = $('result' + EXK); r.innerHTML = '';
   const el = document.createElement(kind === 'video' ? 'video' : 'img'); el.src = url;
   if (kind === 'video'){ el.controls = true; el.loop = true; el.muted = !A.buf; el.autoplay = true; el.playsInline = true; }
   const a = document.createElement('a'); a.href = url; a.download = name; a.textContent = `Scarica ${name} (${fmtMB(blob.size)})`;
@@ -823,7 +880,7 @@ function pickMime(){
 $('btnVideo').onclick = async () => {
   if (!items.length) return alert('Carica prima almeno un\'immagine o un video.');
   const mime = pickMime(); if (!mime) return alert('Questo browser non supporta la registrazione video.');
-  stopPlay(); readSettings(); setBusy(true);
+  stopPlay(); readSettings(); EXK = 'V'; setBusy(true);
   setStatus('Registrazione in tempo reale… tieni questa scheda in primo piano.');
   try {
     await preloadFonts(); const base = estVideo() / vK;
@@ -858,7 +915,7 @@ $('btnVideo').onclick = async () => {
 /* ============ EXPORT GIF ============ */
 $('btnGif').onclick = async () => {
   if (!items.length) return alert('Carica prima almeno un\'immagine o un video.');
-  stopPlay(); readSettings(); setBusy(true);
+  stopPlay(); readSettings(); EXK = 'G'; setBusy(true);
   try {
     await preloadFonts(); const base = estGif() / gK;
     const gw = S.gifW, gh = Math.round(S.gifW * S.H / S.W), hasVid = items.some(i => i.type === 'video');
