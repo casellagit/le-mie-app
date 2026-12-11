@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reel Studio · GIF e video da foto e clip</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Abril+Fatface&family=Bebas+Neue&family=Dancing+Script:wght@700&family=Inter:wght@400;500;600;700&family=Lobster&family=Montserrat:ital,wght@0,300;0,400;0,700;1,400;1,700&family=Oswald:wght@400;700&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Righteous&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0f14;--p1:#14171f;--p2:#1c202b;--line:#272c3a;--ink:#e9ecf3;--mut:#8b93a7;--ac:#8b5cff;--ac2:#ff4f8b;--ok:#2dd4a0;--warn:#ffb020;--bad:#ff5467;--grad:linear-gradient(135deg,#8b5cff,#ff4f8b 70%,#ff9a3c)}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(1100px 520px at 85% -10%,#21173f 0,transparent 60%),var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{height:58px;display:flex;align-items:center;gap:12px;padding:0 22px;border-bottom:1px solid var(--line);background:rgba(13,15,20,.88);backdrop-filter:blur(10px);position:sticky;top:0;z-index:20}
+.logo{width:32px;height:32px;border-radius:10px;background:var(--grad);display:grid;place-items:center;font-weight:800;font-size:15px}
+header h1{font-size:16px;margin:0;font-weight:700}
+header p{margin:0 0 0 6px;color:var(--mut);font-size:12.5px}
+main{display:grid;grid-template-columns:minmax(360px,440px) 1fr;height:calc(100vh - 58px)}
+aside{overflow-y:auto;padding:14px;border-right:1px solid var(--line)}
+.stage{overflow-y:auto;padding:18px 22px 30px}
+@media(max-width:900px){main{display:block;height:auto}aside{border:none;overflow:visible}header p{display:none}}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+details.acc{background:var(--p1);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden;transition:border-color .2s}
+details.acc[open]{border-color:#3b4163}
+summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:11px;padding:13px 14px;user-select:none}
+summary::-webkit-details-marker{display:none}
+summary i{font-style:normal;width:30px;height:30px;border-radius:9px;background:var(--p2);display:grid;place-items:center;font-size:14px;color:#c9b8ff;flex:none}
+details[open]>summary i{background:var(--grad);color:#fff}
+summary b{font-weight:600}
+summary small{margin-left:auto;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+summary::after{content:"";width:7px;height:7px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg);transition:.2s;margin:-3px 2px 0 6px;flex:none}
+details[open]>summary::after{transform:rotate(-135deg);margin-top:3px}
+.body{padding:2px 14px 16px}
+details.sub{border-top:1px solid var(--line);margin-top:10px}
+details.sub>summary{padding:11px 0;font-size:13px;font-weight:600;color:#c3c9da;gap:0}
+details.sub>summary::after{margin-left:auto}
+details.sub>div{padding-bottom:4px}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:11px}
+label output{float:right;color:var(--ink);font-variant-numeric:tabular-nums}
+select,input[type=number],textarea,input[type=color]{display:block;width:100%;margin-top:5px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--p2);color:var(--ink);font:inherit}
+select:focus,input:focus,textarea:focus{outline:2px solid #8b5cff66;border-color:var(--ac)}
+textarea{resize:vertical;font-size:14px}
+input[type=color]{height:36px;padding:3px;cursor:pointer}
+input[type=range]{width:100%;margin:7px 0 0;accent-color:var(--ac)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.check{display:flex;gap:9px;align-items:center;color:var(--ink);font-size:13px;grid-column:1/-1}
+.check input{accent-color:var(--ac);width:16px;height:16px}
+.hint{font-size:12px;color:var(--mut);margin:-4px 0 12px}
+.grp{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);font-weight:600;margin:14px 0 10px}
+.btn{border:1px solid var(--line);background:var(--p2);color:var(--ink);border-radius:10px;padding:10px 14px;font:600 13px Inter,sans-serif;cursor:pointer;transition:.15s}
+.btn:hover{border-color:#4a5073;background:#232838}
+.btn.p{background:var(--grad);border:0;color:#fff}.btn.p:hover{filter:brightness(1.1)}
+.btn.w{width:100%}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button:disabled,fieldset:disabled .btn{opacity:.45;cursor:not-allowed}
+#drop{border:1.5px dashed #3a4060;border-radius:12px;padding:20px;text-align:center;cursor:pointer;transition:.15s;background:var(--p2);color:var(--mut)}
+#drop:hover,#drop.over{border-color:var(--ac);background:#221c3a}
+#drop strong{color:#c9b8ff}
+#thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px;margin-top:12px}
+.thumb{position:relative;border-radius:9px;overflow:hidden;border:1px solid var(--line);aspect-ratio:1;background:#222;cursor:grab}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.thumb .n,.thumb .vb{position:absolute;background:rgba(0,0,0,.65);color:#fff;font-size:11px;padding:1px 6px;border-radius:10px}
+.thumb .n{left:5px;top:5px}.thumb .vb{left:5px;bottom:5px}
+.thumb .x{position:absolute;right:4px;top:4px;width:22px;height:22px;border:none;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;cursor:pointer;font-size:14px;line-height:22px;padding:0}
+.thumb .x:hover{background:var(--bad)}
+.thumb.dragging{opacity:.4}.thumb.target{outline:2px solid var(--ac)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chip{padding:5px 11px;border-radius:20px;border:1px solid var(--line);background:var(--p2);color:var(--ink);font-size:12px;cursor:pointer;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.on{background:var(--grad);border-color:transparent;color:#fff}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 12px}
+.tg{min-width:36px;height:34px;border:1px solid var(--line);background:var(--p2);color:var(--ink);border-radius:8px;cursor:pointer;font:15px Inter,sans-serif}
+.tg.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.sep{width:1px;background:var(--line);margin:0 4px}
+.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:6px}
+.pv{height:58px;border:1px solid var(--line);border-radius:10px;background:#2a2f3f;cursor:pointer;display:grid;place-items:center;font-size:22px;overflow:hidden;color:#fff;position:relative}
+.pv:hover{border-color:var(--ac)}
+.pv em{position:absolute;bottom:2px;font:10px Inter;color:var(--mut);font-style:normal}
+.pv span{margin-bottom:8px;line-height:1.1}
+.meter{background:var(--p2);border:1px solid var(--line);border-radius:11px;padding:11px 12px 9px;margin:2px 0 12px}
+.meter .mt{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}.meter .mt b{color:var(--ink);font-size:15px}
+.bar{position:relative;height:10px;background:#0d0f14;border-radius:6px;margin:9px 0 3px;overflow:visible}
+.bar i{display:block;height:100%;border-radius:6px;transition:width .25s,background .25s;width:0}
+.bar i.ok{background:var(--ok)}.bar i.warn{background:var(--warn)}.bar i.bad{background:var(--bad)}
+.bar u{position:absolute;top:-4px;width:3px;height:18px;background:#fff;border-radius:2px;text-decoration:none}
+.ticks{position:relative;height:14px;font-size:10px;color:var(--mut)}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.meter p{margin:4px 0 0;font-size:12px;color:var(--mut)}
+.progress{height:8px;background:var(--p2);border-radius:4px;overflow:hidden;margin-top:14px;display:none}
+.progress div{height:100%;width:0;background:var(--grad);transition:width .1s}
+#status{font-size:12.5px;color:var(--mut);margin-top:8px;min-height:18px}
+#result{margin-top:12px;display:none}
+#result video,#result img{max-width:100%;max-height:280px;border-radius:10px;display:block;margin-bottom:10px}
+#result a{display:inline-block;padding:9px 14px;background:var(--p2);border:1px solid var(--line);color:var(--ink);border-radius:9px;text-decoration:none;font-weight:600;font-size:13px}
+.card{background:var(--p1);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.canvasWrap{display:flex;justify-content:center;background:repeating-conic-gradient(#171a23 0 25%,#12141b 0 50%) 0 0/22px 22px;border-radius:12px;padding:14px}
+canvas#preview{max-width:100%;max-height:calc(100vh - 360px);min-height:240px;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.55);background:#000;touch-action:none}
+.player{display:flex;gap:12px;align-items:center;margin-top:14px}
+.player #play{width:42px;height:42px;border-radius:50%;border:0;background:var(--grad);color:#fff;cursor:pointer;font-size:14px;flex:none}
+.player input{flex:1;accent-color:var(--ac)}
+.time{font-variant-numeric:tabular-nums;font-size:12.5px;color:var(--mut);min-width:96px;text-align:right}
+#tl{position:relative;border-radius:10px;background:#0f1117;border:1px solid var(--line);padding:6px 0;cursor:pointer;overflow:hidden;user-select:none}
+.trk{position:relative;height:44px;margin:0 0 4px}.trk.t,.trk.a{height:24px}
+.clip{position:absolute;top:0;bottom:0;border-radius:6px;background:#2a2f3f center/cover;border:1px solid #0d0f14;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff14}
+.clip span{position:absolute;left:4px;bottom:2px;font-size:10px;background:rgba(0,0,0,.6);padding:0 5px;border-radius:8px}
+.tb{position:absolute;top:2px;bottom:2px;border-radius:5px;background:#4b3b8f;font-size:10.5px;padding:2px 6px;overflow:hidden;white-space:nowrap;color:#fff}
+.tb.sel{background:var(--ac);outline:1px solid #fff}
+.ab{position:absolute;left:0;top:2px;bottom:2px;border-radius:5px;background:#17604d;font-size:10.5px;padding:2px 6px;overflow:hidden;white-space:nowrap}
+#ph{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 6px #fff;pointer-events:none;left:0}
+.empty{color:var(--mut);text-align:center;padding:16px;font-size:12.5px}
+#wave{width:100%;height:56px;border-radius:9px;background:var(--p2);display:block;margin-bottom:12px}
+.tl-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.tl-h h2{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);margin:0;font-weight:600}
+.ver{font-size:11px;font-weight:600;color:#c9b8ff;background:#2a2150;border:1px solid #3b3270;border-radius:20px;padding:2px 9px}
+.thumb.sel{outline:2px solid var(--ac);outline-offset:1px}
+.clip.sel{outline:2px solid #fff;z-index:1}
+.ipanel{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#10131b}
+.ipanel .btn{padding:8px 10px;font-size:12px}
+.ipanel .grp:first-child{margin-top:0}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">R</div><h1>Reel Studio</h1><span class="ver" title="Versione">v1.1</span><p>Trasforma foto e video in reel e GIF</p>
+</header>
+<main>
+<aside><fieldset id="settings">
+
+<details class="acc" id="secMedia" open><summary><i>▣</i><b>Media</b><small id="mediaSub">Foto e video</small></summary><div class="body">
+  <div id="drop">Trascina qui foto e video oppure <strong>clicca per sceglierli</strong>
+    <input id="file" type="file" accept="image/*,video/*" multiple hidden></div>
+  <div id="thumbs"></div>
+  <p class="hint" id="countInfo" style="margin-top:10px">Nessun elemento caricato.</p>
+  <div id="itemPanel" class="ipanel" hidden></div>
+</div></details>
+
+<details class="acc"><summary><i>⛶</i><b>Formato e inquadratura</b></summary><div class="body">
+  <div class="row">
+    <label>Formato<select id="fmt" class="s">
+      <option value="1080x1920">Reel / Storia · 9:16</option><option value="1080x1350">Post verticale · 4:5</option>
+      <option value="1080x1080">Quadrato · 1:1</option><option value="1920x1080">Orizzontale · 16:9</option></select></label>
+    <label>Adattamento<select id="fit" class="s">
+      <option value="cover">Riempi (ritaglia)</option><option value="blur">Intera, sfondo sfocato</option><option value="contain">Intera, tinta unita</option></select></label>
+  </div>
+  <label>Colore di sfondo<input id="bg" class="s" type="color" value="#000000"></label>
+</div></details>
+
+<details class="acc"><summary><i>◷</i><b>Tempi e transizioni</b></summary><div class="body">
+  <div class="row">
+    <label>Durata di ogni foto (s)<input id="dur" class="s" type="number" min="0.3" max="30" step="0.1" value="2.5"></label>
+    <label>Durata dissolvenza (s)<input id="fade" class="s" type="number" min="0" max="10" step="0.1" value="0.8"></label>
+  </div>
+  <label>Durata massima di ogni video (s)<input id="vmax" class="s" type="number" min="1" max="600" step="1" value="15"></label>
+  <p class="hint">Valori predefiniti per tutti gli elementi. Per cambiarli su una singola foto o video, clicca la sua miniatura in "Media".</p>
+  <label>Effetto di transizione<select id="trans" class="s"></select></label>
+  <div class="row">
+    <label>Movimento zoom<select id="kbMode" class="s"></select></label>
+    <label>Intensità zoom<output id="kbAmtO"></output><input id="kbAmt" class="s" type="range" min="0" max="40" step="1" value="8"></label>
+  </div>
+  <label class="check"><input id="loop" class="s" type="checkbox" checked> Chiudi in loop (l'ultimo elemento sfuma nel primo)</label>
+  <button class="btn w" id="gResetAll" type="button" style="margin-top:12px">Azzera le impostazioni di tutti gli elementi</button>
+</div></details>
+
+<details class="acc" id="secText"><summary><i>T</i><b>Testo</b><small id="textSub">Nessun testo</small></summary><div class="body">
+  <div class="btns"><button class="btn p" id="tAdd" type="button">+ Aggiungi testo</button></div>
+  <div class="chips" id="tList"></div>
+  <p class="hint" id="tHint">Aggiungi un testo, poi trascinalo direttamente sull'anteprima per posizionarlo dove vuoi.</p>
+  <div id="tEdit" hidden>
+    <label>Contenuto<textarea data-k="text" rows="2"></textarea></label>
+    <div class="tools">
+      <button class="tg" data-t="bold" type="button" title="Grassetto"><b>B</b></button>
+      <button class="tg" data-t="italic" type="button" title="Corsivo"><i>I</i></button>
+      <button class="tg" data-t="under" type="button" title="Sottolineato"><u>U</u></button>
+      <button class="tg" data-t="upper" type="button" title="Maiuscolo">AA</button><span class="sep"></span>
+      <button class="tg" data-a="left" type="button" title="A sinistra">⯇</button>
+      <button class="tg" data-a="center" type="button" title="Centrato">≡</button>
+      <button class="tg" data-a="right" type="button" title="A destra">⯈</button>
+    </div>
+    <details class="sub" open><summary>Stili pronti</summary><div><div class="presets" id="presets"></div></div></details>
+    <details class="sub"><summary>Carattere e colore</summary><div class="row" id="fFmt"></div></details>
+    <details class="sub"><summary>Effetti</summary><div class="row" id="fEff"></div></details>
+    <details class="sub"><summary>Posizione, tempo e animazione</summary><div class="row" id="fPos"></div>
+      <div class="btns" style="margin-bottom:8px"><button class="btn" id="tCenter" type="button">Centra</button><button class="btn" id="tDup" type="button">Duplica</button><button class="btn" id="tDel" type="button" style="color:var(--bad)">Elimina</button></div></details>
+  </div>
+</div></details>
+
+<details class="acc"><summary><i>♪</i><b>Colonna sonora</b><small id="audioSub">Nessuna</small></summary><div class="body">
+  <div class="btns" style="margin-bottom:12px"><button class="btn w" id="aPick" type="button">Scegli un brano dal computer…</button></div>
+  <input id="aFile" type="file" accept="audio/*" hidden>
+  <canvas id="wave" width="640" height="56" hidden></canvas>
+  <div class="row">
+    <label>Volume<output id="aVo">100%</output><input id="aVol" class="s" type="range" min="0" max="100" value="100"></label>
+    <label>Inizia dal secondo<input id="aTrim" class="s" type="number" min="0" step="0.5" value="0"></label>
+    <label>Dissolvenza in entrata (s)<input id="aFi" class="s" type="number" min="0" step="0.5" value="1"></label>
+    <label>Dissolvenza in uscita (s)<input id="aFo" class="s" type="number" min="0" step="0.5" value="2"></label>
+    <label class="check"><input id="aLoop" class="s" type="checkbox" checked> Ripeti il brano se è più corto</label>
+  </div>
+  <div class="btns" style="margin-top:6px"><button class="btn" id="aDel" type="button" hidden>Rimuovi brano</button></div>
+  <p class="hint" style="margin-top:10px">Il brano viene incluso nel video esportato. Le GIF non hanno audio. L'audio originale dei video caricati non viene incluso.</p>
+</div></details>
+
+<details class="acc"><summary><i>⇩</i><b>Esportazione</b></summary><div class="body">
+  <div class="grp" style="margin-top:4px">Video</div>
+  <div class="row">
+    <label>Fotogrammi<select id="fps" class="s"><option value="30" selected>30 fps</option><option value="60">60 fps</option><option value="25">25 fps</option></select></label>
+    <label>Qualità<output id="vqo"></output><input id="vq" class="s" type="range" min="2" max="40" step="1" value="12"></label>
+  </div>
+  <div class="meter" id="mV"></div>
+  <button class="btn p w" id="btnVideo" type="button">Esporta video</button>
+  <p class="hint" id="mimeInfo" style="margin-top:8px"></p>
+  <div class="grp">GIF</div>
+  <div class="row">
+    <label>Larghezza (px)<select id="gifW" class="s"><option>320</option><option selected>480</option><option>640</option><option>800</option><option>1080</option></select></label>
+    <label>Fotogrammi<select id="gifFps" class="s"><option value="10">10 fps</option><option value="12">12 fps</option><option value="15" selected>15 fps</option><option value="20">20 fps</option><option value="25">25 fps</option></select></label>
+  </div>
+  <label class="check" style="margin-bottom:10px"><input id="gifLoop" class="s" type="checkbox" checked> Ripeti all'infinito</label>
+  <div class="meter" id="mG"></div>
+  <button class="btn w" id="btnGif" type="button" style="border-color:#4a5073">Esporta GIF</button>
+  <p class="hint" style="margin-top:8px">Zoom lento, video e testi animati rendono ogni fotogramma diverso: la GIF pesa di più.</p>
+  <div class="progress" id="prog"><div></div></div>
+  <div id="status"></div>
+  <div id="result"></div>
+</div></details>
+
+</fieldset></aside>
+
+<section class="stage">
+  <div class="card">
+    <div class="canvasWrap"><canvas id="preview" width="1080" height="1920"></canvas></div>
+    <div class="player">
+      <button id="play" title="Play / pausa (barra spaziatrice)">▶</button>
+      <input id="scrub" type="range" min="0" max="1000" value="0">
+      <span class="time" id="time">0,0 / 0,0 s</span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="tl-h"><h2>Timeline</h2></div>
+    <div id="tl"></div>
+  </div>
+</section>
+</main>
+
+<script>
+/* ============ STATO ============ */
+const $ = id => document.getElementById(id);
+const canvas = $('preview'), ctx = canvas.getContext('2d');
+const items = [];            // {type, name, url, el, w, h, dur, thumb, prep, prepKey}
+const texts = []; let selT = -1, drag = null;
+const S = {}, A = {buf:null, name:'', vol:1, trim:0, fi:1, fo:2, loop:true, run:null};
+let playing = false, playStart = 0, playOffset = 0, curT = 0, lastT = 0, busy = false, seekTok = 0;
+let vK = 1, gK = 1; const actual = {video:0, gif:0};
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const fmtS = v => v.toFixed(1).replace('.', ',');
+const fmtMB = b => b >= 1048576 ? (b/1048576).toFixed(1).replace('.',',') + ' MB' : Math.max(1, Math.round(b/1024)) + ' KB';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TRANS = [['cross','Dissolvenza incrociata'],['black','Dissolvenza al nero'],['white','Dissolvenza al bianco'],['slideL','Scorrimento a sinistra'],['slideR','Scorrimento a destra'],['slideU','Scorrimento verso l\'alto'],['slideD','Scorrimento verso il basso'],['zoom','Zoom'],['wipe','Tendina orizzontale'],['wipeV','Tendina verticale'],['iris','Apertura circolare'],['none','Stacco netto']];
+const KB = [['alt','Alternato (avanti / indietro)'],['in','Zoom avanti'],['out','Zoom indietro'],['none','Nessuno zoom']];
+const FITS = [['cover','Riempi (ritaglia)'],['blur','Intera, sfondo sfocato'],['contain','Intera, tinta unita']];
+const optHTML = a => a.map(o => `<option value="${o[0]}">${o[1]}</option>`).join('');
+$('trans').innerHTML = optHTML(TRANS); $('kbMode').innerHTML = optHTML(KB);
+document.querySelectorAll('details.acc').forEach(d => d.addEventListener('toggle', () => {
+  if (d.open) document.querySelectorAll('details.acc').forEach(o => { if (o !== d) o.open = false; });
+}));
+let AC; const actx = () => AC || (AC = new (window.AudioContext || window.webkitAudioContext)());
+
+function readSettings(){
+  const [w,h] = $('fmt').value.split('x').map(Number); S.W = w; S.H = h;
+  S.fit = $('fit').value; S.bg = $('bg').value;
+  S.D = Math.max(0.3, parseFloat($('dur').value) || 2.5);
+  S.vmax = Math.max(1, parseFloat($('vmax').value) || 15);
+  S.trans = $('trans').value;
+  S.fade = Math.max(0, parseFloat($('fade').value) || 0);
+  S.kbMode = $('kbMode').value; S.kbAmt = Math.max(0, parseFloat($('kbAmt').value) || 0) / 100;
+  $('kbAmtO').textContent = Math.round(S.kbAmt * 100) + '%';
+  S.loop = $('loop').checked; S.fps = parseInt($('fps').value);
+  S.vq = parseInt($('vq').value); S.bitrate = S.vq * 1e6;
+  S.gifW = parseInt($('gifW').value); S.gifFps = parseInt($('gifFps').value); S.gifLoop = $('gifLoop').checked;
+  A.vol = $('aVol').value / 100; A.trim = Math.max(0, parseFloat($('aTrim').value) || 0);
+  A.fi = Math.max(0, parseFloat($('aFi').value) || 0); A.fo = Math.max(0, parseFloat($('aFo').value) || 0); A.loop = $('aLoop').checked;
+  S.durs = items.map(it => it.type === 'video' ? Math.min(it.dur, it.o.dur || S.vmax) : (it.o.dur || S.D));
+  S.starts = []; let a = 0; S.durs.forEach(d => { S.starts.push(a); a += d; }); S.total = a;
+  if (canvas.width !== S.W || canvas.height !== S.H){ canvas.width = S.W; canvas.height = S.H; }
+}
+const total = () => S.total || 0;
+const tType = k => items[k].o.trans || S.trans;
+const tr = k => tType(k) === 'none' ? 0 : Math.min(items[k].o.T ?? S.fade, S.durs[k]);
+
+/* ============ CARICAMENTO MEDIA ============ */
+function seekTo(v, t){
+  return new Promise(res => {
+    t = clamp(t, 0, Math.max(0, (v.duration || t) - 0.05));
+    if (Math.abs(v.currentTime - t) < 0.02 && v.readyState >= 2) return res();
+    const to = setTimeout(res, 1500);
+    v.addEventListener('seeked', () => { clearTimeout(to); res(); }, {once:true});
+    v.currentTime = t;
+  });
+}
+async function addFiles(files){
+  const list = [...files].filter(f => /^(image|video)\//.test(f.type));
+  list.sort((a,b) => a.name.localeCompare(b.name, undefined, {numeric:true}));
+  $('mediaSub').textContent = 'Caricamento…';
+  for (const f of list){
+    const url = URL.createObjectURL(f);
+    if (f.type.startsWith('image/')){
+      const img = new Image(); img.src = url;
+      try { await img.decode(); } catch(e){ alert('Immagine non leggibile: ' + f.name); continue; }
+      items.push({type:'image', name:f.name, url, el:img, w:img.naturalWidth, h:img.naturalHeight, thumb:url, prep:null, prepKey:'', o:{}});
+    } else {
+      const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+      try { await new Promise((ok, ko) => { v.onloadeddata = ok; v.onerror = ko; }); }
+      catch(e){ alert('Il browser non riesce a leggere questo video: ' + f.name + '. Prova con un MP4 (H.264) o WebM.'); continue; }
+      await seekTo(v, Math.min(0.1, v.duration / 2));
+      const c = document.createElement('canvas'); c.width = 200; c.height = Math.max(1, Math.round(200 * v.videoHeight / v.videoWidth));
+      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+      items.push({type:'video', name:f.name, url, el:v, w:v.videoWidth, h:v.videoHeight, dur:v.duration, thumb:c.toDataURL('image/jpeg', .7), o:{}});
+    }
+  }
+  renderThumbs(); redraw();
+}
+const drop = $('drop');
+drop.addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { if (!e.dataTransfer.types.includes('Files')) return; e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove('over')));
+drop.addEventListener('drop', e => { if (e.dataTransfer.files.length){ e.preventDefault(); addFiles(e.dataTransfer.files); } });
+window.addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); });
+window.addEventListener('drop', e => { if (e.dataTransfer.types.includes('Files')){ e.preventDefault(); addFiles(e.dataTransfer.files); } });
+
+let dragFrom = -1;
+function renderThumbs(){
+  const box = $('thumbs'); box.innerHTML = '';
+  items.forEach((it, i) => {
+    const d = document.createElement('div');
+    d.className = 'thumb' + (it === selObj ? ' sel' : ''); d.draggable = true; d.title = it.name; d.onclick = () => selectItem(it);
+    d.innerHTML = `<img src="${it.thumb}" alt=""><span class="n">${i+1}</span>${it.type==='video' ? `<span class="vb">▶ ${fmtS(it.dur)}s</span>` : ''}<button class="x" title="Rimuovi">×</button>`;
+    d.querySelector('.x').onclick = ev => { ev.stopPropagation(); stopPlay(); if (it.type==='video') it.el.pause(); URL.revokeObjectURL(it.url); if (selObj === it) selObj = null; items.splice(i,1); renderThumbs(); fillItemPanel(); redraw(); };
+    d.addEventListener('dragstart', e => { dragFrom = i; d.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)); });
+    d.addEventListener('dragend', () => { d.classList.remove('dragging'); dragFrom = -1; document.querySelectorAll('.thumb.target').forEach(t => t.classList.remove('target')); });
+    d.addEventListener('dragover', e => { if (dragFrom < 0) return; e.preventDefault(); d.classList.add('target'); });
+    d.addEventListener('dragleave', () => d.classList.remove('target'));
+    d.addEventListener('drop', e => { if (dragFrom < 0) return; e.preventDefault(); e.stopPropagation(); const [m] = items.splice(dragFrom,1); items.splice(i,0,m); dragFrom = -1; renderThumbs(); redraw(); });
+    box.appendChild(d);
+  });
+  const ni = items.filter(i => i.type==='image').length, nv = items.length - ni;
+  $('mediaSub').textContent = items.length ? `${ni} foto · ${nv} video` : 'Foto e video';
+  readSettings();
+  $('countInfo').textContent = items.length ? `Durata totale ${fmtS(total())} s. Clicca una miniatura per modificarla, trascinala per cambiare l'ordine.` : "Nessun elemento caricato.";
+}
+
+/* ============ IMPOSTAZIONI PER ELEMENTO ============ */
+let selObj = null;
+const ODEF = {px:0, py:0, rot:0, scale:100}, GL = ['', 'Come globale'];
+const OF = [
+ ['Tempo e transizione', [['dur','Durata (s)','num'],['trans','Effetto di transizione','sel',[GL, ...TRANS]],['T','Durata transizione (s)','num']]],
+ ['Zoom', [['kb','Movimento','sel',[GL, ...KB]],['kbAmt','Intensità zoom (%)','rng',0,40,1]]],
+ ['Posizione e inquadratura', [['px','Posizione orizzontale (%)','rng',-50,50,1],['py','Posizione verticale (%)','rng',-50,50,1],['scale','Dimensione (%)','rng',50,300,1],['rot','Rotazione (°)','rng',-45,45,1],['fit','Adattamento','sel',[GL, ...FITS]]]]
+];
+$('itemPanel').innerHTML = '<div class="grp" id="iTitle">Elemento</div>' + OF.map(([t, fs]) => `<div class="grp">${t}</div><div class="row">` + fs.map(([k, l, ty, a, b, c]) =>
+  ty === 'num' ? `<label>${l}<input type="number" data-o="${k}" min="0" step="0.1"></label>`
+  : ty === 'sel' ? `<label>${l}<select data-o="${k}">${optHTML(a)}</select></label>`
+  : `<label>${l}<output></output><input type="range" data-o="${k}" min="${a}" max="${b}" step="${c}"></label>`).join('') + '</div>').join('')
+  + `<div class="btns" style="margin-top:6px"><button class="btn" id="iTry" type="button">▶ Prova transizione</button><button class="btn" id="iAllT" type="button">Transizione a tutti</button><button class="btn" id="iAllP" type="button">Zoom e posizione a tutti</button><button class="btn" id="iReset" type="button">Ripristina</button></div>`;
+function fillItemPanel(){
+  const pn = $('itemPanel'); pn.hidden = !selObj; if (!selObj) return;
+  const o = selObj.o;
+  $('iTitle').textContent = `Elemento ${items.indexOf(selObj) + 1} · ${selObj.name}`;
+  pn.querySelectorAll('[data-o]').forEach(el => {
+    const k = el.dataset.o, v = o[k];
+    if (el.type === 'range'){ const val = k === 'kbAmt' ? (v ?? S.kbAmt) * 100 : (v ?? ODEF[k]); el.value = val; el.previousElementSibling.textContent = Math.round(val); }
+    else if (el.type === 'number'){
+      el.value = v ?? '';
+      el.placeholder = k === 'dur' ? (selObj.type === 'video' ? `${fmtS(Math.min(selObj.dur, S.vmax))} (intero)` : `${fmtS(S.D)} (globale)`) : `${fmtS(S.fade)} (globale)`;
+    } else el.value = v || '';
+  });
+}
+function onChange(){ actual.video = actual.gif = 0; redraw(); if (playing){ playStart = performance.now(); playOffset = curT; } }
+function selectItem(it, noJump){
+  selObj = it; [...$('thumbs').children].forEach((d, i) => d.classList.toggle('sel', items[i] === it));
+  $('secMedia').open = true; fillItemPanel(); readSettings();
+  if (!noJump){ const k = items.indexOf(it); goTo(S.starts[k] + Math.min(.3, S.durs[k] / 2)); }
+  renderTL();
+}
+$('itemPanel').addEventListener('input', e => {
+  const k = e.target.dataset.o; if (!k || !selObj) return; const el = e.target, o = selObj.o;
+  if (el.type === 'range'){ const v = parseFloat(el.value); o[k] = k === 'kbAmt' ? v / 100 : v; el.previousElementSibling.textContent = Math.round(v); }
+  else if (el.type === 'number'){ if (el.value === '') delete o[k]; else o[k] = Math.max(0, parseFloat(el.value) || 0); }
+  else if (el.value === '') delete o[k]; else o[k] = el.value;
+  onChange();
+  const i = items.indexOf(selObj);
+  if (curT < S.starts[i] || curT >= S.starts[i] + S.durs[i]) goTo(S.starts[i] + Math.min(.3, S.durs[i] / 2));
+});
+const copyKeys = keys => { items.forEach(it => keys.forEach(k => { if (selObj.o[k] !== undefined) it.o[k] = selObj.o[k]; else delete it.o[k]; })); onChange(); };
+$('iAllT').onclick = () => selObj && copyKeys(['trans', 'T']);
+$('iAllP').onclick = () => selObj && copyKeys(['px','py','scale','rot','kb','kbAmt','fit']);
+$('iReset').onclick = () => { if (!selObj) return; selObj.o = {}; fillItemPanel(); onChange(); };
+$('gResetAll').onclick = () => { items.forEach(it => it.o = {}); fillItemPanel(); onChange(); };
+$('iTry').onclick = () => { if (!selObj || busy) return; stopPlay(); const k = items.indexOf(selObj); curT = Math.max(0, S.starts[k] + S.durs[k] - tr(k) - .8); startPlay(); };
+
+/* ============ RENDERING MEDIA ============ */
+const tmpC = document.createElement('canvas');
+function compose(g, src, iw, ih, W, H, fit){
+  g.fillStyle = S.bg; g.fillRect(0, 0, W, H);
+  const cover = Math.max(W/iw, H/ih), contain = Math.min(W/iw, H/ih);
+  const put = s => { const w = iw*s, h = ih*s; g.drawImage(src, (W-w)/2, (H-h)/2, w, h); };
+  if (fit === 'cover'){ put(cover); return; }
+  if (fit === 'blur'){
+    const tw = Math.max(16, Math.round(W/24)), th = Math.max(16, Math.round(tw*H/W));
+    tmpC.width = tw; tmpC.height = th;
+    const t = tmpC.getContext('2d'), c = Math.max(tw/iw, th/ih) * 1.1;
+    t.filter = 'blur(1.5px)'; t.drawImage(src, (tw-iw*c)/2, (th-ih*c)/2, iw*c, ih*c);
+    g.imageSmoothingQuality = 'high'; g.drawImage(tmpC, 0, 0, W, H);
+    g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, 0, W, H);
+  }
+  put(contain);
+}
+function getPrep(k){
+  const it = items[k], fit = it.o.fit || S.fit, key = `${S.W}x${S.H}|${fit}|${S.bg}`;
+  if (it.prep && it.prepKey === key) return it.prep;
+  const c = document.createElement('canvas'); c.width = S.W; c.height = S.H;
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+  compose(g, it.el, it.w, it.h, S.W, S.H, fit);
+  it.prep = c; it.prepKey = key; return c;
+}
+function kbOn(k){ const o = items[k].o; return (o.kb || S.kbMode) !== 'none' && (o.kbAmt ?? S.kbAmt) > 0; }
+function kbScale(k, t){
+  if (!kbOn(k)) return 1;
+  const o = items[k].o, m = o.kb || S.kbMode, amt = o.kbAmt ?? S.kbAmt;
+  const N = items.length, pk = (k + N - 1) % N, Tin = (k > 0 || (S.loop && N > 1)) ? tr(pk) : 0;
+  let tt = t; if (k === 0 && t > S.durs[0]) tt = t - total();
+  const p = clamp((tt - (S.starts[k] - Tin)) / (S.durs[k] + Tin), 0, 1);
+  return (m === 'in' || (m === 'alt' && k % 2 === 0)) ? 1 + amt * p : 1 + amt * (1 - p);
+}
+function drawItem(g, k, alpha, t, W, H, ex){
+  ex = ex || {}; const it = items[k], o = it.o, s = kbScale(k, t) * (o.scale || 100) / 100 * (ex.zoom || 1);
+  g.save(); g.globalAlpha = alpha;
+  g.translate(W/2 + ((o.px || 0)/100 + (ex.dx || 0)) * W, H/2 + ((o.py || 0)/100 + (ex.dy || 0)) * H);
+  if (o.rot) g.rotate(o.rot * Math.PI / 180);
+  g.scale(s, s); g.translate(-W/2, -H/2);
+  try { if (it.type === 'image') g.drawImage(getPrep(k), 0, 0, W, H); else compose(g, it.el, it.w, it.h, W, H, o.fit || S.fit); } catch(e){}
+  g.restore();
+}
+function drawTrans(g, st, t, W, H){
+  const ty = tType(st.i), a = st.a, e = a*a*(3 - 2*a), i = st.i, j = st.j, D = (k, al, ex) => drawItem(g, k, al, t, W, H, ex);
+  switch (ty){
+    case 'cross': D(i, 1); D(j, a); break;
+    case 'black': case 'white':
+      if (a < .5){ D(i, 1); g.globalAlpha = a*2; } else { D(j, 1); g.globalAlpha = (1-a)*2; }
+      g.fillStyle = ty === 'white' ? '#fff' : '#000'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; break;
+    case 'slideL': D(i, 1, {dx:-e}); D(j, 1, {dx:1-e}); break;
+    case 'slideR': D(i, 1, {dx:e}); D(j, 1, {dx:e-1}); break;
+    case 'slideU': D(i, 1, {dy:-e}); D(j, 1, {dy:1-e}); break;
+    case 'slideD': D(i, 1, {dy:e}); D(j, 1, {dy:e-1}); break;
+    case 'zoom': D(i, 1, {zoom:1 + e*.35}); D(j, e, {zoom:1.3 - e*.3}); break;
+    case 'wipe': case 'wipeV': case 'iris':
+      D(i, 1); g.save(); g.beginPath();
+      if (ty === 'wipe') g.rect(0, 0, W*e, H); else if (ty === 'wipeV') g.rect(0, 0, W, H*e); else g.arc(W/2, H/2, Math.hypot(W, H)/2*e, 0, 7);
+      g.clip(); D(j, 1); g.restore(); break;
+    default: D(i, 1);
+  }
+}
+function stateAt(t){
+  const N = items.length; let i = N - 1;
+  for (let k=0; k<N; k++) if (t < S.starts[k] + S.durs[k]){ i = k; break; }
+  const local = t - S.starts[i], T = tr(i), hasNext = i < N-1 || (S.loop && N > 1), start = S.durs[i] - T;
+  const inTrans = T > 0 && hasNext && local > start;
+  return { i, j:(i+1) % N, inTrans, a: inTrans ? (local - start) / T : 0 };
+}
+function drawFrame(g, t, W, H){
+  g.imageSmoothingQuality = 'high'; g.fillStyle = S.bg; g.fillRect(0, 0, W, H);
+  if (!items.length) return;
+  const st = stateAt(t);
+  if (!st.inTrans) drawItem(g, st.i, 1, t, W, H); else drawTrans(g, st, t, W, H);
+  texts.forEach(T => drawText(g, T, W, H, t));
+}
+function drawEmpty(){
+  ctx.fillStyle = '#14171f'; ctx.fillRect(0, 0, S.W, S.H);
+  ctx.fillStyle = '#6b7388'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.font = `${Math.round(Math.min(S.W,S.H)/24)}px Inter, Helvetica, Arial, sans-serif`;
+  ctx.fillText('Carica foto o video per iniziare', S.W/2, S.H/2);
+}
+
+/* ============ VIDEO: sincronizzazione ============ */
+function activeItems(t){
+  const st = stateAt(t), r = [{k:st.i, lt:Math.max(0, t - S.starts[st.i])}];
+  if (st.inTrans) r.push({k:st.j, lt:0}); return r;
+}
+function syncVideos(t){
+  const act = new Map(activeItems(t).map(o => [o.k, o.lt]));
+  items.forEach((it, k) => {
+    if (it.type !== 'video') return; const v = it.el;
+    if (act.has(k)){
+      const lt = act.get(k);
+      if (lt <= 0){ if (!v.paused) v.pause(); if (v.currentTime > 0.05) v.currentTime = 0; }
+      else { if (Math.abs(v.currentTime - lt) > 0.3) v.currentTime = Math.min(lt, v.duration - 0.05); if (v.paused) v.play().catch(()=>{}); }
+    } else if (!v.paused) v.pause();
+  });
+}
+const pauseVideos = () => items.forEach(it => it.type === 'video' && it.el.pause());
+async function seekAll(t){ await Promise.all(activeItems(t).filter(o => items[o.k].type === 'video').map(o => seekTo(items[o.k].el, o.lt))); }
+
+/* ============ TESTO ============ */
+const FONTS = [['Montserrat','sans-serif'],['Playfair Display','serif'],['Oswald','sans-serif'],['Bebas Neue','sans-serif'],['Anton','sans-serif'],['Abril Fatface','serif'],['Pacifico','cursive'],['Lobster','cursive'],['Dancing Script','cursive'],['Permanent Marker','cursive'],['Righteous','sans-serif'],['Georgia','serif'],['Arial','sans-serif'],['Impact','sans-serif'],['Trebuchet MS','sans-serif'],['Courier New','monospace']];
+const TDEF = {text:'Il tuo testo', x:.5, y:.5, size:96, font:'Montserrat', bold:true, italic:false, under:false, upper:false, align:'center', color:'#ffffff', color2:'#ff4f8b', grad:false, hollow:false, opacity:1, spacing:0, line:1.15, rot:0, width:.9,
+  stroke:0, strokeC:'#000000', shadow:0, shadowX:0, shadowY:0, shadowC:'#000000', glow:0, glowC:'#ff4f8b', long:0, longC:'#8b1d4a', ghost:0, box:0, boxC:'#000000', boxPad:24, boxR:16, start:0, end:0, anim:'fade'};
+const PRESETS = [
+ ['Elegante',{font:'Playfair Display',size:120,shadow:16,shadowY:6}],
+ ['Neon',{font:'Pacifico',size:120,bold:false,glow:34,glowC:'#ff2bd6',anim:'pop'}],
+ ['Retro',{font:'Abril Fatface',size:130,bold:false,color:'#fff3b0',long:44,longC:'#d6336c'}],
+ ['Fumetto',{font:'Permanent Marker',size:120,bold:false,color:'#ffe600',stroke:9,shadowX:8,shadowY:8,rot:-6,upper:true,anim:'pop'}],
+ ['Sottotitolo',{size:58,box:.75,boxPad:26,boxR:18,y:.82}],
+ ['Contorno',{font:'Bebas Neue',size:190,bold:false,hollow:true,stroke:4,spacing:6,upper:true}],
+ ['Oro',{font:'Playfair Display',size:130,grad:true,color:'#fff1a8',color2:'#c8890b',shadow:12,shadowY:6}],
+ ['Glitch',{font:'Oswald',size:140,upper:true,ghost:9,spacing:4}],
+ ['Minimal',{size:60,bold:false,spacing:16,upper:true}],
+ ['Tramonto',{font:'Lobster',size:130,bold:false,grad:true,color:'#ffb347',color2:'#ff2d6f',shadow:10,shadowY:5}],
+ ['Cinema',{font:'Playfair Display',size:84,bold:false,italic:true,spacing:6,opacity:.92}],
+ ['Etichetta',{font:'Oswald',size:72,upper:true,color:'#111111',box:1,boxC:'#ffe600',boxPad:22,boxR:6,spacing:3}]
+];
+const FORM = {
+ fFmt:[['font','Font','font'],['size','Dimensione','range',20,320,1],['color','Colore','color'],['opacity','Opacità','range',0,1,.05],['spacing','Spaziatura lettere','range',-5,40,1],['line','Interlinea','range',.8,2,.05]],
+ fEff:[['stroke','Contorno','range',0,24,1],['strokeC','Colore contorno','color'],['hollow','Solo contorno (testo vuoto)','check'],['grad','Sfumatura di colore','check'],['color2','Colore finale sfumatura','color'],
+  ['shadow','Ombra: sfocatura','range',0,50,1],['shadowC','Colore ombra','color'],['shadowX','Ombra: orizzontale','range',-40,40,1],['shadowY','Ombra: verticale','range',-40,40,1],
+  ['glow','Alone luminoso','range',0,80,1],['glowC','Colore alone','color'],['long','Ombra lunga','range',0,120,2],['longC','Colore ombra lunga','color'],['ghost','Effetto glitch','range',0,30,1],
+  ['box','Riquadro: opacità','range',0,1,.05],['boxC','Colore riquadro','color'],['boxPad','Riquadro: margine','range',0,80,1],['boxR','Riquadro: angoli','range',0,60,1]],
+ fPos:[['x','Posizione orizzontale','range',0,1,.005],['y','Posizione verticale','range',0,1,.005],['rot','Rotazione','range',-180,180,1],['width','Larghezza massima','range',.2,1,.01],
+  ['start','Compare al secondo','number'],['end','Scompare al secondo (0 = fine)','number'],
+  ['anim','Animazione','select',[['none','Nessuna'],['fade','Dissolvenza'],['slide','Sale dal basso'],['pop','Rimbalzo'],['type','Macchina da scrivere']]]]
+};
+function field([k, label, type, a, b, c]){
+  if (type === 'check') return `<label class="check"><input type="checkbox" data-k="${k}"> ${label}</label>`;
+  if (type === 'color') return `<label>${label}<input type="color" data-k="${k}"></label>`;
+  if (type === 'range') return `<label>${label}<output></output><input type="range" data-k="${k}" min="${a}" max="${b}" step="${c}"></label>`;
+  if (type === 'number') return `<label>${label}<input type="number" data-k="${k}" min="0" step="0.1"></label>`;
+  if (type === 'font') return `<label>${label}<select data-k="${k}">${FONTS.map(f => `<option>${f[0]}</option>`).join('')}</select></label>`;
+  return `<label>${label}<select data-k="${k}">${a.map(o => `<option value="${o[0]}">${o[1]}</option>`).join('')}</select></label>`;
+}
+Object.entries(FORM).forEach(([id, arr]) => $(id).innerHTML = arr.map(field).join(''));
+
+const mctx = document.createElement('canvas').getContext('2d'), fontSeen = {};
+const fontStr = (T, fs) => `${T.italic ? 'italic ' : ''}${T.bold ? 700 : 400} ${fs}px "${T.font}",${(FONTS.find(f => f[0] === T.font) || [0,'sans-serif'])[1]}`;
+function ensureFont(T){
+  const k = T.font + T.bold + T.italic; if (fontSeen[k]) return; fontSeen[k] = 1;
+  document.fonts.load(fontStr(T, 40)).then(() => { if (!busy) redraw(); }).catch(()=>{});
+}
+function layout(T, W, H){
+  ensureFont(T);
+  const sc = (W / S.W) * Math.min(S.W, S.H) / 1080, fs = T.size * sc, g = mctx;
+  g.font = fontStr(T, fs); if ('letterSpacing' in g) g.letterSpacing = T.spacing * sc + 'px';
+  const txt = T.upper ? T.text.toUpperCase() : T.text, maxW = W * T.width, lines = [];
+  txt.split('\n').forEach(par => {
+    let cur = ''; par.split(' ').forEach(wd => { const s = cur ? cur + ' ' + wd : wd; if (cur && g.measureText(s).width > maxW){ lines.push(cur); cur = wd; } else cur = s; });
+    lines.push(cur);
+  });
+  const lh = fs * T.line, w = Math.max(1, ...lines.map(l => g.measureText(l).width));
+  return { lines, fs, lh, w, h: lh * lines.length, sc, cx: T.x * W, cy: T.y * H, pad: T.box > 0 ? T.boxPad * sc : 0, g };
+}
+function rr(g, x, y, w, h, r){ g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
+function drawText(g, T, W, H, t){
+  const end = T.end > 0 ? T.end : total(); if (t < T.start || t > end) return;
+  const L = layout(T, W, H), p = clamp((t - T.start) / .6, 0, 1), q = clamp((end - t) / .4, 0, 1);
+  let a = T.opacity, dy = 0, sc = 1, lines = L.lines;
+  if (T.anim !== 'none') a *= q;
+  if (T.anim === 'fade') a *= p;
+  else if (T.anim === 'slide'){ a *= p; dy = (1-p)*(1-p) * H * .08; }
+  else if (T.anim === 'pop'){ a *= Math.min(1, p*2); sc = .4 + .6 * (1 + 2.70158*Math.pow(p-1,3) + 1.70158*Math.pow(p-1,2)); }
+  else if (T.anim === 'type'){ let rem = Math.floor((t - T.start) / .06); lines = L.lines.map(l => { const s = l.slice(0, Math.max(0, rem)); rem -= l.length; return s; }); }
+  if (a <= 0) return;
+  g.save(); g.globalAlpha = clamp(a, 0, 1); g.translate(L.cx, L.cy + dy); g.rotate(T.rot * Math.PI / 180); g.scale(sc, sc);
+  g.font = fontStr(T, L.fs); if ('letterSpacing' in g) g.letterSpacing = T.spacing * L.sc + 'px';
+  g.textBaseline = 'middle'; g.textAlign = 'left'; g.lineJoin = 'round';
+  const full = L.lines.map(l => g.measureText(l).width);
+  const ys = i => -L.h/2 + L.lh * (i + .5), xs = i => T.align === 'left' ? -L.w/2 : T.align === 'right' ? L.w/2 - full[i] : -full[i]/2;
+  const each = fn => lines.forEach((l, i) => fn(l, xs(i), ys(i)));
+  if (T.box > 0){ g.save(); g.globalAlpha *= T.box; g.fillStyle = T.boxC; rr(g, -L.w/2 - L.pad, -L.h/2 - L.pad*.6, L.w + L.pad*2, L.h + L.pad*1.2, T.boxR * L.sc); g.fill(); g.restore(); }
+  let fill = T.color;
+  if (T.grad){ const gr = g.createLinearGradient(0, -L.h/2, 0, L.h/2); gr.addColorStop(0, T.color); gr.addColorStop(1, T.color2); fill = gr; }
+  const paint = () => {
+    if (T.hollow){ g.lineWidth = Math.max(T.stroke, 3) * L.sc; g.strokeStyle = fill; each((l,x,y) => g.strokeText(l,x,y)); return; }
+    if (T.stroke > 0){ g.lineWidth = T.stroke * L.sc * 2; g.strokeStyle = T.strokeC; each((l,x,y) => g.strokeText(l,x,y)); }
+    g.fillStyle = fill; each((l,x,y) => g.fillText(l,x,y));
+  };
+  if (T.long > 0){ g.fillStyle = T.longC; for (let d = 2; d <= T.long * L.sc; d += 2) each((l,x,y) => g.fillText(l, x + d*.8, y + d*.8)); }
+  if (T.ghost > 0){ const o = T.ghost * L.sc, ba = g.globalAlpha; g.globalAlpha = ba * .8; g.fillStyle = '#00e5ff'; each((l,x,y) => g.fillText(l, x-o, y)); g.fillStyle = '#ff2d6f'; each((l,x,y) => g.fillText(l, x+o, y)); g.globalAlpha = ba; }
+  if (T.glow > 0){ g.save(); g.shadowColor = T.glowC; g.shadowBlur = T.glow * L.sc; paint(); paint(); g.restore(); }
+  if (T.shadow > 0 || T.shadowX || T.shadowY){ g.save(); g.shadowColor = T.shadowC; g.shadowBlur = T.shadow * L.sc; g.shadowOffsetX = T.shadowX * L.sc; g.shadowOffsetY = T.shadowY * L.sc; paint(); g.restore(); }
+  paint();
+  if (T.under){ g.fillStyle = T.hollow ? T.color : (T.grad ? T.color : T.color); each((l,x,y) => g.fillRect(x, y + L.fs*.42, g.measureText(l).width, Math.max(2, L.fs*.06))); }
+  g.restore();
+}
+function overlay(){
+  if (selT < 0 || !texts[selT] || playing || busy) return;
+  const T = texts[selT], L = layout(T, S.W, S.H), p = Math.max(L.pad, 16);
+  ctx.save(); ctx.translate(L.cx, L.cy); ctx.rotate(T.rot * Math.PI / 180);
+  ctx.strokeStyle = '#8b5cff'; ctx.lineWidth = Math.max(3, S.W/300); ctx.setLineDash([16, 10]);
+  ctx.strokeRect(-L.w/2 - p, -L.h/2 - p, L.w + 2*p, L.h + 2*p); ctx.restore();
+}
+function paint(){ drawFrame(ctx, curT, S.W, S.H); overlay(); }
+
+// trascinamento del testo sull'anteprima
+const cpt = e => { const r = canvas.getBoundingClientRect(); return { x:(e.clientX - r.left) * S.W / r.width, y:(e.clientY - r.top) * S.H / r.height }; };
+canvas.addEventListener('pointerdown', e => {
+  if (busy || !texts.length || !items.length) return;
+  const pt = cpt(e);
+  for (let i = texts.length - 1; i >= 0; i--){
+    const T = texts[i], L = layout(T, S.W, S.H), dx = pt.x - L.cx, dy = pt.y - L.cy, r = -T.rot * Math.PI / 180;
+    const lx = dx*Math.cos(r) - dy*Math.sin(r), ly = dx*Math.sin(r) + dy*Math.cos(r), p = Math.max(L.pad, 16);
+    if (Math.abs(lx) <= L.w/2 + p && Math.abs(ly) <= L.h/2 + p){
+      selT = i; drag = {ox:dx, oy:dy}; canvas.setPointerCapture(e.pointerId);
+      $('secText').open = true; renderChips(); fillForm(); paint(); return;
+    }
+  }
+});
+canvas.addEventListener('pointermove', e => {
+  if (!drag || selT < 0) return;
+  const pt = cpt(e), T = texts[selT];
+  T.x = clamp((pt.x - drag.ox) / S.W, 0, 1); T.y = clamp((pt.y - drag.oy) / S.H, 0, 1);
+  fillForm(); paint();
+});
+['pointerup','pointercancel'].forEach(ev => canvas.addEventListener(ev, () => drag = null));
+
+// interfaccia del testo
+function renderChips(){
+  $('tList').innerHTML = texts.map((T, i) => `<button class="chip ${i===selT?'on':''}" data-i="${i}" type="button">${esc(T.text.split('\n')[0] || 'Testo')}</button>`).join('');
+  $('tEdit').hidden = selT < 0; $('tHint').hidden = selT >= 0;
+  $('textSub').textContent = texts.length ? `${texts.length} ${texts.length===1?'testo':'testi'}` : 'Nessun testo';
+}
+function fillForm(){
+  const T = texts[selT]; if (!T) return;
+  $('tEdit').querySelectorAll('[data-k]').forEach(el => {
+    const v = T[el.dataset.k];
+    if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
+    if (el.type === 'range') el.previousElementSibling.value = +(+v).toFixed(2);
+  });
+  $('tEdit').querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', !!T[b.dataset.t]));
+  $('tEdit').querySelectorAll('[data-a]').forEach(b => b.classList.toggle('on', T.align === b.dataset.a));
+}
+function textChanged(){ renderChips(); renderTL(); paint(); }
+$('tAdd').onclick = () => {
+  texts.push({...TDEF, y:clamp(.5 + (texts.length % 5) * .08, 0, 1)}); selT = texts.length - 1;
+  renderChips(); fillForm(); renderTL(); redraw();
+};
+$('tList').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; selT = +b.dataset.i; renderChips(); fillForm(); renderTL(); paint(); };
+$('tEdit').addEventListener('input', e => {
+  const k = e.target.dataset.k; if (!k || selT < 0) return;
+  const T = texts[selT], el = e.target;
+  T[k] = el.type === 'checkbox' ? el.checked : (el.type === 'range' || el.type === 'number') ? (parseFloat(el.value) || 0) : el.value;
+  if (el.type === 'range') el.previousElementSibling.value = +(+el.value).toFixed(2);
+  textChanged();
+});
+$('tEdit').addEventListener('click', e => {
+  const b = e.target.closest('.tg'); if (!b || selT < 0) return; const T = texts[selT];
+  if (b.dataset.t) T[b.dataset.t] = !T[b.dataset.t]; else T.align = b.dataset.a;
+  fillForm(); paint();
+});
+$('tCenter').onclick = () => { if (selT < 0) return; texts[selT].x = .5; texts[selT].y = .5; fillForm(); paint(); };
+$('tDup').onclick = () => { if (selT < 0) return; texts.push({...texts[selT], y:clamp(texts[selT].y + .08, 0, 1)}); selT = texts.length - 1; renderChips(); fillForm(); renderTL(); paint(); };
+$('tDel').onclick = () => { if (selT < 0) return; texts.splice(selT, 1); selT = texts.length ? Math.min(selT, texts.length - 1) : -1; renderChips(); fillForm(); renderTL(); paint(); };
+
+function cssPrev(p){
+  const o = {...TDEF, ...p}, sh = [];
+  let s = `font-family:"${o.font}";font-weight:${o.bold?700:400};font-style:${o.italic?'italic':'normal'};letter-spacing:${o.spacing/8}px;${o.upper?'text-transform:uppercase;':''}`;
+  if (o.long) sh.push(`${o.long/14}px ${o.long/14}px 0 ${o.longC}`);
+  if (o.glow) sh.push(`0 0 ${o.glow/4}px ${o.glowC}`);
+  if (o.shadow || o.shadowX || o.shadowY) sh.push(`${o.shadowX/3}px ${o.shadowY/3}px ${o.shadow/4}px ${o.shadowC}`);
+  if (o.grad) s += `background:linear-gradient(${o.color},${o.color2});-webkit-background-clip:text;background-clip:text;color:transparent;`;
+  else { s += `color:${o.hollow ? 'transparent' : o.color};`; if (sh.length) s += `text-shadow:${sh.join(',')};`; }
+  if (o.stroke || o.hollow) s += `-webkit-text-stroke:${Math.max(o.stroke/3, 1)}px ${o.hollow ? o.color : o.strokeC};`;
+  if (o.box) s += `background:${o.boxC};padding:0 7px;border-radius:5px;`;
+  return s;
+}
+$('presets').innerHTML = PRESETS.map((p, i) => `<button class="pv" data-i="${i}" type="button"><span style="${cssPrev({...p[1], size:0})}font-size:${Math.min(26, p[1].size / 5)}px">Aa</span><em>${p[0]}</em></button>`).join('');
+$('presets').onclick = e => {
+  const b = e.target.closest('.pv'); if (!b || selT < 0) return; const T = texts[selT];
+  Object.assign(T, {...TDEF, text:T.text, x:T.x, y:T.y, start:T.start, end:T.end}, PRESETS[+b.dataset.i][1]);
+  fillForm(); textChanged();
+};
+
+/* ============ AUDIO ============ */
+function audioStop(){ if (A.run){ try { A.run.s.stop(); } catch(e){} A.run = null; } }
+function audioStart(dest, from){
+  audioStop(); if (!A.buf) return;
+  const c = actx(); if (c.resume) c.resume();
+  const s = c.createBufferSource(), g = c.createGain(), now = c.currentTime, rem = Math.max(0, total() - from), v = A.vol;
+  s.buffer = A.buf; s.loop = A.loop;
+  const fiLeft = A.fi > 0 && from < A.fi ? A.fi - from : 0;
+  g.gain.setValueAtTime(fiLeft ? v * from / A.fi : v, now);
+  if (fiLeft) g.gain.linearRampToValueAtTime(v, now + fiLeft);
+  if (A.fo > 0){ const fs = Math.max(fiLeft, rem - A.fo); g.gain.setValueAtTime(v, now + fs); g.gain.linearRampToValueAtTime(0, now + Math.max(fs + .01, rem)); }
+  s.connect(g); g.connect(dest || c.destination);
+  const off = A.trim + from, d = A.buf.duration;
+  s.start(now, A.loop ? off % d : Math.min(off, d)); s.stop(now + rem + .05);
+  A.run = {s, g};
+}
+function drawWave(){
+  const cv = $('wave'), g = cv.getContext('2d'), d = A.buf.getChannelData(0), n = cv.width, step = Math.floor(d.length / n);
+  g.clearRect(0, 0, n, cv.height); g.fillStyle = '#8b5cff';
+  for (let i = 0; i < n; i++){ let m = 0; for (let j = 0; j < step; j += 40) m = Math.max(m, Math.abs(d[i*step + j] || 0)); const h = Math.max(1, m * cv.height * .9); g.fillRect(i, (cv.height - h)/2, 1, h); }
+}
+$('aPick').onclick = () => $('aFile').click();
+$('aFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    A.buf = await actx().decodeAudioData(await f.arrayBuffer()); A.name = f.name;
+    $('wave').hidden = false; drawWave(); $('aDel').hidden = false;
+    $('audioSub').textContent = f.name; redraw();
+  } catch(err){ alert('Impossibile leggere questo file audio.'); }
+};
+$('aDel').onclick = () => { audioStop(); A.buf = null; $('wave').hidden = true; $('aDel').hidden = true; $('audioSub').textContent = 'Nessuna'; redraw(); };
+
+/* ============ STIMA PESO ============ */
+function holdKey(t, st){
+  if (st.inTrans || kbOn(st.i) || items[st.i].type === 'video') return null;
+  return st.i + '|' + texts.map(T => {
+    const e = T.end > 0 ? T.end : total(); if (t < T.start || t > e) return 0;
+    const typ = T.anim === 'type' && (t - T.start) < T.text.length * .06 + .1;
+    return T.anim !== 'none' && (t - T.start < .65 || e - t < .45 || typ) ? t : 1;
+  }).join(',');
+}
+function gifFrames(){
+  const F = Math.max(1, Math.round(total() * S.gifFps)); let n = 0, prev = null;
+  for (let f = 0; f < F; f++){ const t = f / S.gifFps, k = holdKey(t, stateAt(t)); if (!(k && k === prev)) n++; prev = k; }
+  return n;
+}
+const estVideo = () => (S.bitrate + (A.buf ? 128000 : 0)) * total() / 8 * vK;
+const estGif = () => { const gh = Math.round(S.gifW * S.H / S.W); return gifFrames() * S.gifW * gh * 0.4 * gK; };
+['mV','mG'].forEach(id => $(id).innerHTML = `<div class="mt"><span>Peso del file${id==='mV'?' (stima massima)':' (stima)'}</span><b>–</b></div><div class="bar"><i></i><u hidden></u></div><div class="ticks"><span style="left:30%">1 MB</span><span style="left:60.6%">10 MB</span><span style="left:90.9%">100 MB</span></div><p></p>`);
+function meter(id, est, act){
+  const el = $(id), pos = b => clamp(Math.log10(Math.max(b, 1e5) / 1e5) / Math.log10(2000), 0, 1) * 100, val = act || est;
+  const v = val < 16 * 1048576 ? 0 : val < 100 * 1048576 ? 1 : 2, bar = el.querySelector('i'), u = el.querySelector('u');
+  bar.style.width = pos(val) + '%'; bar.className = ['ok','warn','bad'][v];
+  u.hidden = !act; if (act) u.style.left = `calc(${pos(act)}% - 1px)`;
+  el.querySelector('b').textContent = (act ? '' : '≈ ') + fmtMB(val);
+  el.querySelector('p').textContent = ['Leggero · comodo da inviare in chat o email', 'Medio · adatto alla pubblicazione sui social', 'Pesante · potrebbe essere difficile da condividere'][v] + (act ? ' · peso reale dell\'ultimo export' : '');
+}
+function updateMeters(){
+  const q = S.vq; $('vqo').textContent = `${q} Mbps · ${q < 5 ? 'Bassa' : q < 10 ? 'Media' : q < 18 ? 'Alta' : 'Massima'}`;
+  $('aVo').textContent = Math.round(A.vol * 100) + '%';
+  if (!total()){ ['mV','mG'].forEach(id => { $(id).querySelector('b').textContent = '–'; $(id).querySelector('i').style.width = '0'; $(id).querySelector('p').textContent = 'Carica dei media per vedere il peso stimato.'; $(id).querySelector('u').hidden = true; }); return; }
+  meter('mV', estVideo(), actual.video); meter('mG', estGif(), actual.gif);
+}
+
+/* ============ TIMELINE E ANTEPRIMA ============ */
+function renderTL(){
+  const tot = total(), el = $('tl');
+  if (!tot){ el.innerHTML = '<div class="empty">La timeline apparirà qui dopo aver caricato dei media</div>'; return; }
+  const pc = v => (v / tot * 100) + '%';
+  el.innerHTML = '<div class="trk">' + items.map((it, k) => `<div class="clip${items[k]===selObj?' sel':''}" data-k="${k}" style="left:${pc(S.starts[k])};width:${pc(S.durs[k])};background-image:url('${it.thumb}')"><span>${it.type==='video' ? '▶ ' : ''}${fmtS(S.durs[k])}s</span></div>`).join('') + '</div>'
+    + '<div class="trk t">' + texts.map((T, i) => { const e = T.end > 0 ? T.end : tot; return `<div class="tb ${i===selT?'sel':''}" data-i="${i}" style="left:${pc(Math.min(T.start, tot))};width:${pc(Math.max(.25, Math.min(e, tot) - Math.min(T.start, tot)))}">${esc(T.text.split('\n')[0])}</div>`; }).join('') + '</div>'
+    + '<div class="trk a">' + (A.buf ? `<div class="ab" style="width:${pc(Math.min(tot, A.loop ? tot : Math.max(0, A.buf.duration - A.trim)))}">♪ ${esc(A.name)}</div>` : '') + '</div><div id="ph"></div>';
+  updateTime();
+}
+function updateTime(){
+  const tot = total();
+  $('time').textContent = `${fmtS(curT)} / ${fmtS(tot)} s`;
+  $('scrub').value = tot ? Math.round(curT / tot * 1000) : 0;
+  const ph = $('ph'); if (ph) ph.style.left = (tot ? curT / tot * 100 : 0) + '%';
+}
+function goTo(t){
+  if (!items.length) return; stopPlay();
+  curT = clamp(t, 0, Math.max(0, total() - .001)); paint(); updateTime();
+  if (items.some(i => i.type === 'video')){ const tok = ++seekTok; seekAll(curT).then(() => { if (tok === seekTok && !playing && !busy) paint(); }); }
+}
+function redraw(){
+  if (busy) return;
+  readSettings(); renderTL(); updateMeters();
+  if (!items.length){ drawEmpty(); curT = 0; updateTime(); return; }
+  goTo(curT);
+}
+function tick(){
+  if (!playing) return;
+  const tot = total(); if (!tot){ stopPlay(); return; }
+  const nt = ((performance.now() - playStart) / 1000 + playOffset) % tot;
+  if (nt < lastT) audioStart(null, nt);
+  lastT = nt; curT = nt; syncVideos(curT);
+  drawFrame(ctx, curT, S.W, S.H); updateTime(); requestAnimationFrame(tick);
+}
+function startPlay(){ if (!items.length || busy) return; playing = true; playStart = performance.now(); playOffset = curT; lastT = curT; $('play').textContent = '❚❚'; audioStart(null, curT); requestAnimationFrame(tick); }
+function stopPlay(){ if (!playing) return; playing = false; $('play').textContent = '▶'; audioStop(); pauseVideos(); }
+$('play').onclick = () => playing ? stopPlay() : startPlay();
+$('scrub').addEventListener('input', e => goTo(e.target.value / 1000 * total()));
+let tlDrag = false;
+const tlSeek = e => { const r = $('tl').getBoundingClientRect(); goTo((e.clientX - r.left) / r.width * total()); };
+$('tl').addEventListener('pointerdown', e => {
+  const c = e.target.closest('.clip'); if (c) selectItem(items[+c.dataset.k], true);
+  const b = e.target.closest('.tb'); if (b){ selT = +b.dataset.i; renderChips(); fillForm(); $('secText').open = true; }
+  tlDrag = true; $('tl').setPointerCapture(e.pointerId); tlSeek(e);
+});
+$('tl').addEventListener('pointermove', e => { if (tlDrag) tlSeek(e); });
+$('tl').addEventListener('pointerup', () => { tlDrag = false; });
+document.addEventListener('keydown', e => { if (e.code === 'Space' && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)){ e.preventDefault(); $('play').click(); } });
+document.querySelectorAll('.s').forEach(el => el.addEventListener(el.type === 'number' || el.type === 'range' ? 'input' : 'change', () => {
+  actual.video = actual.gif = 0; redraw(); fillItemPanel(); if (playing){ playStart = performance.now(); playOffset = curT; }
+}));
+
+/* ============ UTILITÀ EXPORT ============ */
+function setBusy(b){
+  busy = b; $('settings').disabled = b; $('drop').style.pointerEvents = b ? 'none' : '';
+  $('prog').style.display = b ? 'block' : 'none';
+  if (b){ setProg(0); $('result').style.display = 'none'; }
+}
+const setProg = p => $('prog').firstElementChild.style.width = (p * 100).toFixed(1) + '%';
+const setStatus = s => $('status').textContent = s;
+const stamp = () => { const d = new Date(), z = n => String(n).padStart(2,'0'); return `${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`; };
+function showResult(blob, name, kind){
+  const url = URL.createObjectURL(blob), r = $('result'); r.innerHTML = '';
+  const el = document.createElement(kind === 'video' ? 'video' : 'img'); el.src = url;
+  if (kind === 'video'){ el.controls = true; el.loop = true; el.muted = !A.buf; el.autoplay = true; el.playsInline = true; }
+  const a = document.createElement('a'); a.href = url; a.download = name; a.textContent = `Scarica ${name} (${fmtMB(blob.size)})`;
+  r.append(el, a); r.style.display = 'block'; a.click();
+}
+async function preloadFonts(){ try { await Promise.all(texts.map(T => document.fonts.load(fontStr(T, 40)))); } catch(e){} }
+function pickMime(){
+  if (!window.MediaRecorder) return null;
+  const c = ['video/mp4;codecs=avc1.640028','video/mp4;codecs=avc1.4d0028','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+  return c.find(m => MediaRecorder.isTypeSupported(m)) || null;
+}
+(function(){
+  const m = pickMime();
+  $('mimeInfo').textContent = !m ? 'Questo browser non supporta la registrazione video: prova con Chrome o Edge aggiornati.'
+    : m.startsWith('video/mp4') ? 'Il video verrà salvato in MP4, pronto per Instagram e Facebook.'
+    : 'Questo browser salva il video in WebM. Per un MP4 usa Chrome, Edge o Safari aggiornati.';
+})();
+
+/* ============ EXPORT VIDEO ============ */
+$('btnVideo').onclick = async () => {
+  if (!items.length) return alert('Carica prima almeno un\'immagine o un video.');
+  const mime = pickMime(); if (!mime) return alert('Questo browser non supporta la registrazione video.');
+  stopPlay(); readSettings(); setBusy(true);
+  setStatus('Registrazione in tempo reale… tieni questa scheda in primo piano.');
+  try {
+    await preloadFonts(); const base = estVideo() / vK;
+    items.forEach((it, k) => it.type === 'image' && getPrep(k));
+    const stream = canvas.captureStream(S.fps); let dest = null;
+    if (A.buf){ dest = actx().createMediaStreamDestination(); dest.stream.getAudioTracks().forEach(tk => stream.addTrack(tk)); }
+    const rec = new MediaRecorder(stream, { mimeType:mime, videoBitsPerSecond:S.bitrate, audioBitsPerSecond:128000 });
+    const chunks = []; rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    const stopped = new Promise(r => rec.onstop = r), tot = total();
+    await seekAll(0); drawFrame(ctx, 0, S.W, S.H);
+    rec.start(250); audioStart(dest, 0);
+    await new Promise(res => {
+      const t0 = performance.now();
+      const step = () => {
+        const t = (performance.now() - t0) / 1000;
+        if (t >= tot){ drawFrame(ctx, tot - 0.001, S.W, S.H); res(); return; }
+        syncVideos(t); drawFrame(ctx, t, S.W, S.H); curT = t; updateTime(); setProg(t / tot);
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+    await new Promise(r => setTimeout(r, 200));
+    rec.stop(); await stopped; audioStop(); pauseVideos();
+    stream.getTracks().forEach(t => t.stop());
+    const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm', blob = new Blob(chunks, { type: mime.split(';')[0] });
+    vK = clamp(blob.size / base, .05, 3); actual.video = blob.size;
+    setProg(1); setStatus('Video pronto.'); showResult(blob, `reel-${stamp()}.${ext}`, 'video');
+  } catch(err){ console.error(err); setStatus('Errore durante la registrazione: ' + err.message); }
+  finally { audioStop(); pauseVideos(); setBusy(false); curT = 0; redraw(); }
+};
+
+/* ============ EXPORT GIF ============ */
+$('btnGif').onclick = async () => {
+  if (!items.length) return alert('Carica prima almeno un\'immagine o un video.');
+  stopPlay(); readSettings(); setBusy(true);
+  try {
+    await preloadFonts(); const base = estGif() / gK;
+    const gw = S.gifW, gh = Math.round(S.gifW * S.H / S.W), hasVid = items.some(i => i.type === 'video');
+    const gc = document.createElement('canvas'); gc.width = gw; gc.height = gh;
+    const gg = gc.getContext('2d', { willReadFrequently: true });
+    items.forEach((it, k) => it.type === 'image' && getPrep(k));
+    const tot = total(), F = Math.max(1, Math.round(tot * S.gifFps)), plan = []; let prevEnd = 0;
+    for (let f = 0; f < F; f++){
+      const t = f / S.gifFps, key = holdKey(t, stateAt(t)), end = Math.round((f + 1) * 100 / S.gifFps), delay = end - prevEnd; prevEnd = end;
+      const last = plan[plan.length - 1];
+      if (key && last && last.key === key) last.delay += delay; else plan.push({ t, key, delay });
+    }
+    const enc = new GifEncoder(gw, gh, S.gifLoop);
+    for (let n = 0; n < plan.length; n++){
+      if (hasVid) await seekAll(plan[n].t);
+      drawFrame(gg, plan[n].t, gw, gh);
+      enc.addFrame(gg.getImageData(0, 0, gw, gh).data, Math.max(2, plan[n].delay));
+      setProg((n + 1) / plan.length); setStatus(`Creazione GIF: fotogramma ${n + 1} di ${plan.length}…`);
+      if (n % 2 === 0) await new Promise(r => setTimeout(r, 0));
+    }
+    const blob = new Blob([enc.finish()], { type:'image/gif' });
+    gK = clamp(blob.size / base, .05, 5); actual.gif = blob.size;
+    setStatus('GIF pronta.'); showResult(blob, `animazione-${stamp()}.gif`, 'gif');
+  } catch(err){ console.error(err); setStatus('Errore durante la creazione della GIF: ' + err.message); }
+  finally { pauseVideos(); setBusy(false); redraw(); }
+};
+
+/* ============ ENCODER GIF (nessuna libreria esterna) ============ */
+class ByteWriter {
+  constructor(){ this.buf = new Uint8Array(1 << 20); this.len = 0; }
+  ensure(n){ if (this.len + n > this.buf.length){ const nb = new Uint8Array(Math.max(this.buf.length*2, this.len+n)); nb.set(this.buf.subarray(0, this.len)); this.buf = nb; } }
+  byte(b){ this.ensure(1); this.buf[this.len++] = b; }
+  u16(v){ this.byte(v & 255); this.byte((v >> 8) & 255); }
+  bytes(a, n = a.length){ this.ensure(n); for (let i=0; i<n; i++) this.buf[this.len++] = a[i]; }
+  str(s){ for (let i=0; i<s.length; i++) this.byte(s.charCodeAt(i)); }
+  result(){ return this.buf.slice(0, this.len); }
+}
+
+// Quantizzazione median-cut su istogramma a 15 bit → palette di 256 colori per fotogramma
+function quantize(rgba, npix){
+  const hist = new Uint32Array(32768), keys = new Uint16Array(npix);
+  for (let p=0, q=0; p<npix; p++, q+=4){
+    const k = ((rgba[q] >> 3) << 10) | ((rgba[q+1] >> 3) << 5) | (rgba[q+2] >> 3);
+    keys[p] = k; hist[k]++;
+  }
+  let cnt = 0; for (let k=0; k<32768; k++) if (hist[k]) cnt++;
+  const arr = new Int32Array(cnt); cnt = 0;
+  for (let k=0; k<32768; k++) if (hist[k]) arr[cnt++] = k;
+
+  const mk = (lo, hi) => {
+    let r0=31,r1=0,g0=31,g1=0,b0=31,b1=0,pop=0;
+    for (let m=lo; m<hi; m++){
+      const k = arr[m], r=(k>>10)&31, g=(k>>5)&31, b=k&31;
+      if (r<r0) r0=r; if (r>r1) r1=r; if (g<g0) g0=g; if (g>g1) g1=g; if (b<b0) b0=b; if (b>b1) b1=b;
+      pop += hist[k];
+    }
+    return { lo, hi, r: r1-r0, g: g1-g0, b: b1-b0, pop };
+  };
+  const boxes = [mk(0, arr.length)];
+  while (boxes.length < 256){
+    let best = -1, bs = 0;
+    for (let i=0; i<boxes.length; i++){
+      const b = boxes[i]; if (b.hi - b.lo < 2) continue;
+      const s = Math.max(b.r, b.g, b.b) * Math.sqrt(b.pop);
+      if (s > bs){ bs = s; best = i; }
+    }
+    if (best < 0) break;
+    const b = boxes[best];
+    const sh = (b.r >= b.g && b.r >= b.b) ? 10 : (b.g >= b.b ? 5 : 0);
+    arr.subarray(b.lo, b.hi).sort((x, y) => ((x >> sh) & 31) - ((y >> sh) & 31));
+    const half = b.pop / 2; let acc = 0, m = b.lo;
+    for (; m < b.hi - 1; m++){ acc += hist[arr[m]]; if (acc >= half) break; }
+    boxes[best] = mk(b.lo, m+1); boxes.push(mk(m+1, b.hi));
+  }
+  const palette = new Uint8Array(768), lut = new Uint8Array(32768);
+  boxes.forEach((b, i) => {
+    let r=0, g=0, bl=0;
+    for (let m=b.lo; m<b.hi; m++){
+      const k = arr[m], h = hist[k];
+      r += (((k>>10)&31)*8+4)*h; g += (((k>>5)&31)*8+4)*h; bl += ((k&31)*8+4)*h;
+      lut[k] = i;
+    }
+    palette[i*3] = Math.round(r/b.pop); palette[i*3+1] = Math.round(g/b.pop); palette[i*3+2] = Math.round(bl/b.pop);
+  });
+  const idx = new Uint8Array(npix);
+  for (let p=0; p<npix; p++) idx[p] = lut[keys[p]];
+  return { palette, idx };
+}
+
+function lzw(out, indices, minCode){
+  out.byte(minCode);
+  const clear = 1 << minCode, eoi = clear + 1;
+  let codeSize = minCode + 1, next = eoi + 1;
+  let dict = new Map();
+  let cur = 0, bits = 0;
+  const block = new Uint8Array(255); let bl = 0;
+  const flushBlock = () => { if (bl){ out.byte(bl); out.bytes(block, bl); bl = 0; } };
+  const emit = code => {
+    cur |= code << bits; bits += codeSize;
+    while (bits >= 8){ block[bl++] = cur & 255; cur >>>= 8; bits -= 8; if (bl === 255) flushBlock(); }
+  };
+  emit(clear);
+  let prefix = indices[0];
+  for (let i=1; i<indices.length; i++){
+    const k = indices[i], key = (prefix << 8) | k;
+    const v = dict.get(key);
+    if (v !== undefined){ prefix = v; continue; }
+    emit(prefix);
+    if (next === 4096){
+      emit(clear); dict = new Map(); codeSize = minCode + 1; next = eoi + 1;
+    } else {
+      if (next >= (1 << codeSize)) codeSize++;
+      dict.set(key, next++);
+    }
+    prefix = k;
+  }
+  emit(prefix); emit(eoi);
+  if (bits > 0){ block[bl++] = cur & 255; if (bl === 255) flushBlock(); }
+  flushBlock();
+  out.byte(0);
+}
+
+class GifEncoder {
+  constructor(w, h, loop){
+    this.w = w; this.h = h; this.o = new ByteWriter();
+    const o = this.o;
+    o.str('GIF89a'); o.u16(w); o.u16(h); o.byte(0x70); o.byte(0); o.byte(0);
+    if (loop){ o.byte(0x21); o.byte(0xFF); o.byte(11); o.str('NETSCAPE2.0'); o.byte(3); o.byte(1); o.u16(0); o.byte(0); }
+  }
+  addFrame(rgba, delayCs){
+    const o = this.o, n = this.w * this.h;
+    const { palette, idx } = quantize(rgba, n);
+    o.byte(0x21); o.byte(0xF9); o.byte(4); o.byte(0x04); o.u16(Math.min(65535, delayCs)); o.byte(0); o.byte(0);
+    o.byte(0x2C); o.u16(0); o.u16(0); o.u16(this.w); o.u16(this.h); o.byte(0x87);
+    o.bytes(palette, 768);
+    lzw(o, idx, 8);
+  }
+  finish(){ this.o.byte(0x3B); return this.o.result(); }
+}
+
+/* ============ AVVIO ============ */
+renderChips(); readSettings(); renderTL(); updateMeters(); redraw();
+</script>
+</body>
+</html>
