@@ -47,8 +47,24 @@
     <div id="allProjects" class="project-grid"></div><div id="projectsEmpty" class="empty-state"><h3>Nessun progetto ancora</h3><p>Crea un progetto per raccogliere le chat relative allo stesso argomento.</p></div>
   </section>
   <section id="accounts" class="view">
-    <div class="section-head"><div><p class="eyebrow">I TUOI PROFILI</p><h2>Account AI</h2><p class="muted">Registra gli alias per riconoscere i tuoi account. Le password non vengono richieste né salvate.</p></div><button class="primary" id="addAccount">＋ Aggiungi account</button></div>
-    <div id="accountList" class="account-list"></div><div id="accountsEmpty" class="empty-state"><h3>Nessun account configurato</h3><p>Aggiungi i servizi AI che utilizzi, anche con più profili dello stesso servizio.</p></div>
+    <div class="section-head"><div><p class="eyebrow">I TUOI PROFILI</p><h2>Account AI</h2><p class="muted">Registra gli account che utilizzi. Le password non vengono richieste né salvate.</p></div><button class="primary" id="addAccount">＋ Aggiungi account</button></div>
+    <article class="tip"><div class="tip-icon">↗</div><div><strong>Accedi ai tuoi assistenti con il tuo account personale</strong><p>Apri il servizio ufficiale, accedi o registrati con il tuo account gratuito. La sessione resta gestita dal sito del provider nel browser. AiSwitcher non riceve né memorizza le credenziali.</p></div></article>
+    <div class="section-head" style="margin-top:22px"><div><p class="eyebrow">APERTURA RAPIDA</p><h3>Assistenti disponibili</h3></div></div>
+    <div class="service-launch-grid">
+      <button class="service-launch" data-open-service="ChatGPT"><strong>ChatGPT</strong><small>OpenAI</small></button>
+      <button class="service-launch" data-open-service="Claude"><strong>Claude</strong><small>Anthropic</small></button>
+      <button class="service-launch" data-open-service="Gemini"><strong>Gemini</strong><small>Google</small></button>
+      <button class="service-launch" data-open-service="Grok"><strong>Grok</strong><small>xAI</small></button>
+      <button class="service-launch" data-open-service="Perplexity"><strong>Perplexity</strong><small>Perplexity AI</small></button>
+      <button class="service-launch" data-open-service="Microsoft Copilot"><strong>Copilot</strong><small>Microsoft</small></button>
+      <button class="service-launch" data-open-service="DeepSeek"><strong>DeepSeek</strong><small>DeepSeek</small></button>
+      <button class="service-launch" data-open-service="Mistral Le Chat"><strong>Le Chat</strong><small>Mistral AI</small></button>
+      <button class="service-launch" data-open-service="Meta AI"><strong>Meta AI</strong><small>Meta</small></button>
+      <button class="service-launch" data-open-service="Qwen Chat"><strong>Qwen Chat</strong><small>Alibaba</small></button>
+    </div>
+    <div class="section-head" style="margin-top:24px"><div><p class="eyebrow">I TUOI ACCESSI</p><h3>Profili registrati</h3></div></div>
+    <div id="accountList" class="account-list"></div><div id="accountsEmpty" class="empty-state"><h3>Nessun profilo registrato</h3><p>Puoi comunque aprire gli assistenti qui sopra. Registra un profilo solo per ricordare quale account usi.</p></div>
+    <p class="help">Nota: i siti ufficiali non permettono ad AiSwitcher di leggere le conversazioni o aggirare i limiti gratuiti. Per continuare su un altro assistente usa “Crea riepilogo” nella conversazione: il contesto viene copiato e dovrai incollarlo nella nuova chat. Gli allegati vanno scaricati e caricati manualmente.</p>
   </section>
   <section id="settings" class="view">
     <p class="eyebrow">DATI E SINCRONIZZAZIONE</p><h2>Impostazioni</h2>
@@ -60,7 +76,7 @@
         <div class="button-row"><button class="secondary" id="saveClientId">Salva ID client</button><button class="primary" id="connectDrive">Collega Google Drive</button></div>
         <div id="driveActions" class="button-row hidden"><button class="secondary" id="syncDrive">Carica backup</button><button class="secondary" id="restoreDrive">Ripristina da Drive</button><button class="ghost" id="disconnectDrive">Scollega</button></div><p id="driveMessage" class="help" aria-live="polite">La sincronizzazione usa un backup cifrato prima del caricamento.</p>
       </article>
-      <article class="panel"><h3>Privacy e sicurezza</h3><ul class="privacy-list"><li>I dati e gli allegati dell'archivio non vengono inviati a Vercel.</li><li>Le password degli account AI non vengono memorizzate.</li><li>L’archivio locale è cifrato con AES-256-GCM; password e chiavi non vengono inviate a Vercel o Google.</li><li>Il backup Drive contiene dati e allegati cifrati insieme nell’archivio. Su un altro dispositivo usa il tuo account Google e la password principale.</li><li>La chiave di recupero consente l’accesso se dimentichi la password: conservala separatamente.</li><li>La schermata si blocca dopo 15 minuti di inattività; puoi bloccarla anche manualmente.</li></ul><div class="button-row"><button class="secondary" id="changePasswordBtn">Cambia password principale</button></div></article>
+      <article class="panel"><h3>Privacy e sicurezza</h3><ul class="privacy-list"><li>I dati e gli allegati dell'archivio non vengono inviati a Vercel.</li><li>Le password degli account AI non vengono richieste né memorizzate; gli accessi avvengono sui siti ufficiali dei provider.</li><li>L’archivio locale è cifrato con AES-256-GCM; password e chiavi non vengono inviate a Vercel o Google.</li><li>Il backup Drive contiene dati e allegati cifrati insieme nell’archivio. Su un altro dispositivo usa il tuo account Google e la password principale.</li><li>La chiave di recupero consente l’accesso se dimentichi la password: conservala separatamente.</li><li>La schermata si blocca dopo 15 minuti di inattività; puoi bloccarla anche manualmente.</li></ul><div class="button-row"><button class="secondary" id="changePasswordBtn">Cambia password principale</button></div></article>
       <article class="panel danger-zone"><h3>Gestione archivio</h3><p>Elimina i dati salvati localmente su questo browser. Prima, se necessario, esporta un backup.</p><button class="danger" id="clearData">Elimina archivio locale</button></article>
     </div>
   </section>

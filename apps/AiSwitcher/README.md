@@ -18,6 +18,14 @@ PWA statica in italiano, pubblicabile su Vercel. Non usa un backend applicativo 
 
 La cifratura protegge il database e i backup. Quando l’archivio è sbloccato, chiunque abbia accesso alla sessione del browser può vedere i dati. Bloccare l’app prima di lasciare il dispositivo e usare un account utente separato sul sistema operativo.
 
+## Accesso agli assistenti AI con account personali
+
+La scheda **Account AI** contiene collegamenti rapidi ai siti ufficiali di ChatGPT, Claude, Gemini, Grok, Perplexity, Microsoft Copilot, DeepSeek, Mistral Le Chat, Meta AI e Qwen Chat. Ogni utilizzatore deve accedere o registrarsi direttamente presso il provider con il proprio account. AI Switcher non chiede, riceve o salva password, cookie o codici di accesso.
+
+Per trasferire una conversazione, aprire il progetto, scegliere **Crea riepilogo**, selezionare il servizio di destinazione e premere **Copia contesto e apri assistente**. Nella scheda del provider incollare il testo nella nuova chat. Gli allegati devono essere scaricati da AI Switcher e caricati manualmente nel servizio di destinazione.
+
+**Limiti tecnici importanti:** i collegamenti aprono i siti ufficiali; non incorporano le loro chat dentro AI Switcher. I provider non espongono in modo universale le sessioni gratuite a un'app esterna. Di conseguenza AI Switcher non può leggere automaticamente la cronologia, rilevare quando finisce la quota gratuita, trasferire automaticamente l'intera chat o sincronizzare i file generati. Le quote e le funzioni gratuite dipendono dal provider e dal suo account. L'apertura rapida non garantisce che l'utente sia già autenticato: se necessario dovrà effettuare il login sul sito.
+
 ## Pubblicazione su Vercel
 
 1. Estrai lo ZIP e importa la cartella `ai-switcher` in Vercel.
