@@ -49,7 +49,153 @@ function formatBytes(n){if(n<1024)return n+' B';if(n<1048576)return (n/1024).toF
 function attachmentIcon(type,name){if(type?.startsWith('image/'))return '🖼️';if(type?.startsWith('video/'))return '🎬';if(type?.includes('pdf')||name?.toLowerCase().endsWith('.pdf'))return '📕';if(type?.includes('word')||/\.docx?$/i.test(name||''))return '📘';return '📎'}
 function manageAttachments(conversationId){const c=conversations.find(x=>x.id===conversationId);if(!c)return;const list=attachments.filter(a=>a.conversationId===conversationId);showModal(`<h2>Allegati della conversazione</h2><p class="muted" style="font-size:12px">${esc(c.title)} · ${esc(c.service)}. Aggiungi i file che hai scaricato dall'assistente AI.</p><div id="attachmentList">${list.map(a=>`<div class="attachment-row"><span class="attachment-icon">${attachmentIcon(a.type,a.name)}</span><div class="attachment-info"><strong>${esc(a.name)}</strong><small>${formatBytes(a.size)} · ${esc(a.type||'Tipo non specificato')}</small></div><button class="secondary" data-download-attachment="${esc(a.id)}">Scarica</button><button class="ghost" data-delete-attachment="${esc(a.id)}" aria-label="Elimina allegato">×</button></div>`).join('')||'<p class="muted" style="font-size:12px">Nessun allegato. Puoi aggiungere documenti, immagini, audio e video.</p>'}</div><div class="form-field"><label for="attachmentInput">Seleziona file da aggiungere</label><input id="attachmentInput" type="file" multiple><p class="help">Massimo 50 MB per file e 150 MB complessivi di allegati. I file vengono cifrati insieme all'archivio.</p></div><div class="modal-actions"><button class="secondary" onclick="closeModal()">Chiudi</button><button class="primary" id="saveAttachments">Aggiungi file</button></div>`);document.querySelectorAll('[data-download-attachment]').forEach(b=>b.onclick=()=>downloadAttachment(b.dataset.downloadAttachment));document.querySelectorAll('[data-delete-attachment]').forEach(b=>b.onclick=async()=>{attachments=attachments.filter(a=>a.id!==b.dataset.deleteAttachment);await saveAll();manageAttachments(conversationId)});$('saveAttachments').onclick=async()=>{const files=[...$('attachmentInput').files];if(!files.length)return toast('Seleziona almeno un file');const existing=attachments.reduce((n,a)=>n+(a.size||0),0),incoming=files.reduce((n,f)=>n+f.size,0);if(files.some(f=>f.size>50*1024*1024))return toast('Un file supera il limite di 50 MB');if(existing+incoming>150*1024*1024)return toast('Limite complessivo allegati: 150 MB');$('saveAttachments').disabled=true;try{for(const file of files){const bytes=new Uint8Array(await file.arrayBuffer());attachments.push({id:crypto.randomUUID(),conversationId,name:file.name,type:file.type||'application/octet-stream',size:file.size,addedAt:Date.now(),data:bytesToB64(bytes)})}await saveAll();manageAttachments(conversationId);toast('Allegati salvati e cifrati')}catch(e){toast('Errore durante il salvataggio: '+e.message)}finally{const b=$('saveAttachments');if(b)b.disabled=false}}}
 function downloadAttachment(id){const a=attachments.find(x=>x.id===id);if(!a)return;const blob=new Blob([b64ToBytes(a.data)],{type:a.type||'application/octet-stream'}),url=URL.createObjectURL(blob),el=document.createElement('a');el.href=url;el.download=a.name;el.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
-function handoff(id){const c=conversations.find(x=>x.id===id),p=projects.find(x=>x.id===c.projectId);const txt=`CONTESTO PER NUOVA CONVERSAZIONE\n\nProgetto: ${p?.name||''}\nDescrizione: ${p?.description||''}\nAssistente precedente: ${c.service}\nTitolo conversazione: ${c.title}\n\nCONTENUTO / CONTESTO DISPONIBILE\n${c.content}\n\nALLEGATI ASSOCIATI\n${attachments.filter(a=>a.conversationId===c.id).map(a=>'- '+a.name+' ('+formatBytes(a.size)+')').join('\n')||'Nessuno'}\nNota: gli allegati sono conservati in AiSwitcher; scaricali e caricali nella nuova chat se servono.\n\nISTRUZIONI\nUsa queste informazioni come contesto iniziale. Se mancano dati, fammi domande mirate. Distingui i fatti confermati dalle ipotesi e non dare per scontato che tu possa vedere la conversazione originale.`;showModal(`<h2>Continua con un altro assistente</h2><p class="muted" style="font-size:12px">Scegli il servizio. AiSwitcher copierà il contesto e aprirà il sito ufficiale in una nuova scheda. Dovrai incollare il testo nella nuova chat.</p><div class="form-field"><label for="handoffService">Assistente di destinazione</label><select id="handoffService">${services.filter(x=>x!=='Altro').map(s=>`<option>${esc(s)}</option>`).join('')}</select></div><div class="form-field"><label>Contesto da trasferire</label><textarea id="handoffText" style="min-height:220px">${esc(txt)}</textarea></div><p class="help">Il sito esterno usa il tuo account e la sessione del browser. AiSwitcher non può leggere la chat originale, verificare il tuo login o trasferire automaticamente gli allegati.</p><div class="modal-actions"><button class="secondary" onclick="closeModal()">Chiudi</button><button class="primary" id="copyHandoff">Copia contesto e apri assistente</button></div>`);$('copyHandoff').onclick=async()=>{const target=$('handoffService').value;openService(target);try{await navigator.clipboard.writeText($('handoffText').value);toast('Contesto copiato: incollalo nella chat appena aperta')}catch{ $('handoffText').select();document.execCommand('copy');toast('Contesto selezionato: copialo e incollalo nella chat')}}}
+
+function buildStructuredSummary(p, c, convAttachments) {
+  const rawContent = (c?.content || '').trim();
+  const lines = rawContent.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+  const buckets = {
+    goal: [],
+    decisions: [],
+    constraints: [],
+    completed: [],
+    openIssues: [],
+    nextSteps: []
+  };
+
+  let currentBucket = null;
+  const sectionMatchers = [
+    { key: 'goal', re: /^(obiettivo|scopo|goal)\b/i },
+    { key: 'decisions', re: /^(decisioni?|informazioni e decisioni|fatto|scelte)\b/i },
+    { key: 'constraints', re: /^(preferenze|vincoli|requisiti|limiti)\b/i },
+    { key: 'completed', re: /^(attivit[àa] completate|completato|svolto|fatto finora)\b/i },
+    { key: 'openIssues', re: /^(problemi( ancora)? aperti|dubbi|criticità|criticita|blocchi)\b/i },
+    { key: 'nextSteps', re: /^(prossimi passi|da fare|next steps?|azioni)\b/i }
+  ];
+
+  for (const line of lines) {
+    const clean = line.replace(/^#+\s*/, '').replace(/^\*+\s*/, '');
+    const matched = sectionMatchers.find(m => m.re.test(clean));
+    if (matched) {
+      currentBucket = matched.key;
+      const afterColon = clean.split(':').slice(1).join(':').trim();
+      if (afterColon) buckets[currentBucket].push(afterColon);
+      continue;
+    }
+
+    if (currentBucket) {
+      buckets[currentBucket].push(line.replace(/^[-*•]\s*/, ''));
+      continue;
+    }
+
+    if (/^(vincolo|requisito|deve|non deve|evitare|limite)\b/i.test(clean)) {
+      buckets.constraints.push(line.replace(/^[-*•]\s*/, ''));
+    } else if (/^(deciso|scelto|stabilito|confermato)\b/i.test(clean)) {
+      buckets.decisions.push(line.replace(/^[-*•]\s*/, ''));
+    } else if (/^(manca|problema|errore|dubbio|aperto)\b/i.test(clean)) {
+      buckets.openIssues.push(line.replace(/^[-*•]\s*/, ''));
+    } else if (/^(prossimo|fare|verificare|testare|aggiornare)\b/i.test(clean)) {
+      buckets.nextSteps.push(line.replace(/^[-*•]\s*/, ''));
+    } else {
+      buckets.completed.push(line.replace(/^[-*•]\s*/, ''));
+    }
+  }
+
+  const goalText = buckets.goal.length
+    ? buckets.goal.join('\n- ')
+    : (p?.description?.trim() || 'Da definire');
+
+  const fmtList = (arr, fallback = 'Nessuno indicato') =>
+    arr.length ? arr.map(item => `- ${item}`).join('\n') : `- ${fallback}`;
+
+  const filesText = convAttachments.length
+    ? convAttachments.map(a => `- ${a.name} (${formatBytes(a.size)})`).join('\n')
+    : '- Nessuno';
+
+  return [
+    'CONTESTO PER NUOVA CONVERSAZIONE',
+    '',
+    `Progetto: ${p?.name || 'Senza nome'}`,
+    `Assistente precedente: ${c?.service || 'Non indicato'}`,
+    `Conversazione: ${c?.title || 'Senza titolo'}`,
+    '',
+    '1. OBIETTIVO DEL LAVORO',
+    `- ${goalText}`,
+    '',
+    '2. INFORMAZIONI E DECISIONI GIÀ PRESE',
+    fmtList(buckets.decisions),
+    '',
+    '3. PREFERENZE E VINCOLI',
+    fmtList(buckets.constraints),
+    '',
+    '4. ATTIVITÀ COMPLETATE',
+    fmtList(buckets.completed, rawContent ? 'Vedi note/contenuto originale' : 'Nessuna indicata'),
+    '',
+    '5. PROBLEMI ANCORA APERTI',
+    fmtList(buckets.openIssues),
+    '',
+    '6. PROSSIMI PASSI',
+    fmtList(buckets.nextSteps),
+    '',
+    'ALLEGATI ASSOCIATI (CARICAMENTO MANUALE NEL NUOVO ASSISTENTE)',
+    filesText,
+    '',
+    'ISTRUZIONI PER L’ASSISTENTE',
+    'Usa questo riepilogo come base operativa. Segnala chiaramente i dati mancanti con domande mirate, distingui fatti confermati da ipotesi e non dare per scontato l’accesso alla chat precedente o agli allegati finché non li carico.'
+  ].join('\n');
+}
+
+function handoff(id) {
+  const c = conversations.find(x => x.id === id);
+  if (!c) return toast('Conversazione non trovata');
+  const p = projects.find(x => x.id === c.projectId);
+  const convAttachments = attachments.filter(a => a.conversationId === c.id);
+  const txt = buildStructuredSummary(p, c, convAttachments);
+
+  const attachmentsHtml = convAttachments.length
+    ? `<div class="form-field"><label>Allegati da scaricare e caricare manualmente</label>${
+        convAttachments.map(a =>
+          `<div class="attachment-row"><span class="attachment-icon">${attachmentIcon(a.type, a.name)}</span><div class="attachment-info"><strong>${esc(a.name)}</strong><small>${formatBytes(a.size)}</small></div><button type="button" class="secondary" data-handoff-dl="${esc(a.id)}">Scarica</button></div>`
+        ).join('')
+      }</div>`
+    : '';
+
+  showModal(`
+    <h2>Continua con un altro assistente</h2>
+    <p class="muted" style="font-size:12px">Rivedi o completa il riepilogo strutturato, poi premi <strong>Copia contesto e apri assistente</strong> e incollalo nella nuova chat.</p>
+    <div class="form-field">
+      <label for="handoffService">Assistente di destinazione</label>
+      <select id="handoffService">${services.filter(x => x !== 'Altro').map(s => `<option>${esc(s)}</option>`).join('')}</select>
+    </div>
+    <div class="form-field">
+      <label for="handoffText">Riepilogo strutturato da trasferire</label>
+      <textarea id="handoffText" style="min-height:240px">${esc(txt)}</textarea>
+    </div>
+    ${attachmentsHtml}
+    <p class="help">I siti ufficiali operano con il tuo account nel browser: AiSwitcher non può leggere chat esterne, verificare il login o allegare file automaticamente.</p>
+    <div class="modal-actions">
+      <button class="secondary" onclick="closeModal()">Chiudi</button>
+      <button class="primary" id="copyHandoff">Copia contesto e apri assistente</button>
+    </div>
+  `);
+
+  document.querySelectorAll('[data-handoff-dl]').forEach(btn => {
+    btn.onclick = () => downloadAttachment(btn.dataset.handoffDl);
+  });
+
+  $('copyHandoff').onclick = async () => {
+    const target = $('handoffService').value;
+    openService(target);
+    try {
+      await navigator.clipboard.writeText($('handoffText').value);
+      toast('Riepilogo copiato: incollalo nella chat appena aperta');
+    } catch {
+      $('handoffText').select();
+      document.execCommand('copy');
+      toast('Riepilogo selezionato: copialo e incollalo nella chat');
+    }
+  };
+}
 
 function addAccount(){showModal(`<h2>Aggiungi profilo AI</h2><div class="form-field"><label>Servizio</label><select id="aService">${services.map(s=>`<option>${s}</option>`).join('')}</select></div><div class="form-field"><label>Etichetta (facoltativa)</label><input id="aLabel" placeholder="Es. personale, lavoro, secondo profilo"></div><div class="form-field"><label>Email o alias (facoltativo)</label><input id="aEmail" placeholder="nome@email.it"></div><p class="help">Non inserire password o codici di accesso.</p><div class="modal-actions"><button class="secondary" onclick="closeModal()">Annulla</button><button class="primary" id="saveAccount">Salva profilo</button></div>`);$('saveAccount').onclick=async()=>{accounts.push({id:crypto.randomUUID(),service:$('aService').value,label:$('aLabel').value.trim(),email:$('aEmail').value.trim()});await saveAll();closeModal();toast('Profilo aggiunto')}}
 async function deleteAccount(id){if(confirm('Eliminare questo profilo?')){accounts=accounts.filter(a=>a.id!==id);await saveAll()}}
