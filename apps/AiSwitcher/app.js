@@ -1,7 +1,8 @@
 const DB_NAME='ai-switcher-db', DB_VERSION=1, STORE='records';
 let db, projects=[], accounts=[], conversations=[], attachments=[], driveToken=null, tokenClient=null, driveFolderId=null, vault=null, masterKey=null, unlockedMasterRaw=null, lockTimer=null, legacyData=null;
 const LOCK_AFTER_MS=15*60*1000, KDF_ITERATIONS=600000;
-const $=id=>document.getElementById(id);
+const APP_VERSION='9';
+const $=id=>document.getElementById(id);document.querySelectorAll('.app-ver').forEach(e=>e.textContent='v'+APP_VERSION);
 const services=['ChatGPT','Claude','Gemini','Grok','Perplexity','Microsoft Copilot','DeepSeek','Mistral Le Chat','Meta AI','Qwen Chat','Altro'];
 const serviceUrls={
  'ChatGPT':'https://chatgpt.com/',

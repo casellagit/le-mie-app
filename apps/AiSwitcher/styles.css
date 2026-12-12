@@ -56,3 +56,6 @@
 .step-label:empty{display:none}
 .or-sep{display:flex;align-items:center;gap:10px;margin:18px 0 12px;color:#8993a6;font-size:11px}
 .or-sep:before,.or-sep:after{content:"";flex:1;height:1px;background:#e0e5ef}
+
+.ver{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.3px;background:#2a3650;color:#c9d2e6;border-radius:20px;padding:2px 7px;margin-left:6px;vertical-align:middle}
+.lock-footnote .ver{background:#eef0f5;color:#68748b;margin-left:0}
