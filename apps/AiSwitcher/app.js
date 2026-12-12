@@ -15,6 +15,28 @@ const serviceUrls={
  'Meta AI':'https://www.meta.ai/',
  'Qwen Chat':'https://chat.qwen.ai/'
 };
+const EXTRACT_PROMPT_TEMPLATE = `Sto per trasferire questa conversazione a un altro assistente AI.
+Prepara un riepilogo completo e strutturato di TUTTA la conversazione, destinato a essere importato in AiSwitcher e utilizzato da un altro LLM per continuare il lavoro.
+Il riepilogo deve contenere:
+1. Obiettivo: cosa sto cercando di ottenere e quale problema voglio risolvere.
+2. Contesto: tutte le informazioni importanti che ho fornito, comprese caratteristiche tecniche, dati, preferenze e vincoli.
+3. Decisioni prese: cosa abbiamo deciso, quali soluzioni abbiamo scelto e perché.
+4. Attività svolte: cosa è già stato fatto concretamente e con quali risultati.
+5. Situazione attuale: a che punto siamo esattamente.
+6. Problemi aperti: cosa non funziona, cosa manca e quali dubbi restano.
+7. Tentativi precedenti: soluzioni già provate, risultati ottenuti ed eventuali errori da non ripetere.
+8. Prossimi passi: indicazioni operative precise per continuare da dove siamo arrivati.
+Regole importanti:
+- Non inventare informazioni.
+- Non eliminare dettagli tecnici o numerici importanti.
+- Distingui chiaramente i fatti verificati dalle ipotesi.
+- Non ripetere inutilmente le stesse informazioni.
+- Conserva le mie preferenze e i vincoli espressi.
+- Non limitarti agli ultimi messaggi: considera tutta la conversazione disponibile.
+- Se ci sono informazioni mancanti, segnalale esplicitamente.
+Produci un documento autonomo, comprensibile senza accesso alla conversazione originale, pronto da copiare e incollare in AiSwitcher.
+Alla fine aggiungi una sezione denominata ISTRUZIONI PER L'ASSISTENTE SUCCESSIVO, spiegando esattamente da dove ripartire e cosa fare come prima attività.`;
+
 function openService(service){const url=serviceUrls[service];if(!url)return toast('Per questo servizio inserisci manualmente il sito ufficiale nel browser');window.open(url,'_blank','noopener,noreferrer')}
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>req.result.createObjectStore(STORE);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 function get(key){return new Promise((res,rej)=>{const r=db.transaction(STORE).objectStore(STORE).get(key);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
@@ -23,6 +45,15 @@ function del(key){return new Promise((res,rej)=>{const r=db.transaction(STORE,'r
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2600)}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function dateLabel(v){return new Date(v).toLocaleDateString('it-IT',{day:'2-digit',month:'short',year:'numeric'})}
+async function copyTextSafe(text, fallbackEl, okMsg, fallbackMsg){
+  try{
+    await navigator.clipboard.writeText(text);
+    toast(okMsg);
+  }catch{
+    if(fallbackEl){fallbackEl.select();document.execCommand('copy');}
+    toast(fallbackMsg||okMsg);
+  }
+}
 async function load(){render()}
 async function saveAll(){if(!masterKey)throw Error('Archivio bloccato');await persistVault();render()}
 function render(){ $('projectCount').textContent=projects.length;$('conversationCount').textContent=conversations.length;$('accountCount').textContent=accounts.length;
@@ -36,13 +67,34 @@ function render(){ $('projectCount').textContent=projects.length;$('conversation
 }
 function showModal(html){$('modalRoot').innerHTML=`<div class="modal-backdrop"><div class="modal">${html}</div></div>`;$('modalRoot').querySelector('.modal-backdrop').addEventListener('click',e=>{if(e.target.classList.contains('modal-backdrop'))closeModal()})}
 function closeModal(){$('modalRoot').innerHTML=''}
+function openExtractPromptModal(){
+  showModal(`
+    <h2>Prompt di estrazione per fine crediti</h2>
+    <p class="muted" style="font-size:12px">Quando stanno per scadere i crediti gratuiti su un assistente AI, copia questo prompt e incollalo nella chat prima di chiuderla. Poi importa qui il riepilogo generato.</p>
+    <div class="form-field">
+      <label for="extractPromptText">Istruzioni da incollare nell'assistente attuale</label>
+      <textarea id="extractPromptText" style="min-height:260px">${esc(EXTRACT_PROMPT_TEMPLATE)}</textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="secondary" onclick="closeModal()">Chiudi</button>
+      <button class="primary" id="copyExtractPromptBtn">Copia istruzioni</button>
+    </div>
+  `);
+  $('copyExtractPromptBtn').onclick=()=>copyTextSafe(
+    $('extractPromptText').value,
+    $('extractPromptText'),
+    'Istruzioni copiate: incollale nella chat AI che stai per chiudere',
+    'Istruzioni selezionate: copiale e incollale nella chat AI'
+  );
+}
 function newProject(){showModal(`<h2>Nuovo progetto</h2><div class="form-field"><label>Nome progetto</label><input id="pName" placeholder="Es. Impianto fotovoltaico" autofocus></div><div class="form-field"><label>Descrizione (facoltativa)</label><textarea id="pDesc" placeholder="Obiettivo, informazioni importanti..."></textarea></div><div class="modal-actions"><button class="secondary" onclick="closeModal()">Annulla</button><button class="primary" id="saveProject">Crea progetto</button></div>`);$('saveProject').onclick=async()=>{const name=$('pName').value.trim();if(!name)return toast('Inserisci un nome per il progetto');const now=Date.now();projects.unshift({id:crypto.randomUUID(),name,description:$('pDesc').value.trim(),icon:'✦',createdAt:now,updatedAt:now});await saveAll();closeModal();toast('Progetto creato')};}
-function openProject(id){const p=projects.find(x=>x.id===id);if(!p)return;const chats=conversations.filter(c=>c.projectId===id).sort((a,b)=>b.createdAt-a.createdAt);showModal(`<div class="section-head" style="margin:0 0 15px"><div><p class="eyebrow">PROGETTO</p><h2>${esc(p.name)}</h2></div><button class="ghost" id="editProject">Modifica</button></div><p class="muted" style="font-size:12px">${esc(p.description||'Nessuna descrizione')}</p><div class="section-head"><h3 style="font-size:14px">Conversazioni</h3><button class="primary" id="addConversation">＋ Aggiungi chat</button></div><div id="chatList">${chats.map(c=>`<div class="conversation"><strong>${esc(c.title)} · ${esc(c.service)}</strong><p>${esc(c.content)}</p><small class="muted">${attachments.filter(a=>a.conversationId===c.id).length} allegati</small><div class="button-row"><button class="secondary" data-handoff="${esc(c.id)}">Crea riepilogo</button><button class="secondary" data-attachments="${esc(c.id)}">Allegati</button><button class="ghost" data-remove-chat="${esc(c.id)}">Elimina</button></div></div>`).join('')||'<p class="muted" style="font-size:12px">Ancora nessuna conversazione. Aggiungi una chat o incolla un riepilogo.</p>'}</div><div class="modal-actions"><button class="danger" id="deleteProject">Elimina progetto</button><button class="secondary" onclick="closeModal()">Chiudi</button></div>`);
+function openProject(id){const p=projects.find(x=>x.id===id);if(!p)return;const chats=conversations.filter(c=>c.projectId===id).sort((a,b)=>b.createdAt-a.createdAt);showModal(`<div class="section-head" style="margin:0 0 15px"><div><p class="eyebrow">PROGETTO</p><h2>${esc(p.name)}</h2></div><button class="ghost" id="editProject">Modifica</button></div><p class="muted" style="font-size:12px">${esc(p.description||'Nessuna descrizione')}</p><div class="section-head"><h3 style="font-size:14px">Conversazioni</h3><div class="button-row" style="margin-top:0"><button class="secondary" id="copyExtractFromProject">Prompt fine crediti</button><button class="primary" id="addConversation">＋ Aggiungi chat</button></div></div><div id="chatList">${chats.map(c=>`<div class="conversation"><strong>${esc(c.title)} · ${esc(c.service)}</strong><p>${esc(c.content)}</p><small class="muted">${attachments.filter(a=>a.conversationId===c.id).length} allegati</small><div class="button-row"><button class="secondary" data-handoff="${esc(c.id)}">Trasferisci a nuovo LLM</button><button class="secondary" data-attachments="${esc(c.id)}">Allegati</button><button class="ghost" data-remove-chat="${esc(c.id)}">Elimina</button></div></div>`).join('')||'<p class="muted" style="font-size:12px">Ancora nessuna conversazione. Copia prima il prompt di estrazione nell’LLM in scadenza, poi incolla qui il riepilogo.</p>'}</div><div class="modal-actions"><button class="danger" id="deleteProject">Elimina progetto</button><button class="secondary" onclick="closeModal()">Chiudi</button></div>`);
+ $('copyExtractFromProject').onclick=()=>copyTextSafe(EXTRACT_PROMPT_TEMPLATE,null,'Prompt di estrazione copiato: incollalo nell’assistente in scadenza');
  $('addConversation').onclick=()=>addConversation(id);$('editProject').onclick=()=>editProject(id);$('deleteProject').onclick=async()=>{if(confirm('Eliminare il progetto e le sue conversazioni?')){projects=projects.filter(x=>x.id!==id);const removedIds=conversations.filter(c=>c.projectId===id).map(c=>c.id);conversations=conversations.filter(c=>c.projectId!==id);attachments=attachments.filter(a=>!removedIds.includes(a.conversationId));await saveAll();closeModal();toast('Progetto eliminato')}};
  document.querySelectorAll('[data-handoff]').forEach(b=>b.onclick=()=>handoff(b.dataset.handoff));document.querySelectorAll('[data-attachments]').forEach(b=>b.onclick=()=>manageAttachments(b.dataset.attachments));document.querySelectorAll('[data-remove-chat]').forEach(b=>b.onclick=async()=>{const cid=b.dataset.removeChat;conversations=conversations.filter(c=>c.id!==cid);attachments=attachments.filter(a=>a.conversationId!==cid);await saveAll();openProject(id)});
 }
 function editProject(id){const p=projects.find(x=>x.id===id);showModal(`<h2>Modifica progetto</h2><div class="form-field"><label>Nome</label><input id="pName" value="${esc(p.name)}"></div><div class="form-field"><label>Descrizione</label><textarea id="pDesc">${esc(p.description||'')}</textarea></div><div class="modal-actions"><button class="secondary" onclick="closeModal()">Annulla</button><button class="primary" id="saveProject">Salva</button></div>`);$('saveProject').onclick=async()=>{p.name=$('pName').value.trim()||p.name;p.description=$('pDesc').value.trim();p.updatedAt=Date.now();await saveAll();openProject(id)}}
-function addConversation(projectId){showModal(`<h2>Aggiungi conversazione</h2><div class="form-field"><label>Assistente utilizzato</label><select id="cService">${services.map(s=>`<option>${s}</option>`).join('')}</select></div><div class="form-field"><label>Titolo</label><input id="cTitle" placeholder="Argomento della chat"></div><div class="form-field"><label>Contenuto o riepilogo della conversazione</label><textarea id="cContent" style="min-height:170px" placeholder="Incolla qui il testo, gli appunti o il riepilogo della chat..."></textarea></div><div class="modal-actions"><button class="secondary" onclick="closeModal()">Annulla</button><button class="primary" id="saveChat">Salva conversazione</button></div>`);$('saveChat').onclick=async()=>{const title=$('cTitle').value.trim();if(!title)return toast('Inserisci un titolo');conversations.push({id:crypto.randomUUID(),projectId,service:$('cService').value,title,content:$('cContent').value.trim(),createdAt:Date.now()});const p=projects.find(x=>x.id===projectId);p.updatedAt=Date.now();await saveAll();openProject(projectId);}}
+function addConversation(projectId){showModal(`<h2>Aggiungi conversazione o riepilogo</h2><div class="tip" style="margin:0 0 12px"><div class="tip-icon">📋</div><div><strong>Stanno per scadere i crediti sull’AI?</strong><p>Copia il prompt di estrazione, incollalo nell’assistente attuale e incolla qui il riepilogo prodotto.</p><div class="button-row" style="margin-top:8px"><button type="button" class="secondary" id="copyExtractInAdd">Copia prompt di estrazione</button><button type="button" class="ghost" id="viewExtractInAdd">Visualizza testo</button></div></div></div><div class="form-field"><label>Assistente di provenienza</label><select id="cService">${services.map(s=>`<option>${s}</option>`).join('')}</select></div><div class="form-field"><label>Titolo</label><input id="cTitle" placeholder="Argomento della chat"></div><div class="form-field"><label>Riepilogo o contenuto della conversazione</label><textarea id="cContent" style="min-height:170px" placeholder="Incolla qui il riepilogo strutturato (punti 1–8 + ISTRUZIONI PER L'ASSISTENTE SUCCESSIVO) oppure gli appunti della chat..."></textarea></div><div class="modal-actions"><button class="secondary" onclick="closeModal()">Annulla</button><button class="primary" id="saveChat">Salva nel progetto</button></div>`);$('copyExtractInAdd').onclick=()=>copyTextSafe(EXTRACT_PROMPT_TEMPLATE,null,'Prompt di estrazione copiato negli appunti');$('viewExtractInAdd').onclick=()=>openExtractPromptModal();$('saveChat').onclick=async()=>{const title=$('cTitle').value.trim();if(!title)return toast('Inserisci un titolo');conversations.push({id:crypto.randomUUID(),projectId,service:$('cService').value,title,content:$('cContent').value.trim(),createdAt:Date.now()});const p=projects.find(x=>x.id===projectId);p.updatedAt=Date.now();await saveAll();openProject(projectId);}}
 function bytesToB64(bytes){let binary='';const chunk=0x8000;for(let i=0;i<bytes.length;i+=chunk)binary+=String.fromCharCode(...bytes.subarray(i,i+chunk));return btoa(binary)}
 function b64ToBytes(value){const binary=atob(value),out=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)out[i]=binary.charCodeAt(i);return out}
 function formatBytes(n){if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';if(n<1073741824)return (n/1048576).toFixed(1)+' MB';return (n/1073741824).toFixed(2)+' GB'}
@@ -50,27 +102,56 @@ function attachmentIcon(type,name){if(type?.startsWith('image/'))return '🖼️
 function manageAttachments(conversationId){const c=conversations.find(x=>x.id===conversationId);if(!c)return;const list=attachments.filter(a=>a.conversationId===conversationId);showModal(`<h2>Allegati della conversazione</h2><p class="muted" style="font-size:12px">${esc(c.title)} · ${esc(c.service)}. Aggiungi i file che hai scaricato dall'assistente AI.</p><div id="attachmentList">${list.map(a=>`<div class="attachment-row"><span class="attachment-icon">${attachmentIcon(a.type,a.name)}</span><div class="attachment-info"><strong>${esc(a.name)}</strong><small>${formatBytes(a.size)} · ${esc(a.type||'Tipo non specificato')}</small></div><button class="secondary" data-download-attachment="${esc(a.id)}">Scarica</button><button class="ghost" data-delete-attachment="${esc(a.id)}" aria-label="Elimina allegato">×</button></div>`).join('')||'<p class="muted" style="font-size:12px">Nessun allegato. Puoi aggiungere documenti, immagini, audio e video.</p>'}</div><div class="form-field"><label for="attachmentInput">Seleziona file da aggiungere</label><input id="attachmentInput" type="file" multiple><p class="help">Massimo 50 MB per file e 150 MB complessivi di allegati. I file vengono cifrati insieme all'archivio.</p></div><div class="modal-actions"><button class="secondary" onclick="closeModal()">Chiudi</button><button class="primary" id="saveAttachments">Aggiungi file</button></div>`);document.querySelectorAll('[data-download-attachment]').forEach(b=>b.onclick=()=>downloadAttachment(b.dataset.downloadAttachment));document.querySelectorAll('[data-delete-attachment]').forEach(b=>b.onclick=async()=>{attachments=attachments.filter(a=>a.id!==b.dataset.deleteAttachment);await saveAll();manageAttachments(conversationId)});$('saveAttachments').onclick=async()=>{const files=[...$('attachmentInput').files];if(!files.length)return toast('Seleziona almeno un file');const existing=attachments.reduce((n,a)=>n+(a.size||0),0),incoming=files.reduce((n,f)=>n+f.size,0);if(files.some(f=>f.size>50*1024*1024))return toast('Un file supera il limite di 50 MB');if(existing+incoming>150*1024*1024)return toast('Limite complessivo allegati: 150 MB');$('saveAttachments').disabled=true;try{for(const file of files){const bytes=new Uint8Array(await file.arrayBuffer());attachments.push({id:crypto.randomUUID(),conversationId,name:file.name,type:file.type||'application/octet-stream',size:file.size,addedAt:Date.now(),data:bytesToB64(bytes)})}await saveAll();manageAttachments(conversationId);toast('Allegati salvati e cifrati')}catch(e){toast('Errore durante il salvataggio: '+e.message)}finally{const b=$('saveAttachments');if(b)b.disabled=false}}}
 function downloadAttachment(id){const a=attachments.find(x=>x.id===id);if(!a)return;const blob=new Blob([b64ToBytes(a.data)],{type:a.type||'application/octet-stream'}),url=URL.createObjectURL(blob),el=document.createElement('a');el.href=url;el.download=a.name;el.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 
+function isAlreadyStructured8Point(text) {
+  const hasGoal = /(^|\n)\s*1\.\s*obiettivo\b/i.test(text);
+  const hasContext = /(^|\n)\s*2\.\s*contesto\b/i.test(text);
+  const hasNext = /(^|\n)\s*8\.\s*prossimi passi\b/i.test(text);
+  const hasNextInst = /ISTRUZIONI PER L['’]ASSISTENTE SUCCESSIVO/i.test(text);
+  return (hasGoal && hasContext && hasNext) || hasNextInst;
+}
+
 function buildStructuredSummary(p, c, convAttachments) {
   const rawContent = (c?.content || '').trim();
-  const lines = rawContent.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const filesText = convAttachments.length
+    ? convAttachments.map(a => `- ${a.name} (${formatBytes(a.size)})`).join('\n')
+    : '- Nessuno';
 
+  if (rawContent && isAlreadyStructured8Point(rawContent)) {
+    return [
+      'CONTESTO IMPORTATO DA AISWITCHER',
+      `Progetto: ${p?.name || 'Senza nome'}`,
+      `Assistente precedente: ${c?.service || 'Non indicato'}`,
+      `Conversazione: ${c?.title || 'Senza titolo'}`,
+      '',
+      rawContent,
+      '',
+      'ALLEGATI ASSOCIATI IN AISWITCHER (DA CARICARE MANUALMENTE SE NECESSARI)',
+      filesText
+    ].join('\n');
+  }
+
+  const lines = rawContent.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   const buckets = {
     goal: [],
+    context: [],
     decisions: [],
-    constraints: [],
     completed: [],
+    currentState: [],
     openIssues: [],
+    previousAttempts: [],
     nextSteps: []
   };
 
   let currentBucket = null;
   const sectionMatchers = [
-    { key: 'goal', re: /^(obiettivo|scopo|goal)\b/i },
-    { key: 'decisions', re: /^(decisioni?|informazioni e decisioni|fatto|scelte)\b/i },
-    { key: 'constraints', re: /^(preferenze|vincoli|requisiti|limiti)\b/i },
-    { key: 'completed', re: /^(attivit[àa] completate|completato|svolto|fatto finora)\b/i },
-    { key: 'openIssues', re: /^(problemi( ancora)? aperti|dubbi|criticità|criticita|blocchi)\b/i },
-    { key: 'nextSteps', re: /^(prossimi passi|da fare|next steps?|azioni)\b/i }
+    { key: 'goal', re: /^(1\.\s*)?(obiettivo|scopo|goal)\b/i },
+    { key: 'context', re: /^(2\.\s*)?(contesto|preferenze|vincoli|requisiti|limiti)\b/i },
+    { key: 'decisions', re: /^(3\.\s*)?(decisioni?( prese)?|scelte)\b/i },
+    { key: 'completed', re: /^(4\.\s*)?(attivit[àa] svolte|attivit[àa] completate|completato|svolto)\b/i },
+    { key: 'currentState', re: /^(5\.\s*)?(situazione attuale|stato attuale)\b/i },
+    { key: 'openIssues', re: /^(6\.\s*)?(problemi( ancora)? aperti|dubbi|criticità|criticita|blocchi)\b/i },
+    { key: 'previousAttempts', re: /^(7\.\s*)?(tentativi precedenti|gi[àa] provato)\b/i },
+    { key: 'nextSteps', re: /^(8\.\s*)?(prossimi passi|da fare|next steps?|azioni)\b/i }
   ];
 
   for (const line of lines) {
@@ -82,14 +163,12 @@ function buildStructuredSummary(p, c, convAttachments) {
       if (afterColon) buckets[currentBucket].push(afterColon);
       continue;
     }
-
     if (currentBucket) {
       buckets[currentBucket].push(line.replace(/^[-*•]\s*/, ''));
       continue;
     }
-
     if (/^(vincolo|requisito|deve|non deve|evitare|limite)\b/i.test(clean)) {
-      buckets.constraints.push(line.replace(/^[-*•]\s*/, ''));
+      buckets.context.push(line.replace(/^[-*•]\s*/, ''));
     } else if (/^(deciso|scelto|stabilito|confermato)\b/i.test(clean)) {
       buckets.decisions.push(line.replace(/^[-*•]\s*/, ''));
     } else if (/^(manca|problema|errore|dubbio|aperto)\b/i.test(clean)) {
@@ -108,40 +187,41 @@ function buildStructuredSummary(p, c, convAttachments) {
   const fmtList = (arr, fallback = 'Nessuno indicato') =>
     arr.length ? arr.map(item => `- ${item}`).join('\n') : `- ${fallback}`;
 
-  const filesText = convAttachments.length
-    ? convAttachments.map(a => `- ${a.name} (${formatBytes(a.size)})`).join('\n')
-    : '- Nessuno';
-
   return [
-    'CONTESTO PER NUOVA CONVERSAZIONE',
-    '',
+    'CONTESTO IMPORTATO DA AISWITCHER',
     `Progetto: ${p?.name || 'Senza nome'}`,
     `Assistente precedente: ${c?.service || 'Non indicato'}`,
     `Conversazione: ${c?.title || 'Senza titolo'}`,
     '',
-    '1. OBIETTIVO DEL LAVORO',
+    '1. Obiettivo',
     `- ${goalText}`,
     '',
-    '2. INFORMAZIONI E DECISIONI GIÀ PRESE',
+    '2. Contesto (dati, preferenze e vincoli)',
+    fmtList(buckets.context),
+    '',
+    '3. Decisioni prese',
     fmtList(buckets.decisions),
     '',
-    '3. PREFERENZE E VINCOLI',
-    fmtList(buckets.constraints),
+    '4. Attività svolte',
+    fmtList(buckets.completed, rawContent ? 'Vedi contenuto originale' : 'Nessuna indicata'),
     '',
-    '4. ATTIVITÀ COMPLETATE',
-    fmtList(buckets.completed, rawContent ? 'Vedi note/contenuto originale' : 'Nessuna indicata'),
+    '5. Situazione attuale',
+    fmtList(buckets.currentState, 'Conversazione trasferita da ' + (c?.service || 'assistente precedente')),
     '',
-    '5. PROBLEMI ANCORA APERTI',
+    '6. Problemi aperti',
     fmtList(buckets.openIssues),
     '',
-    '6. PROSSIMI PASSI',
+    '7. Tentativi precedenti',
+    fmtList(buckets.previousAttempts),
+    '',
+    '8. Prossimi passi',
     fmtList(buckets.nextSteps),
     '',
-    'ALLEGATI ASSOCIATI (CARICAMENTO MANUALE NEL NUOVO ASSISTENTE)',
+    'ALLEGATI ASSOCIATI IN AISWITCHER (DA CARICARE MANUALMENTE SE NECESSARI)',
     filesText,
     '',
-    'ISTRUZIONI PER L’ASSISTENTE',
-    'Usa questo riepilogo come base operativa. Segnala chiaramente i dati mancanti con domande mirate, distingui fatti confermati da ipotesi e non dare per scontato l’accesso alla chat precedente o agli allegati finché non li carico.'
+    "ISTRUZIONI PER L'ASSISTENTE SUCCESSIVO",
+    'Riprendi il lavoro da questo riepilogo senza ricostruire da zero. Verifica prima i dati disponibili, distingui chiaramente fatti confermati da ipotesi e segnala eventuali informazioni mancanti prima di procedere.'
   ].join('\n');
 }
 
@@ -162,13 +242,13 @@ function handoff(id) {
 
   showModal(`
     <h2>Continua con un altro assistente</h2>
-    <p class="muted" style="font-size:12px">Rivedi o completa il riepilogo strutturato, poi premi <strong>Copia contesto e apri assistente</strong> e incollalo nella nuova chat.</p>
+    <p class="muted" style="font-size:12px">Scegli il nuovo LLM. AiSwitcher copierà il riepilogo strutturato e aprirà il sito ufficiale in una nuova scheda: incolla il testo nella nuova chat.</p>
     <div class="form-field">
       <label for="handoffService">Assistente di destinazione</label>
       <select id="handoffService">${services.filter(x => x !== 'Altro').map(s => `<option>${esc(s)}</option>`).join('')}</select>
     </div>
     <div class="form-field">
-      <label for="handoffText">Riepilogo strutturato da trasferire</label>
+      <label for="handoffText">Pacchetto di passaggio pronto da incollare</label>
       <textarea id="handoffText" style="min-height:240px">${esc(txt)}</textarea>
     </div>
     ${attachmentsHtml}
@@ -186,14 +266,12 @@ function handoff(id) {
   $('copyHandoff').onclick = async () => {
     const target = $('handoffService').value;
     openService(target);
-    try {
-      await navigator.clipboard.writeText($('handoffText').value);
-      toast('Riepilogo copiato: incollalo nella chat appena aperta');
-    } catch {
-      $('handoffText').select();
-      document.execCommand('copy');
-      toast('Riepilogo selezionato: copialo e incollalo nella chat');
-    }
+    await copyTextSafe(
+      $('handoffText').value,
+      $('handoffText'),
+      'Riepilogo copiato: incollalo nella chat appena aperta',
+      'Riepilogo selezionato: copialo e incollalo nella chat'
+    );
   };
 }
 
@@ -202,7 +280,6 @@ async function deleteAccount(id){if(confirm('Eliminare questo profilo?')){accoun
 function snapshot(){return {app:'AiSwitcher',version:3,exportedAt:new Date().toISOString(),projects,accounts,conversations,attachments}}
 function download(data,name){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
 async function importBackup(file){try{const data=JSON.parse(await file.text());if(data.app!=='AiSwitcher Vault'||data.version!==2||!data.payload)throw Error('Il file non è un backup cifrato valido.');if(!confirm('Importare il backup cifrato? L’archivio locale verrà sostituito.'))return;await put('vault',data);vault=data;masterKey=null;lockScreen('unlock');toast('Backup importato. Sblocca con la tua password principale.')}catch(e){toast('Importazione non riuscita: '+e.message)}}
-// Google Drive: OAuth token in memoria; file cifrato lato client con AES-GCM.
 function clientId(){return localStorage.getItem('ais_google_client_id')||''}
 function setDriveMessage(s){$('driveMessage').textContent=s}
 function initDrive(){ $('googleClientId').value=clientId();if(clientId()&&window.google?.accounts?.oauth2){tokenClient=google.accounts.oauth2.initTokenClient({client_id:clientId(),scope:'https://www.googleapis.com/auth/drive.file',callback:async(resp)=>{if(resp.error){setDriveMessage('Autorizzazione non riuscita: '+resp.error);return}driveToken=resp.access_token;$('driveBadge').textContent='Collegato';$('driveBadge').classList.add('good');$('driveActions').classList.remove('hidden');setDriveMessage('Google Drive collegato. Scegli Carica backup oppure Ripristina da Drive. Il token resta solo in memoria.')}})}}
@@ -236,5 +313,8 @@ function disconnectDrive(){driveToken=null;driveFolderId=null;$('driveBadge').te
 async function clearData(){if(confirm('Eliminare definitivamente l’archivio cifrato da questo browser? Assicurati di avere un backup se vuoi conservarlo.')){await del('vault');await Promise.all(['projects','accounts','conversations'].map(k=>del(k)));vault=null;masterKey=null;unlockedMasterRaw=null;projects=[];accounts=[];conversations=[];attachments=[];lockScreen('setup');toast('Archivio locale eliminato')}}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab,.view').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.tab).classList.add('active')});
 ['newProject','newProjectTop','firstProject'].forEach(id=>$(id).onclick=newProject);$('addAccount').onclick=addAccount;$('exportBtn').onclick=()=>{if(vault?.payload)download(vault,'ai-switcher-backup-cifrato.json');else toast('Archivio non disponibile')};$('importFile').onchange=e=>e.target.files[0]&&importBackup(e.target.files[0]);$('saveClientId').onclick=()=>{localStorage.setItem('ais_google_client_id',$('googleClientId').value.trim());initDrive();toast('ID client salvato in questo browser')};$('connectDrive').onclick=connectDrive;$('syncDrive').onclick=syncDrive;$('restoreDrive').onclick=restoreDrive;$('disconnectDrive').onclick=disconnectDrive;$('clearData').onclick=clearData;$('lockNowBtn').onclick=()=>lockNow();$('changePasswordBtn').onclick=changePassword;
+const copyExtractHomeBtn=$('copyExtractHomeBtn'), viewExtractHomeBtn=$('viewExtractHomeBtn');
+if(copyExtractHomeBtn)copyExtractHomeBtn.onclick=()=>copyTextSafe(EXTRACT_PROMPT_TEMPLATE,null,'Prompt di estrazione copiato: incollalo nell’assistente in scadenza');
+if(viewExtractHomeBtn)viewExtractHomeBtn.onclick=()=>openExtractPromptModal();
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 (async()=>{db=await openDB();vault=await get('vault');if(!vault){const oldProjects=await get('projects'),oldAccounts=await get('accounts'),oldConversations=await get('conversations');if(oldProjects||oldAccounts||oldConversations)legacyData={projects:oldProjects||[],accounts:oldAccounts||[],conversations:oldConversations||[]};lockScreen('setup')}else lockScreen('unlock');initDrive();attachActivity();})().catch(e=>{console.error(e);toast('Errore inizializzazione archivio')});
