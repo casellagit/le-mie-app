@@ -6,7 +6,7 @@
 <title>Visualizzatore 3d</title>
 <meta name="theme-color" content="#071a38">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.163.0/build/three.module.js"}}</script>
-<meta name="app-version" content="1.13.0">
+<meta name="app-version" content="1.14.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -512,6 +512,23 @@
         </div>
         <input type="file" id="animInput" accept="video/mp4,video/webm,video/quicktime,video/*" hidden>
         <p class="note" id="animFile" style="margin-top:6px"></p>
+        <div id="animMapBox" style="margin-top:12px">
+          <p class="seg-label" style="margin-top:0">Come il video si avvolge sul componente</p>
+          <select id="animProj" aria-label="Mappatura del video">
+            <option value="orig">Originale del modello</option>
+            <option value="cyl">Cilindrica (parti tonde)</option>
+            <option value="sph">Sferica</option>
+            <option value="box">A scatola (da ogni lato)</option>
+          </select>
+          <select id="animAxis" aria-label="Asse della mappatura" hidden>
+            <option value="1">Intorno all'asse verticale (Y)</option>
+            <option value="0">Intorno all'asse X</option>
+            <option value="2">Intorno all'asse Z</option>
+          </select>
+          <label class="switch" id="animFitRow"><span>Adatta il video alla superficie</span><input type="checkbox" id="animFit" checked></label>
+          <label class="switch"><span>Specchia in orizzontale</span><input type="checkbox" id="animMirror"></label>
+          <p class="note">Su una superficie piana lascia «Originale». Su parti tonde prova «Cilindrica» (o «Sferica»); se non basta, «A scatola». Se il video risulta capovolto o speculare usa «Capovolgi in verticale» e «Specchia in orizzontale».</p>
+        </div>
       </div>
       <div class="pads">
         <div class="dpad">
@@ -610,7 +627,7 @@ const $ = (id) => document.getElementById(id);
 const viewer = $("viewer");
 
 /* Versione dell'app: da aggiornare a ogni modifica (numero.funzioni.correzioni) */
-const APP_VERSION = "1.13.0", APP_DATE = "2026-12-13";
+const APP_VERSION = "1.14.0", APP_DATE = "2026-12-13";
 $("appVer").textContent = "v" + APP_VERSION;
 $("appVer").title = "Versione " + APP_VERSION + " del " + APP_DATE;
 console.info("Visualizzatore 3d", APP_VERSION);
@@ -991,7 +1008,7 @@ async function imageForMaterial(name) {
 }
 
 const DEFAULT_FLAME = { x: 0, y: 0, z: 1, rot: 0, flip: true, thr: 8, video: "auto" };
-const DEFAULT_ANIM = { ...DEFAULT_FLAME, key: false };   // un video normale resta com'è: il nero NON diventa trasparente (si può attivare)
+const DEFAULT_ANIM = { ...DEFAULT_FLAME, key: false, proj: "orig", axis: 1, fit: true, mirror: false };   // un video normale resta com'è: il nero NON diventa trasparente (si può attivare)
 const defOf = (f) => (f.kind === "anim" ? DEFAULT_ANIM : DEFAULT_FLAME);
 const animVideos = new WeakMap();                       // materiale -> { url, name }: il video scelto resta anche se si rinomina un altro componente
 const VIDEO_FILES = { fiamma: "./fiamma.mp4", fiammal: "./fiamma_l.mp4" };   // scelta manuale, vale più del nome del materiale
@@ -1038,6 +1055,7 @@ function renderFlame(f, srcEl) {
   ctx.translate(w / 2 + st.x * w, h / 2 + st.y * h);
   ctx.scale(st.z, st.z);
   ctx.rotate(((st.rot || 0) * Math.PI) / 180);
+  if (f.st && f.st.mirror) ctx.scale(-1, 1);                       // specchia l'immagine in orizzontale (utile sulle superfici curve)
   const quarter = Math.abs(((st.rot || 0) / 90) % 2) === 1;      // 90° / 270°: l'immagine ruotata riempie comunque il piano
   const dw = quarter ? h : w, dh = quarter ? w : h;
   ctx.drawImage(srcEl, -dw / 2, -dh / 2, dw, dh);
@@ -1182,6 +1200,15 @@ function syncFlameControls() {
   $("flameVideoLocal").hidden = !isA;
   $("animFile").textContent = isA ? (f.localName ? "Video: " + f.localName : "Nessun video scelto: premi «Scegli video…».") : "";
   $("animRemove").disabled = !f.localUrl;
+  if (isA) {
+    const pr = f.st.proj || "orig";
+    $("animProj").value = pr;
+    $("animAxis").value = String(f.st.axis ?? 1);
+    $("animAxis").hidden = !(pr === "cyl" || pr === "sph");
+    $("animFit").checked = f.st.fit !== false;
+    $("animFitRow").style.display = pr === "orig" ? "none" : "";
+    $("animMirror").checked = !!f.st.mirror;
+  }
   const keyOn = stOf(f).key !== false;
   $("flameKey").checked = keyOn;
   $("flameThr").closest("label").style.display = keyOn ? "" : "none";
@@ -1223,7 +1250,7 @@ document.querySelectorAll("[data-act]").forEach((btn) => {
   ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => btn.addEventListener(ev, stop));
   btn.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nudge(btn.dataset.act); } });
 });
-$("flameCenter").onclick = () => { const f = activeFlame(); if (!f) return; if (f.mode === "image") f.sti = { ...defOf(f) }; else f.st = { ...defOf(f), video: f.st.video, ...(f.kind === "anim" ? { key: f.st.key } : {}) }; saveFlameState(f); syncFlameControls(); };
+$("flameCenter").onclick = () => { const f = activeFlame(); if (!f) return; if (f.mode === "image") f.sti = { ...defOf(f) }; else f.st = { ...defOf(f), video: f.st.video, ...(f.kind === "anim" ? { key: f.st.key, proj: f.st.proj, axis: f.st.axis, fit: f.st.fit, mirror: f.st.mirror, flip: f.st.flip } : {}) }; saveFlameState(f); syncFlameControls(); };
 $("flameFlip").onchange = (e) => { const f = activeFlame(); if (f) { stOf(f).flip = e.target.checked; saveFlameState(f); } };
 $("flameThr").oninput = (e) => { const f = activeFlame(); if (f) { stOf(f).thr = +e.target.value; saveFlameState(f); } };
 $("flameSelect").onchange = syncFlameControls;
@@ -1248,6 +1275,24 @@ function setAnimVideo(f, file) {
   if (file) { $("flameToggle").checked = true; setFlame(true); }       // si vede subito
   else if (flameOn) setFlame(true);
 }
+function applyAnimProjection(f) {              // cambia le coordinate UV del componente (stessa tecnica delle texture)
+  const st = f.st;
+  try { if (!applyProjection(f.m, st.proj || "orig", st.axis ?? 1, st.fit !== false)) toast("Mappatura non disponibile in questo browser"); }
+  catch (e) { console.error(e); toast("Non riesco a cambiare la mappatura di questo componente"); }
+}
+const animSet = (fn) => (e) => {
+  const f = activeFlame(); if (!f || f.kind !== "anim") return;
+  fn(f, e.target);
+  saveFlameState(f); syncFlameControls();
+};
+$("animProj").onchange = animSet((f, t) => {
+  f.st.proj = t.value;
+  f.st.flip = f.sti.flip = f.st.proj === "orig" || f.st.proj === "sph";   // con le UV generate l'alto del video è già "in alto", tranne che sulla sfera
+  applyAnimProjection(f);
+});
+$("animAxis").onchange = animSet((f, t) => { f.st.axis = +t.value; applyAnimProjection(f); });
+$("animFit").onchange = animSet((f, t) => { f.st.fit = t.checked; applyAnimProjection(f); });
+$("animMirror").onchange = animSet((f, t) => { f.st.mirror = t.checked; });
 $("animPick").onclick = () => $("animInput").click();
 $("animInput").onchange = (e) => {
   const file = e.target.files[0]; e.target.value = "";
@@ -1258,7 +1303,7 @@ $("animInput").onchange = (e) => {
 $("animRemove").onclick = () => { const f = activeFlame(); if (f && f.kind === "anim") setAnimVideo(f, null); };
 $("flameClear").onclick = () => {               // cancella posizione, zoom, rotazione e cursore del nero salvati nel browser
   try { Object.keys(localStorage).filter((k) => k.startsWith("flame:")).forEach((k) => localStorage.removeItem(k)); } catch (e) {}
-  flames.forEach((f) => { f.st = { ...defOf(f) }; f.sti = { ...defOf(f) }; f.src = f.auto || f.src; f.dirty = true; });
+  flames.forEach((f) => { f.st = { ...defOf(f) }; f.sti = { ...defOf(f) }; f.src = f.auto || f.src; f.dirty = true; if (f.kind === "anim") applyAnimProjection(f); });
   if (flameOn) setFlame(true);
   syncFlameControls(); updateFlameNote();
   toast("Regolazioni azzerate");
@@ -1282,6 +1327,7 @@ function buildFlame() {
     f.imgReady = imageForMaterial(m.name).then((bmp) => { f.imgEl = bmp; }).catch((e) => { console.warn("immagine della fiamma non letta", e); });
     return f;
   });
+  flames.forEach((f) => { if (f.kind === "anim" && f.st.proj && f.st.proj !== "orig") applyAnimProjection(f); });
   const t = $("flameToggle"), note = $("flameNote"), sel = $("flameSelect");
   t.disabled = !flames.length;
   $("flameTools").hidden = !flames.length;
@@ -1440,7 +1486,7 @@ const symOf = (obj, desc) => Object.getOwnPropertySymbols(obj).find((x) => x.des
 function threeScene(el = viewer) { const sy = symOf(el, "scene"); return sy ? el[sy] : null; }
 function threeMaterialsOf(m) { const sy = symOf(m, "correlatedObjects"); return sy && m[sy] ? [...m[sy]] : []; }
 
-function projectedGeometry(g, mode, axis) {
+function projectedGeometry(g, mode, axis, fit) {
   const ng = g.index ? g.toNonIndexed() : g.clone();      // senza indici: ogni triangolo ha le sue UV
   const pos = ng.attributes.position, n = pos.count;
   const P = new Float32Array(n * 3);
@@ -1480,18 +1526,27 @@ function projectedGeometry(g, mode, axis) {
       if (Math.max(u0, u1, u2) - Math.min(u0, u1, u2) > 0.5) for (let j = 0; j < 3; j++) if (uv[(t + j) * 2] < 0.5) uv[(t + j) * 2] += 1;
     }
   }
+  if (fit) {                                    // il video (o l'immagine) copre tutta la superficie del componente, non una parte
+    let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+    for (let i = 0; i < n; i++) {
+      const uu = uv[i * 2], vv = uv[i * 2 + 1];
+      if (uu < u0) u0 = uu; if (uu > u1) u1 = uu; if (vv < v0) v0 = vv; if (vv > v1) v1 = vv;
+    }
+    const du = u1 - u0 || 1, dv = v1 - v0 || 1;
+    for (let i = 0; i < n; i++) { uv[i * 2] = (uv[i * 2] - u0) / du; uv[i * 2 + 1] = (uv[i * 2 + 1] - v0) / dv; }
+  }
   ng.setAttribute("uv", new pos.constructor(uv, 2));
   return ng;
 }
 
-function applyProjection(m, mode, axis) {
+function applyProjection(m, mode, axis, fit) {
   const sc = threeScene(); if (!sc) return false;
   const found = new Set(threeMaterialsOf(m));
   sc.traverse((o) => {
     if (!o.isMesh || !o.geometry || Array.isArray(o.material)) return;
     if (found.size ? !found.has(o.material) : o.material.name !== nameOf(m)) return;
     if (!o.userData._origGeom) o.userData._origGeom = o.geometry;
-    o.geometry = mode === "orig" ? o.userData._origGeom : projectedGeometry(o.userData._origGeom, mode, axis);
+    o.geometry = mode === "orig" ? o.userData._origGeom : projectedGeometry(o.userData._origGeom, mode, axis, fit);
   });
   return true;
 }
