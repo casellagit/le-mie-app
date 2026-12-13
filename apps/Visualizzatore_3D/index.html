@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Visualizzatore 3d</title>
 <meta name="theme-color" content="#071a38">
-<meta name="app-version" content="1.7.1">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.163.0/build/three.module.js"}}</script>
+<meta name="app-version" content="1.8.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -258,6 +259,16 @@
   .sbar .pad svg { width: 17px; height: 17px; }
   body.dragging-second { cursor: grabbing; }
 
+  .modebar { position: absolute; left: calc(var(--offset) / 2 + 50%); bottom: calc(var(--sheet) + 76px); transform: translateX(-50%); z-index: 12;
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; max-width: calc(100vw - var(--offset) - 24px);
+    padding: 8px 10px; background: rgba(7,26,56,.93); border: 1px solid rgba(255,255,255,.16); border-radius: 16px; box-shadow: 0 14px 30px -10px rgba(0,0,0,.6); }
+  .modebar[hidden] { display: none; }
+  body.in-ar .modebar { display: none; }
+  .modebar span { font-size: 13px; font-weight: 600; color: var(--ink-dim); padding: 0 6px; }
+  .modebar button { border: 0; cursor: pointer; padding: 9px 14px; border-radius: 11px; background: var(--slate-3); color: var(--ink); font: 600 13.5px var(--font); }
+  .modebar button:hover { background: #2d5c93; }
+  .modebar button.on { background: var(--brass); color: #1b1608; }
+
   :focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 
   .ar-btn {
@@ -319,6 +330,14 @@
 <div class="toast" id="toast"></div>
 <div class="mlayer" id="mLayer"><svg id="mSvg" xmlns="http://www.w3.org/2000/svg"></svg></div>
 <div class="mhint" id="mHint" hidden>Clicca due punti sul prodotto</div>
+<div class="modebar" id="modeBar" hidden>
+  <span>Secondo prodotto</span>
+  <button type="button" class="on" data-gm="translate">Sposta</button>
+  <button type="button" data-gm="rotate">Ruota</button>
+  <button type="button" data-gm="scale">Scala</button>
+  <button type="button" id="gmGround">Appoggia a terra</button>
+  <button type="button" id="gmRemove">Rimuovi</button>
+</div>
 
 <button class="fab" id="panelOpen" aria-label="Mostra il menu" title="Mostra il menu"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h8M15 5h2M3 10h2M9 10h8M3 15h10M17 15h0"/><circle cx="13" cy="5" r="1.8"/><circle cx="7" cy="10" r="1.8"/><circle cx="15" cy="15" r="1.8"/></svg></button>
 
@@ -483,7 +502,7 @@
       <summary>Secondo prodotto</summary>
       <div class="plist" id="sList" role="listbox" aria-label="Secondo prodotto"></div>
       <div id="sTools" hidden><p class="note" id="sInfo"></p></div>
-      <p class="note">Trascina il secondo prodotto per spostarlo sul pavimento. La barra sopra al prodotto serve per ruotarlo, alzarlo, ridimensionarlo, rimetterlo a terra o rimuoverlo (le frecce si muovono rispetto alla vista, 2 cm per volta, tieni premuto per il movimento continuo). Non viene incluso nel GLB salvato.</p>
+      <p class="note">Quando il secondo prodotto è in scena, in basso compare la barra «Secondo prodotto». <b>Sposta</b> mostra sul prodotto le frecce da trascinare, <b>Ruota</b> gli archi colorati, <b>Scala</b> i riquadri per ingrandirlo o ridurlo. «Appoggia a terra» lo porta alla base del primo prodotto. Non viene incluso nel GLB salvato.</p>
     </details>
   </section>
 
@@ -565,7 +584,7 @@ const $ = (id) => document.getElementById(id);
 const viewer = $("viewer");
 
 /* Versione dell'app: da aggiornare a ogni modifica (numero.funzioni.correzioni) */
-const APP_VERSION = "1.7.1", APP_DATE = "2026-12-05";
+const APP_VERSION = "1.8.0", APP_DATE = "2026-12-05";
 $("appVer").textContent = "v" + APP_VERSION;
 $("appVer").title = "Versione " + APP_VERSION + " del " + APP_DATE;
 console.info("Visualizzatore 3d", APP_VERSION);
@@ -1580,6 +1599,7 @@ $("mToggle").onchange = (e) => {
   measureOn = e.target.checked;
   document.body.classList.toggle("measuring", measureOn);
   $("mHint").hidden = !measureOn;
+  syncGizmo();
   if (!measureOn) cancelPending();
   else if (isPhone()) setPanel(false);          // su telefono il menu si chiude per vedere il prodotto
 };
@@ -1669,6 +1689,8 @@ function clearSecond() {
   const sc = threeScene();
   if (second.obj && sc) { sc.target.remove(second.obj); sc.queueRender(); }
   second.obj = null;
+  if (gz.tc) { gz.tc.detach(); gz.dragging = false; }
+  $("modeBar").hidden = true;
   hideSbar();
   $("sTools").hidden = true;
 }
@@ -1698,7 +1720,13 @@ async function loadSecond(i) {
     sc.target.add(second.obj);
     placeSecond(); frameBoth(); updateSecondInfo();
     $("sTools").hidden = false;
-    showSbar();
+    if (await ensureGizmo()) {
+      gz.tc.attach(second.obj); gz.tc.setMode(gz.mode); syncGizmo();
+      $("modeBar").hidden = false;
+    } else {
+      showSbar();                                   // ripiego: barra di pulsanti
+      toast("Non riesco a caricare i comandi 3D: uso i pulsanti semplici", 3500);
+    }
     sc.queueRender();
     toast("Secondo prodotto aggiunto", 1800);
   } catch (err) {
@@ -1731,7 +1759,7 @@ function moveSecond(act) {
   else if (act === "rotr") o.rotation.y -= (5 * Math.PI) / 180;
   else if (act === "szin") o.scale.multiplyScalar(1.02);
   else if (act === "szout") o.scale.multiplyScalar(1 / 1.02);
-  else if (act === "ground") { o.updateMatrixWorld(true); const bx = boxes(); if (bx) o.position.y += bx.b1.min.y - bx.b2.min.y; }
+  else if (act === "ground") { o.updateMatrixWorld(true); const bx = boxes(); if (bx) { const pb = new bx.Box3().setFromObject(o, true); o.position.y += bx.b1.min.y - pb.min.y; } }
   o.updateMatrixWorld(true);
   sc.queueRender(); updateSecondInfo(); updateSbar();
 }
@@ -1750,6 +1778,66 @@ function removeSecond() {
   try { unframe(); } catch (e) {}
   renderSecondList(); toast("Secondo prodotto rimosso", 1600);
 }
+
+/* ---- comandi 3D sul prodotto: frecce (Sposta), archi (Ruota), riquadri (Scala) ---- */
+const gz = { tc: null, loading: null, dragging: false, mode: "translate" };
+async function ensureGizmo() {
+  if (gz.tc) return true;
+  if (!gz.loading) {
+    gz.loading = (async () => {
+      const sc = threeScene(); if (!sc) throw new Error("scena non raggiungibile");
+      const mod = await import("https://cdn.jsdelivr.net/npm/three@0.163.0/examples/jsm/controls/TransformControls.js");
+      // il "domElement" è finto: gli eventi li inoltro io, così la vista non gira mentre si usa un comando
+      const tc = new mod.TransformControls(sc.getCamera(), document.createElement("div"));
+      tc.traverse((o) => { o.userData.noHit = true; });          // i comandi non devono essere "colpiti" da misura e selezione
+      tc.addEventListener("change", () => { const s2 = threeScene(); if (s2) s2.queueRender(); });
+      tc.addEventListener("objectChange", () => updateSecondInfo());
+      sc.add(tc);
+      gz.tc = tc;
+      return true;
+    })().catch((e) => { console.warn("comandi 3D non disponibili", e); gz.loading = null; return false; });
+  }
+  return gz.loading;
+}
+function syncGizmo() {                          // visibili solo se c'è un secondo prodotto, non si sta misurando e non si è in AR
+  if (!gz.tc) return;
+  gz.tc.visible = !!second.obj && !measureOn && !document.body.classList.contains("in-ar");
+  const sc = threeScene(); if (sc) sc.queueRender();
+}
+const gzPointer = (e) => {
+  const r = viewer.getBoundingClientRect();
+  return { x: ((e.clientX - r.left) / r.width) * 2 - 1, y: -((e.clientY - r.top) / r.height) * 2 + 1, button: e.button };
+};
+viewer.addEventListener("pointermove", (e) => {
+  if (!gz.tc || !second.obj || gz.dragging || measureOn || e.buttons) return;
+  gz.tc.pointerHover(gzPointer(e));              // evidenzia la freccia / l'arco sotto il puntatore
+});
+viewer.addEventListener("pointerdown", (e) => {
+  if (!gz.tc || !second.obj || measureOn || !gz.tc.visible || !e.isPrimary || e.button > 0) return;
+  const p = gzPointer(e);
+  gz.tc.pointerHover(p);
+  if (!gz.tc.axis) return;                       // non si è su un comando: la vista si comporta come sempre
+  e.stopPropagation(); e.preventDefault();       // niente rotazione della vista mentre si trascina un comando
+  gz.tc.pointerDown(p); gz.dragging = true;
+  document.body.classList.add("dragging-second");
+}, { capture: true });
+addEventListener("pointermove", (e) => { if (gz.dragging && gz.tc) gz.tc.pointerMove(gzPointer(e)); });
+const gzEnd = (e) => {
+  if (!gz.dragging || !gz.tc) return;
+  gz.tc.pointerUp(gzPointer(e)); gz.dragging = false;
+  document.body.classList.remove("dragging-second");
+  updateSecondInfo();
+};
+addEventListener("pointerup", gzEnd); addEventListener("pointercancel", gzEnd);
+
+document.querySelectorAll("[data-gm]").forEach((b) => (b.onclick = () => {
+  gz.mode = b.dataset.gm;
+  if (gz.tc) gz.tc.setMode(gz.mode);
+  document.querySelectorAll("[data-gm]").forEach((x) => x.classList.toggle("on", x === b));
+  const sc = threeScene(); if (sc) sc.queueRender();
+}));
+$("gmGround").onclick = () => { moveSecond("ground"); };
+$("gmRemove").onclick = () => removeSecond();
 
 /* ---- barra dei comandi sul prodotto (segue il prodotto mentre ruoti la vista) ---- */
 function sbarPos() {
@@ -1786,7 +1874,7 @@ function floorPoint(x, y, planeY) {
   return { x: r.origin.x + r.direction.x * t, z: r.origin.z + r.direction.z * t };
 }
 viewer.addEventListener("pointerdown", (e) => {
-  if (!second.obj || measureOn || !e.isPrimary || e.button > 0) return;
+  if (gz.tc || !second.obj || measureOn || !e.isPrimary || e.button > 0) return;
   if (e.target.closest && e.target.closest(".sbar")) return;
   const sc = threeScene(); if (!sc) return;
   let hit = null; try { hit = sc.hitFromPoint(sc.getNDC(e.clientX, e.clientY)); } catch (err) { return; }
@@ -1863,6 +1951,7 @@ $("bgRemove").onclick = () => { if (BG.url) URL.revokeObjectURL(BG.url); BG.url 
 viewer.addEventListener("ar-status", (e) => {          // in AR lo sfondo della pagina non deve comparire
   const st = e.detail && e.detail.status;
   document.body.classList.toggle("in-ar", st === "session-started" || st === "object-placed");
+  syncGizmo();
 });
 applyBg();
 
