@@ -6,7 +6,7 @@
 <title>Visualizzatore 3d</title>
 <meta name="theme-color" content="#071a38">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.163.0/build/three.module.js"}}</script>
-<meta name="app-version" content="1.12.0">
+<meta name="app-version" content="1.13.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -400,7 +400,7 @@
           <input type="text" class="nameinput" id="matName" maxlength="60" placeholder="Nome del componente" aria-label="Nome del componente" autocomplete="off" spellcheck="false">
           <button class="btn ghost" id="matRename" style="flex:none">Rinomina</button>
         </div>
-        <p class="note" id="matNameNote">Chiamandolo «fiamma» o «fiammal» il componente diventa la fiamma animata. Il nome viene scritto nel nuovo GLB.</p>
+        <p class="note" id="matNameNote">Chiamandolo «fiamma» o «fiammal» il componente diventa la fiamma animata; chiamandolo «Animazione» puoi associargli un video scelto dal tuo computer (scheda Animazione). Il nome viene scritto nel nuovo GLB.</p>
       </div>
       <div class="swatches" id="swatches">
         <button class="sw" data-c="#b3261e" style="background:#b3261e" title="Rosso" aria-label="Rosso"></button>
@@ -488,19 +488,30 @@
 
   <section id="flameSection">
     <details id="flameDetails">
-      <summary>Fiamma</summary>
-    <label class="switch"><span>Fiamma animata (video)</span><input type="checkbox" id="flameToggle" disabled></label>
+      <summary>Animazione</summary>
+    <label class="switch"><span>Animazione (video)</span><input type="checkbox" id="flameToggle" disabled></label>
     <p class="note" id="flameNote"></p>
     <div id="flameTools" hidden>
-      <select id="flameSelect" aria-label="Fiamma da regolare"></select>
+      <select id="flameSelect" aria-label="Elemento animato da regolare"></select>
       <div class="row" style="margin-top:8px">
-        <input type="text" class="nameinput" id="flameName" maxlength="60" aria-label="Nome del componente fiamma" autocomplete="off" spellcheck="false">
+        <input type="text" class="nameinput" id="flameName" maxlength="60" aria-label="Nome del componente" autocomplete="off" spellcheck="false">
         <button class="btn ghost" id="flameRename" style="flex:none">Rinomina</button>
       </div>
+      <div id="flameVideoFixed">
       <p class="seg-label">Video usato per questa fiamma</p>
       <div class="seg" role="group" aria-label="Video della fiamma" style="margin-top:6px">
         <button type="button" class="segbtn" data-video="fiamma">fiamma</button>
         <button type="button" class="segbtn" data-video="fiammal">fiammal</button>
+      </div>
+      </div>
+      <div id="flameVideoLocal" hidden>
+        <p class="seg-label">Video di questa animazione (dal tuo computer)</p>
+        <div class="row" style="margin-top:6px">
+          <button class="btn" id="animPick">Scegli video…</button>
+          <button class="btn ghost" id="animRemove" disabled style="flex:none">Rimuovi</button>
+        </div>
+        <input type="file" id="animInput" accept="video/mp4,video/webm,video/quicktime,video/*" hidden>
+        <p class="note" id="animFile" style="margin-top:6px"></p>
       </div>
       <div class="pads">
         <div class="dpad">
@@ -518,11 +529,12 @@
         </div>
       </div>
       <label class="switch" style="margin-top:12px"><span>Capovolgi in verticale</span><input type="checkbox" id="flameFlip" checked></label>
+      <label class="switch" style="margin-top:6px"><span>Rendi trasparente il nero</span><input type="checkbox" id="flameKey" checked></label>
       <label class="range">Sfondo nero trasparente
         <input type="range" id="flameThr" min="0" max="40" step="1" value="8">
       </label>
-      <button class="linkbtn" id="flameClear" style="margin-top:4px">Azzera tutte le regolazioni salvate della fiamma</button>
-      <p class="tools-label">Tieni premuto un tasto per muovere la fiamma in continuo. Le regolazioni restano salvate per questo modello.</p>
+      <button class="linkbtn" id="flameClear" style="margin-top:4px">Azzera tutte le regolazioni salvate di fiamma e animazione</button>
+      <p class="tools-label">Tieni premuto un tasto per muovere il video in continuo. Le regolazioni restano salvate per questo modello.</p>
     </div>
     </details>
   </section>
@@ -550,7 +562,7 @@
       <summary>Secondo prodotto</summary>
       <div class="plist" id="sList" role="listbox" aria-label="Secondo prodotto"></div>
       <div id="sTools" hidden><p class="note" id="sInfo"></p></div>
-      <p class="note">Con il secondo prodotto in scena, <b>cliccalo</b> per far comparire i comandi in basso: <b>Sposta</b> mostra le frecce da trascinare, <b>Ruota</b> gli archi colorati, la barra <b>Scala</b> lo riduce o lo ingrandisce (−100% = metà, +100% = il doppio). Le altre due icone lo appoggiano a terra o lo rimuovono. Clicca fuori dal prodotto per nascondere i comandi. Non viene incluso nel GLB salvato.</p>
+      <p class="note">Con il secondo prodotto in scena, <b>cliccalo</b> per far comparire i comandi. Non viene incluso nel GLB salvato.</p>
     </details>
   </section>
 
@@ -570,11 +582,11 @@
     <details id="saveDetails">
       <summary>Salva</summary>
     <button class="btn" id="saveGlb" style="width:100%" disabled>Salva come nuovo GLB</button>
-    <select id="exportFlame" aria-label="Come salvare la fiamma" hidden>
-      <option value="still">Fiamma come immagine fissa</option>
-      <option value="off">Fiamma originale del modello</option>
+    <select id="exportFlame" aria-label="Come salvare fiamma e animazione" hidden>
+      <option value="still">Fiamma / animazione come immagine fissa</option>
+      <option value="off">Fiamma / animazione originale del modello</option>
     </select>
-    <p class="note">I colori, le trasparenze, le texture e i nomi dei componenti finiscono nel nuovo file. Un GLB non può contenere video: la fiamma viene salvata come immagine ferma, nella posizione e nella misura che hai impostato, con il fotogramma del momento del salvataggio.</p>
+    <p class="note">I colori, le trasparenze, le texture e i nomi dei componenti finiscono nel nuovo file. Un GLB non può contenere video.</p>
     </details>
   </section>
 </aside>
@@ -598,7 +610,7 @@ const $ = (id) => document.getElementById(id);
 const viewer = $("viewer");
 
 /* Versione dell'app: da aggiornare a ogni modifica (numero.funzioni.correzioni) */
-const APP_VERSION = "1.12.0", APP_DATE = "2026-12-13";
+const APP_VERSION = "1.13.0", APP_DATE = "2026-12-13";
 $("appVer").textContent = "v" + APP_VERSION;
 $("appVer").title = "Versione " + APP_VERSION + " del " + APP_DATE;
 console.info("Visualizzatore 3d", APP_VERSION);
@@ -630,7 +642,9 @@ const FLAME_VIDEOS = [
 const flameSrcFor = (name) => (FLAME_VIDEOS.find((f) => f.rx.test((name || "").trim())) || {}).src;
 const renames = new Map();                       // materiale -> nome scelto da te (il nome nel file resta quello originale finché non salvi)
 const nameOf = (m) => (renames.has(m) ? renames.get(m) : m.name);
-const isFlame = (m) => !!flameSrcFor(nameOf(m));
+const ANIM_RX = /^animazione(\.\d+)?$/i;           // «Animazione»: il video lo scegli tu dal computer
+const isAnim = (m) => ANIM_RX.test((nameOf(m) || "").trim());
+const isFlame = (m) => !!flameSrcFor(nameOf(m)) || isAnim(m);   // fiamma e animazione usano lo stesso meccanismo
 let toastTimer;
 function toast(msg, ms = 2600) {
   const t = $("toast"); t.textContent = msg; t.classList.add("show");
@@ -977,8 +991,12 @@ async function imageForMaterial(name) {
 }
 
 const DEFAULT_FLAME = { x: 0, y: 0, z: 1, rot: 0, flip: true, thr: 8, video: "auto" };
+const DEFAULT_ANIM = { ...DEFAULT_FLAME, key: false };   // un video normale resta com'è: il nero NON diventa trasparente (si può attivare)
+const defOf = (f) => (f.kind === "anim" ? DEFAULT_ANIM : DEFAULT_FLAME);
+const animVideos = new WeakMap();                       // materiale -> { url, name }: il video scelto resta anche se si rinomina un altro componente
 const VIDEO_FILES = { fiamma: "./fiamma.mp4", fiammal: "./fiamma_l.mp4" };   // scelta manuale, vale più del nome del materiale
 const shortName = (src) => src.replace("./", "");
+const srcLabel = (f) => (f.kind === "anim" ? (f.localName || "nessun video") : shortName(f.src));
 let flames = [];                 // { m, src, st, key, video, tex, canvas, ctx, ... }
 let flameOn = false, flameRaf = 0;
 const videoCache = new Map();
@@ -999,8 +1017,8 @@ const whenMeta = (v) => new Promise((res, rej) => {
   v.addEventListener("error", () => rej(new Error("video non trovato: " + v.getAttribute("src"))), { once: true });
 });
 
-function loadFlameState(key) {
-  try { return { ...DEFAULT_FLAME, ...JSON.parse(localStorage.getItem(key)) }; } catch (e) { return { ...DEFAULT_FLAME }; }
+function loadFlameState(key, def = DEFAULT_FLAME) {
+  try { return { ...def, ...JSON.parse(localStorage.getItem(key)) }; } catch (e) { return { ...def }; }
 }
 function saveFlameState(f) {
   try {
@@ -1024,6 +1042,7 @@ function renderFlame(f, srcEl) {
   const dw = quarter ? h : w, dh = quarter ? w : h;
   ctx.drawImage(srcEl, -dw / 2, -dh / 2, dw, dh);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (st.key === false) return;                                  // video "normale": nessuna trasparenza
 
   // il nero diventa trasparente: la trasparenza segue la luminosità del pixel
   const img = ctx.getImageData(0, 0, w, h), d = img.data;
@@ -1090,7 +1109,7 @@ function makeCanvasFor(f, key, w0, h0) {      // una texture per sorgente: video
   if (!f.cache[key]) {
     const tex = viewer.createCanvasTexture();
     const canvas = tex.source.element;
-    const k = Math.min(1, 640 / Math.max(w0, h0));
+    const k = Math.min(1, (f.kind === "anim" ? 1280 : 640) / Math.max(w0, h0));
     canvas.width = Math.max(2, Math.round(w0 * k)); canvas.height = Math.max(2, Math.round(h0 * k));
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     try { tex.sampler.setWrapS("ClampToEdge"); tex.sampler.setWrapT("ClampToEdge"); } catch (e) {}
@@ -1111,6 +1130,7 @@ async function setFlame(on) {
   flameOn = on;
   for (const f of flames) {
     if (on) {
+      if (!f.src) { await applyImage(f); continue; }          // animazione senza video: si vede l'immagine del modello (se c'è)
       try {
         f.video = getVideo(f.src);
         await whenMeta(f.video);
@@ -1120,7 +1140,7 @@ async function setFlame(on) {
         lookFlame(f);
       } catch (err) {
         console.error(err);
-        toast("Video «" + shortName(f.src) + "» non disponibile: uso l'immagine fissa del modello.");
+        toast("Video «" + srcLabel(f) + "» non disponibile: uso l'immagine fissa del modello.");
         await applyImage(f);
       }
     } else {
@@ -1136,12 +1156,12 @@ const activeFlame = () => flames[+$("flameSelect").value || 0];
 function updateFlameNote() {
   if (!flames.length) return;
   const sel = $("flameSelect");
-  flames.forEach((f, i) => { if (sel.options[i]) sel.options[i].text = `${nameOf(f.m)} (${shortName(f.src)})`; });
+  flames.forEach((f, i) => { if (sel.options[i]) sel.options[i].text = `${nameOf(f.m)} (${srcLabel(f)})`; });
   const f = flames[0];
-  const what = (g) => g.mode === "image" ? "immagine fissa del modello" : g.mode === "raw" ? "nessuna immagine nel modello, resta com'è" : "usa " + shortName(g.src);
+  const what = (g) => g.kind === "anim" && !g.src ? "nessun video scelto: premi «Scegli video…»" : g.mode === "image" ? "immagine fissa del modello" : g.mode === "raw" ? "nessuna immagine nel modello, resta com'è" : "usa " + srcLabel(g);
   $("flameNote").textContent = flames.length === 1
     ? `«${nameOf(f.m)}»: ${what(f)}.`
-    : "Scegli quale fiamma regolare.";
+    : "Scegli quale elemento regolare.";
 }
 
 document.querySelectorAll("[data-video]").forEach((btn) => {
@@ -1157,6 +1177,14 @@ document.querySelectorAll("[data-video]").forEach((btn) => {
 function syncFlameControls() {
   const f = activeFlame(); if (!f) return;
   $("flameName").value = nameOf(f.m);
+  const isA = f.kind === "anim";
+  $("flameVideoFixed").style.display = isA ? "none" : "";
+  $("flameVideoLocal").hidden = !isA;
+  $("animFile").textContent = isA ? (f.localName ? "Video: " + f.localName : "Nessun video scelto: premi «Scegli video…».") : "";
+  $("animRemove").disabled = !f.localUrl;
+  const keyOn = stOf(f).key !== false;
+  $("flameKey").checked = keyOn;
+  $("flameThr").closest("label").style.display = keyOn ? "" : "none";
   document.querySelectorAll("[data-video]").forEach((b) => {
     const on = VIDEO_FILES[b.dataset.video] === f.src;
     b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
@@ -1195,16 +1223,45 @@ document.querySelectorAll("[data-act]").forEach((btn) => {
   ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => btn.addEventListener(ev, stop));
   btn.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nudge(btn.dataset.act); } });
 });
-$("flameCenter").onclick = () => { const f = activeFlame(); if (!f) return; if (f.mode === "image") f.sti = { ...DEFAULT_FLAME }; else f.st = { ...DEFAULT_FLAME, video: f.st.video }; saveFlameState(f); syncFlameControls(); };
+$("flameCenter").onclick = () => { const f = activeFlame(); if (!f) return; if (f.mode === "image") f.sti = { ...defOf(f) }; else f.st = { ...defOf(f), video: f.st.video, ...(f.kind === "anim" ? { key: f.st.key } : {}) }; saveFlameState(f); syncFlameControls(); };
 $("flameFlip").onchange = (e) => { const f = activeFlame(); if (f) { stOf(f).flip = e.target.checked; saveFlameState(f); } };
 $("flameThr").oninput = (e) => { const f = activeFlame(); if (f) { stOf(f).thr = +e.target.value; saveFlameState(f); } };
 $("flameSelect").onchange = syncFlameControls;
+$("flameKey").onchange = (e) => { const f = activeFlame(); if (!f) return; stOf(f).key = e.target.checked; saveFlameState(f); syncFlameControls(); };
+
+/* ---- «Animazione»: video scelto dal computer ---- */
+function setAnimVideo(f, file) {
+  const old = animVideos.get(f.m);
+  if (old) {                                    // il video precedente viene lasciato andare
+    const v = videoCache.get(old.url); if (v) v.pause();
+    videoCache.delete(old.url); if (f.cache) delete f.cache[old.url];
+    try { URL.revokeObjectURL(old.url); } catch (e) {}
+    animVideos.delete(f.m);
+  }
+  if (file) {
+    const url = URL.createObjectURL(file);
+    animVideos.set(f.m, { url, name: file.name });
+    f.localUrl = url; f.localName = file.name; f.src = url;
+  } else { f.localUrl = null; f.localName = ""; f.src = null; }
+  f.dirty = true;
+  syncFlameControls(); updateFlameNote();
+  if (file) { $("flameToggle").checked = true; setFlame(true); }       // si vede subito
+  else if (flameOn) setFlame(true);
+}
+$("animPick").onclick = () => $("animInput").click();
+$("animInput").onchange = (e) => {
+  const file = e.target.files[0]; e.target.value = "";
+  const f = activeFlame(); if (!file || !f || f.kind !== "anim") return;
+  if (file.type && !file.type.startsWith("video/")) { toast("Serve un file video (MP4, WebM…)"); return; }
+  setAnimVideo(f, file);
+};
+$("animRemove").onclick = () => { const f = activeFlame(); if (f && f.kind === "anim") setAnimVideo(f, null); };
 $("flameClear").onclick = () => {               // cancella posizione, zoom, rotazione e cursore del nero salvati nel browser
   try { Object.keys(localStorage).filter((k) => k.startsWith("flame:")).forEach((k) => localStorage.removeItem(k)); } catch (e) {}
-  flames.forEach((f) => { f.st = { ...DEFAULT_FLAME }; f.sti = { ...DEFAULT_FLAME }; f.src = f.auto || f.src; f.dirty = true; });
+  flames.forEach((f) => { f.st = { ...defOf(f) }; f.sti = { ...defOf(f) }; f.src = f.auto || f.src; f.dirty = true; });
   if (flameOn) setFlame(true);
   syncFlameControls(); updateFlameNote();
-  toast("Regolazioni della fiamma azzerate");
+  toast("Regolazioni azzerate");
 };
 $("flameToggle").onchange = (e) => setFlame(e.target.checked);
 
@@ -1212,7 +1269,8 @@ function buildFlame() {
   cancelAnimationFrame(flameRaf); flameRaf = 0; flameOn = false;
   flames = (viewer.model?.materials || []).filter(isFlame).map((m) => {
     const key = `flame:${currentLabel}:${nameOf(m)}`;
-    const st = loadFlameState(key), auto = flameSrcFor(nameOf(m));
+    const anim = isAnim(m), def = anim ? DEFAULT_ANIM : DEFAULT_FLAME;
+    const st = loadFlameState(key, def), auto = anim ? null : flameSrcFor(nameOf(m)), av = animVideos.get(m);
     const saved = {
       alpha: m.alphaMode, ds: m.doubleSided,
       base: [...m.pbrMetallicRoughness.baseColorFactor],
@@ -1220,7 +1278,7 @@ function buildFlame() {
       emis: [...(m.emissiveFactor || [0, 0, 0])],
       emisTex: m.emissiveTexture.texture || null,
     };
-    const f = { m, auto, src: VIDEO_FILES[st.video] || auto, key, st, sti: loadFlameState(key + ":img"), saved, mode: null, dirty: true, last: -1, imgEl: null };
+    const f = { m, auto, kind: anim ? "anim" : "fiamma", localUrl: av ? av.url : null, localName: av ? av.name : "", src: anim ? (av ? av.url : null) : (VIDEO_FILES[st.video] || auto), key, st, sti: loadFlameState(key + ":img", def), saved, mode: null, dirty: true, last: -1, imgEl: null };
     f.imgReady = imageForMaterial(m.name).then((bmp) => { f.imgEl = bmp; }).catch((e) => { console.warn("immagine della fiamma non letta", e); });
     return f;
   });
@@ -1228,14 +1286,14 @@ function buildFlame() {
   t.disabled = !flames.length;
   $("flameTools").hidden = !flames.length;
   sel.innerHTML = "";
-  flames.forEach((f, i) => sel.add(new Option(`${nameOf(f.m)} (${shortName(f.src)})`, i)));
+  flames.forEach((f, i) => sel.add(new Option(`${nameOf(f.m)} (${srcLabel(f)})`, i)));
   sel.style.display = flames.length > 1 ? "" : "none";
   if (flames.length) {
     updateFlameNote();
     t.checked = true; syncFlameControls(); setFlame(true);
   } else {
     t.checked = false;
-    note.textContent = "Nessun materiale chiamato «fiamma» o «fiammal» in questo modello.";
+    note.textContent = "Nessun materiale chiamato «fiamma», «fiammal» o «Animazione» in questo modello. Puoi rinominare un componente dalla scheda Colori.";
   }
 }
 
@@ -1257,7 +1315,9 @@ function renameMaterial(m, raw) {
   if (hadFlames && !wasOn && flames.length) { $("flameToggle").checked = false; setFlame(false); }
   $("exportFlame").hidden = !flames.length;
   const fi = flames.findIndex((f) => f.m === m), ci = colorable.indexOf(m);
-  if (fi >= 0) { $("flameSelect").value = fi; syncFlameControls(); updateFlameNote(); toast(`«${name}» ora è una fiamma animata`, 2600); }
+  if (fi >= 0) { $("flameSelect").value = fi; syncFlameControls(); updateFlameNote(); if (flames[fi].kind === "anim") { $("flameDetails").open = true; toast(`«${name}» ora è un'animazione: scegli il video nella scheda Animazione`, 4000); }
+    else toast(`«${name}» ora è una fiamma animata`, 2600);
+  }
   else {
     if (ci >= 0) $("matSelect").value = ci;
     syncSwatchState();
@@ -2114,7 +2174,7 @@ function pickAt(x, y) {
   if (fi >= 0) {
     $("flameSelect").value = fi;
     syncFlameControls();
-    toast("Fiamma: " + nameOf(flames[fi].m), 1800);
+    toast((flames[fi].kind === "anim" ? "Animazione: " : "Fiamma: ") + nameOf(flames[fi].m), 1800);
     if (document.body.classList.contains("panel-hidden")) setPanel(true);
     $("flameDetails").open = true;
     $("flameSection").scrollIntoView({ block: "nearest", behavior: "smooth" });
