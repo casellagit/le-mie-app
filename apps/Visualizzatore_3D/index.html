@@ -6,7 +6,7 @@
 <title>Visualizzatore 3d</title>
 <meta name="theme-color" content="#071a38">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.163.0/build/three.module.js"}}</script>
-<meta name="app-version" content="1.9.0">
+<meta name="app-version" content="1.10.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -76,6 +76,9 @@
     overflow-wrap: anywhere;
   }
   .stage-title p { margin: 8px 0 0; font-size: 14px; color: #9db4cc; }
+  .stage-title p.dims { margin-top: 6px; font-size: 15px; font-weight: 600; color: var(--cv-silver); font-variant-numeric: tabular-nums; }
+  .stage-title p.dims:empty { display: none; }
+  body.bg-light .stage-title p.dims { color: #10233d; }
 
   .empty {
     position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
@@ -329,6 +332,7 @@
 
 <div class="stage-title">
   <h1 id="modelName"></h1>
+  <p id="modelDims" class="dims"></p>
   <p id="modelMeta"></p>
 </div>
 
@@ -544,6 +548,18 @@
     </details>
   </section>
 
+  <section id="arSection">
+    <details id="arDetails">
+      <summary>Realtà aumentata</summary>
+      <label class="range" style="margin-top:0">Dimensione in AR <b id="vAr">100%</b>
+        <input type="range" id="arRange" min="10" max="400" step="1" value="100"></label>
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost" id="arReal">Torna al 100%</button>
+      </div>
+      <p class="note" id="arNote"></p>
+    </details>
+  </section>
+
   <section>
     <details id="viewDetails">
       <summary>Vista</summary>
@@ -588,7 +604,7 @@ const $ = (id) => document.getElementById(id);
 const viewer = $("viewer");
 
 /* Versione dell'app: da aggiornare a ogni modifica (numero.funzioni.correzioni) */
-const APP_VERSION = "1.9.0", APP_DATE = "2026-12-13";
+const APP_VERSION = "1.10.0", APP_DATE = "2026-12-13";
 $("appVer").textContent = "v" + APP_VERSION;
 $("appVer").title = "Versione " + APP_VERSION + " del " + APP_DATE;
 console.info("Visualizzatore 3d", APP_VERSION);
@@ -1619,6 +1635,8 @@ function updateMeasureInfo(auto) {
     $("mUnit").value = unitKey;
   }
   const k = cmPerUnit();
+  if (typeof syncArUI === "function") { try { syncArUI(); } catch (e) {} }
+  $("modelDims").textContent = `Ingombro: ${fmt1(d.x * k)} × ${fmt1(d.y * k)} × ${fmt1(d.z * k)} cm`;
   $("mDims").textContent = `Dimensioni del prodotto: ${fmt1(d.x * k)} × ${fmt1(d.y * k)} × ${fmt1(d.z * k)} cm (larghezza × altezza × profondità). Se non ti sembrano giuste, cambia l'unità qui sopra.`;
 }
 
@@ -2100,6 +2118,45 @@ $("autoRotate").onchange = (e) => e.target.checked ? viewer.setAttribute("auto-r
 $("shadowToggle").onchange = (e) => (viewer.shadowIntensity = e.target.checked ? 1 : 0);
 $("exposure").oninput = (e) => (viewer.exposure = +e.target.value);
 $("resetCam").onclick = () => { viewer.cameraOrbit = "auto auto auto"; viewer.cameraTarget = "auto auto auto"; viewer.fieldOfView = "auto"; };
+
+/* ------------------------------------------------------------------
+   Dimensione in realtà aumentata: 100% = misura reale (secondo l'unità scelta in «Misura»)
+------------------------------------------------------------------- */
+let arPct = 100, arApplied = false, arRestoreTimer = 0, arInSession = false;
+const arBtn = () => document.querySelector("[slot=ar-button]");
+const arFactor = () => (arPct / 100) * (cmPerUnit() / 100);          // metri per unità del file × percentuale
+function arCustom() { return arPct !== 100 || Math.abs(cmPerUnit() - 100) > 1e-9; }
+function syncArUI() {
+  $("arRange").value = arPct; $("vAr").textContent = arPct + "%";
+  const b = arBtn(); if (b) b.textContent = "Vedi nella tua stanza · " + arPct + "%";
+  const u = { m: "metri", cm: "centimetri", mm: "millimetri" }[unitKey];
+  $("arNote").textContent = `100% = dimensioni reali, con il modello in ${u} (cambia l'unità in «Misura» se non torna). Sopra il 100% il prodotto appare più grande, sotto più piccolo. Con una percentuale diversa dal 100% la dimensione in AR resta fissa e non si cambia più pinzando lo schermo.`;
+}
+function arApply() {                                                  // solo per il tempo dell'AR: l'anteprima 3D e le misure non cambiano
+  if (!arCustom()) return;
+  const f = arFactor();
+  viewer.setAttribute("ar-scale", "fixed");
+  viewer.scale = `${f} ${f} ${f}`; arApplied = true;
+}
+function arRestore() {
+  clearTimeout(arRestoreTimer);
+  if (!arApplied) return;
+  viewer.scale = "1 1 1"; viewer.setAttribute("ar-scale", "auto"); arApplied = false;
+}
+$("arRange").oninput = (e) => { arPct = +e.target.value; syncArUI(); };
+$("arReal").onclick = () => { arPct = 100; syncArUI(); };
+document.addEventListener("click", (e) => {                           // prima del gestore di model-viewer
+  if (!e.target.closest || !e.target.closest("[slot=ar-button]")) return;
+  arInSession = false; arApply();
+  arRestoreTimer = setTimeout(() => { if (!arInSession) arRestore(); }, 4000);   // Scene Viewer / Quick Look hanno già preso il modello
+}, true);
+viewer.addEventListener("ar-status", (e) => {
+  const st = e.detail && e.detail.status;
+  if (st === "session-started" || st === "object-placed") arInSession = true;
+  if (st === "not-presenting" || st === "failed") { arInSession = false; arRestore(); }
+});
+$("mUnit").addEventListener("change", syncArUI);
+syncArUI();
 
 /* ------------------------------------------------------------------
    Menu a schede: aprendone una, tutte le altre si chiudono
