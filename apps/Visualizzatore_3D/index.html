@@ -6,7 +6,7 @@
 <title>Visualizzatore 3d</title>
 <meta name="theme-color" content="#071a38">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.163.0/build/three.module.js"}}</script>
-<meta name="app-version" content="1.11.2">
+<meta name="app-version" content="1.12.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -283,6 +283,7 @@
   .scalebar input { flex: 1; min-width: 0; accent-color: var(--brass); margin: 0; }
   .sub { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.08); font-size: 13px; font-weight: 600; color: var(--brass); }
   #prodExtra .note:first-of-type { margin-top: 8px; }
+  .nameinput { flex: 1; min-width: 0; padding: 11px 12px; border-radius: 12px; background: #06152c; color: var(--ink); border: 1px solid var(--slate-3); font: inherit; font-size: 14px; }
   .segbtn:disabled { opacity: .4; cursor: default; }
   .segbtn:disabled:hover { color: var(--ink-dim); }
 
@@ -313,7 +314,7 @@
     .fab { top: auto; bottom: calc(18px + env(safe-area-inset-bottom)); left: 16px; }
     .brand { margin-bottom: 14px; }
     section { padding: 14px 0; }
-    select { font-size: 16px; }
+    select, .nameinput { font-size: 16px; }
     .stage-title { right: 18px; bottom: auto; top: 16px; max-width: 72vw; }
     .stage-title h1 { font-size: 30px; }
     .empty { padding: 0 24px 45vh; }
@@ -395,6 +396,11 @@
       </div>
       <div id="prodTools" hidden style="margin-top:12px">
         <select id="matSelect" disabled aria-label="Componente da colorare" style="margin-top:0"></select>
+        <div class="row" style="margin-top:8px">
+          <input type="text" class="nameinput" id="matName" maxlength="60" placeholder="Nome del componente" aria-label="Nome del componente" autocomplete="off" spellcheck="false">
+          <button class="btn ghost" id="matRename" style="flex:none">Rinomina</button>
+        </div>
+        <p class="note" id="matNameNote">Chiamandolo «fiamma» o «fiammal» il componente diventa la fiamma animata. Il nome viene scritto nel nuovo GLB.</p>
       </div>
       <div class="swatches" id="swatches">
         <button class="sw" data-c="#b3261e" style="background:#b3261e" title="Rosso" aria-label="Rosso"></button>
@@ -487,6 +493,10 @@
     <p class="note" id="flameNote"></p>
     <div id="flameTools" hidden>
       <select id="flameSelect" aria-label="Fiamma da regolare"></select>
+      <div class="row" style="margin-top:8px">
+        <input type="text" class="nameinput" id="flameName" maxlength="60" aria-label="Nome del componente fiamma" autocomplete="off" spellcheck="false">
+        <button class="btn ghost" id="flameRename" style="flex:none">Rinomina</button>
+      </div>
       <p class="seg-label">Video usato per questa fiamma</p>
       <div class="seg" role="group" aria-label="Video della fiamma" style="margin-top:6px">
         <button type="button" class="segbtn" data-video="fiamma">fiamma</button>
@@ -564,7 +574,7 @@
       <option value="still">Fiamma come immagine fissa</option>
       <option value="off">Fiamma originale del modello</option>
     </select>
-    <p class="note">I colori scelti finiscono nel nuovo file. Un GLB non può contenere video: la fiamma viene salvata come immagine ferma, nella posizione e nella misura che hai impostato, con il fotogramma del momento del salvataggio.</p>
+    <p class="note">I colori, le trasparenze, le texture e i nomi dei componenti finiscono nel nuovo file. Un GLB non può contenere video: la fiamma viene salvata come immagine ferma, nella posizione e nella misura che hai impostato, con il fotogramma del momento del salvataggio.</p>
     </details>
   </section>
 </aside>
@@ -588,7 +598,7 @@ const $ = (id) => document.getElementById(id);
 const viewer = $("viewer");
 
 /* Versione dell'app: da aggiornare a ogni modifica (numero.funzioni.correzioni) */
-const APP_VERSION = "1.11.2", APP_DATE = "2026-12-13";
+const APP_VERSION = "1.12.0", APP_DATE = "2026-12-13";
 $("appVer").textContent = "v" + APP_VERSION;
 $("appVer").title = "Versione " + APP_VERSION + " del " + APP_DATE;
 console.info("Visualizzatore 3d", APP_VERSION);
@@ -618,7 +628,9 @@ const FLAME_VIDEOS = [
   { rx: /^fiamma(\.\d+)?$/i,           src: "./fiamma.mp4"   },   // "fiamma"  -> fiamma.mp4
 ];
 const flameSrcFor = (name) => (FLAME_VIDEOS.find((f) => f.rx.test((name || "").trim())) || {}).src;
-const isFlame = (m) => !!flameSrcFor(m.name);
+const renames = new Map();                       // materiale -> nome scelto da te (il nome nel file resta quello originale finché non salvi)
+const nameOf = (m) => (renames.has(m) ? renames.get(m) : m.name);
+const isFlame = (m) => !!flameSrcFor(nameOf(m));
 let toastTimer;
 function toast(msg, ms = 2600) {
   const t = $("toast"); t.textContent = msg; t.classList.add("show");
@@ -855,20 +867,22 @@ function hexOf(rgba) {
   return "#" + rgba.slice(0, 3).map((v) => Math.round(Math.pow(v, 1 / 2.2) * 255).toString(16).padStart(2, "0")).join("");
 }
 
-function buildMaterials() {
-  texRecs.clear(); opRecs.clear();
+function buildMaterials(keep = false) {
+  const prevM = keep ? currentMat() : null;
+  if (!keep) { texRecs.clear(); opRecs.clear(); renames.clear(); originals = new Map(); }
   const model = viewer.model;
   const mats = model ? model.materials : [];
-  originals = new Map();
   colorable = [];
   const sel = $("matSelect");
   sel.innerHTML = "";
   mats.forEach((m, i) => {
-    originals.set(m, [...m.pbrMetallicRoughness.baseColorFactor]);
+    if (!keep) originals.set(m, [...m.pbrMetallicRoughness.baseColorFactor]);
     if (isFlame(m)) return;
     colorable.push(m);
-    sel.add(new Option(m.name ? prettyName(m.name) : `Componente ${i + 1}`, colorable.length - 1));
+    const nm = nameOf(m);
+    sel.add(new Option(nm ? prettyName(nm) : `Componente ${i + 1}`, colorable.length - 1));
   });
+  if (prevM) { const pi = colorable.indexOf(prevM); if (pi >= 0) sel.value = pi; }
   sel.disabled = !colorable.length;
   document.querySelector('[data-ctarget="product"]').disabled = !colorable.length;
   if (!colorable.length) setColorTarget("bg"); else if (!targetTouched) setColorTarget("product");
@@ -908,6 +922,7 @@ function refreshSwatches() {
 function syncSwatchState() {
   const m = currentMat();
   if (m) { syncTexUI(); syncOpacityUI(); }
+  $("matName").value = m ? nameOf(m) : "";
   refreshSwatches();
 }
 function pickColor(hex) {
@@ -1121,11 +1136,11 @@ const activeFlame = () => flames[+$("flameSelect").value || 0];
 function updateFlameNote() {
   if (!flames.length) return;
   const sel = $("flameSelect");
-  flames.forEach((f, i) => { if (sel.options[i]) sel.options[i].text = `${f.m.name} (${shortName(f.src)})`; });
+  flames.forEach((f, i) => { if (sel.options[i]) sel.options[i].text = `${nameOf(f.m)} (${shortName(f.src)})`; });
   const f = flames[0];
   const what = (g) => g.mode === "image" ? "immagine fissa del modello" : g.mode === "raw" ? "nessuna immagine nel modello, resta com'è" : "usa " + shortName(g.src);
   $("flameNote").textContent = flames.length === 1
-    ? `«${f.m.name}»: ${what(f)}.`
+    ? `«${nameOf(f.m)}»: ${what(f)}.`
     : "Scegli quale fiamma regolare.";
 }
 
@@ -1141,6 +1156,7 @@ document.querySelectorAll("[data-video]").forEach((btn) => {
 
 function syncFlameControls() {
   const f = activeFlame(); if (!f) return;
+  $("flameName").value = nameOf(f.m);
   document.querySelectorAll("[data-video]").forEach((b) => {
     const on = VIDEO_FILES[b.dataset.video] === f.src;
     b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
@@ -1195,8 +1211,8 @@ $("flameToggle").onchange = (e) => setFlame(e.target.checked);
 function buildFlame() {
   cancelAnimationFrame(flameRaf); flameRaf = 0; flameOn = false;
   flames = (viewer.model?.materials || []).filter(isFlame).map((m) => {
-    const key = `flame:${currentLabel}:${m.name}`;
-    const st = loadFlameState(key), auto = flameSrcFor(m.name);
+    const key = `flame:${currentLabel}:${nameOf(m)}`;
+    const st = loadFlameState(key), auto = flameSrcFor(nameOf(m));
     const saved = {
       alpha: m.alphaMode, ds: m.doubleSided,
       base: [...m.pbrMetallicRoughness.baseColorFactor],
@@ -1212,7 +1228,7 @@ function buildFlame() {
   t.disabled = !flames.length;
   $("flameTools").hidden = !flames.length;
   sel.innerHTML = "";
-  flames.forEach((f, i) => sel.add(new Option(`${f.m.name} (${shortName(f.src)})`, i)));
+  flames.forEach((f, i) => sel.add(new Option(`${nameOf(f.m)} (${shortName(f.src)})`, i)));
   sel.style.display = flames.length > 1 ? "" : "none";
   if (flames.length) {
     updateFlameNote();
@@ -1222,6 +1238,38 @@ function buildFlame() {
     note.textContent = "Nessun materiale chiamato «fiamma» o «fiammal» in questo modello.";
   }
 }
+
+/* ------------------------------------------------------------------
+   Rinomina un componente: il nome vale anche per riconoscere la fiamma e finisce nel nuovo GLB
+------------------------------------------------------------------- */
+function renameMaterial(m, raw) {
+  if (!m) return;
+  const name = (raw || "").trim().slice(0, 60);
+  if (!name) { toast("Scrivi un nome per il componente"); return; }
+  if (name === nameOf(m)) return;
+  const hadFlames = flames.length > 0, wasOn = flameOn;
+  cancelAnimationFrame(flameRaf); flameRaf = 0;
+  flames.forEach(restoreRaw);                       // le fiamme tornano com'erano nel file, poi si ricalcolano con i nuovi nomi
+  renames.set(m, name);
+  threeMaterialsOf(m).forEach((t) => { t.name = name; });   // è il nome che scrive l'esportazione nel GLB
+  buildMaterials(true);
+  buildFlame();
+  if (hadFlames && !wasOn && flames.length) { $("flameToggle").checked = false; setFlame(false); }
+  $("exportFlame").hidden = !flames.length;
+  const fi = flames.findIndex((f) => f.m === m), ci = colorable.indexOf(m);
+  if (fi >= 0) { $("flameSelect").value = fi; syncFlameControls(); updateFlameNote(); toast(`«${name}» ora è una fiamma animata`, 2600); }
+  else {
+    if (ci >= 0) $("matSelect").value = ci;
+    syncSwatchState();
+    toast(`Componente rinominato: ${name}`, 2000);
+  }
+}
+const bindRename = (input, btn, getM) => {
+  $(btn).onclick = () => renameMaterial(getM(), $(input).value);
+  $(input).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $(btn).click(); } });
+};
+bindRename("matName", "matRename", () => currentMat());
+bindRename("flameName", "flameRename", () => (activeFlame() || {}).m);
 
 /* ------------------------------------------------------------------
    Salvataggio in un nuovo GLB
@@ -1381,7 +1429,7 @@ function applyProjection(m, mode, axis) {
   const found = new Set(threeMaterialsOf(m));
   sc.traverse((o) => {
     if (!o.isMesh || !o.geometry || Array.isArray(o.material)) return;
-    if (found.size ? !found.has(o.material) : o.material.name !== m.name) return;
+    if (found.size ? !found.has(o.material) : o.material.name !== nameOf(m)) return;
     if (!o.userData._origGeom) o.userData._origGeom = o.geometry;
     o.geometry = mode === "orig" ? o.userData._origGeom : projectedGeometry(o.userData._origGeom, mode, axis);
   });
@@ -1479,7 +1527,7 @@ function setMeshesShown(m, shown) {            // nascosto davvero: non si vede,
   const found = new Set(threeMaterialsOf(m));
   sc.traverse((o) => {
     if (!o.isMesh || Array.isArray(o.material)) return;
-    if (found.size ? !found.has(o.material) : o.material.name !== m.name) return;
+    if (found.size ? !found.has(o.material) : o.material.name !== nameOf(m)) return;
     o.visible = shown; o.layers.set(shown ? 0 : 1);
   });
   return true;
@@ -1692,13 +1740,25 @@ function frameBoth() {                         // inquadra entrambi i prodotti
   const o = viewer.getCameraOrbit();
   viewer.cameraTarget = `${c.x}m ${c.y}m ${c.z}m`;
   viewer.cameraOrbit = `${o.theta}rad ${o.phi}rad ${o.radius * k}m`;
-  viewer.maxCameraOrbit = `auto auto ${o.radius * k * 3}m`;
+  viewer.maxCameraOrbit = `auto auto ${Math.max(o.radius * k * 3, u.getSize(new V3()).length() * 12)}m`;
 }
+function setZoomLimits() {                        // di default non si può allontanare la camera oltre la distanza iniziale: qui si allarga di molto
+  let d; try { d = viewer.getDimensions(); } catch (e) { return; }
+  if (!d) return;
+  const diag = Math.hypot(d.x, d.y, d.z) || 1;
+  viewer.maxCameraOrbit = `auto auto ${diag * 12}m`;
+}
+viewer.addEventListener("camera-change", () => {  // il piano lontano della camera deve seguire, altrimenti il prodotto sparisce quando è lontano
+  const sc = threeScene(); if (!sc) return;
+  let r; try { r = viewer.getCameraOrbit().radius; } catch (e) { return; }
+  const cam = sc.getCamera();
+  if (cam && r && cam.far < r * 4) { cam.far = r * 4; cam.updateProjectionMatrix(); }
+});
 function unframe() {
   const o = viewer.getCameraOrbit();
   viewer.cameraTarget = "auto auto auto";
   viewer.cameraOrbit = `${o.theta}rad ${o.phi}rad auto`;
-  viewer.maxCameraOrbit = "auto";
+  setZoomLimits();
 }
 
 function placeSecond() {                       // accanto al primo, appoggiato alla stessa base
@@ -2054,7 +2114,7 @@ function pickAt(x, y) {
   if (fi >= 0) {
     $("flameSelect").value = fi;
     syncFlameControls();
-    toast("Fiamma: " + flames[fi].m.name, 1800);
+    toast("Fiamma: " + nameOf(flames[fi].m), 1800);
     if (document.body.classList.contains("panel-hidden")) setPanel(true);
     $("flameDetails").open = true;
     $("flameSection").scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -2082,7 +2142,7 @@ viewer.addEventListener("pointerup", (e) => {
 viewer.addEventListener("load", () => {
   if (closeAfterLoad) { setPanel(false); closeAfterLoad = false; }
   document.body.classList.toggle("can-ar", !!viewer.canActivateAR);
-  clearMeasures(); updateMeasureInfo(true); reseatSecond();
+  clearMeasures(); updateMeasureInfo(true); setZoomLimits(); reseatSecond();
   buildMaterials();
   buildFlame();
   $("saveGlb").disabled = false;
