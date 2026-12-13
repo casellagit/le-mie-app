@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Visualizzatore 3d</title>
 <meta name="theme-color" content="#071a38">
-<meta name="app-version" content="1.6.0">
+<meta name="app-version" content="1.7.1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -151,13 +151,13 @@
   .note.warn { color: #f0b37a; }
 
   .swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
-  .sw {
+  .sw, .bsw {
     width: 34px; height: 34px; border-radius: 50%; border: 2px solid transparent; cursor: pointer;
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); transition: transform .12s, border-color .12s;
     padding: 0;
   }
-  .sw:hover { transform: scale(1.1); }
-  .sw.active { border-color: var(--brass); }
+  .sw:hover, .bsw:hover { transform: scale(1.1); }
+  .sw.active, .bsw.active { border-color: var(--brass); }
   .picker {
     position: relative; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; cursor: pointer;
     background: conic-gradient(#f33, #fc3, #3c6, #3cf, #63f, #f3c, #f33);
@@ -240,6 +240,24 @@
 
   .toast, .fab, .ar-btn { border: 1px solid rgba(255,255,255,.14); }
 
+  .stagebg { position: fixed; inset: 0; pointer-events: none; }
+  body.in-ar .stagebg { display: none; }
+  body.bg-light .stage-title { color: #10233d; }
+  body.bg-light .stage-title p, body.bg-light .empty span { color: #3d5575; }
+  body.bg-light .empty { color: #10233d; }
+
+  .plist { display: grid; gap: 4px; max-height: 210px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--slate-3) transparent; }
+  .plist button { text-align: left; padding: 10px 12px; border-radius: 10px; border: 0; background: #06152c; color: var(--ink); cursor: pointer; font-size: 14px; font-family: inherit; }
+  .plist button:hover { background: var(--slate-3); }
+  .plist button.on { background: var(--brass); color: #1b1608; font-weight: 600; }
+
+  .sbar-in { display: grid; gap: 4px; width: max-content; padding: 6px; background: rgba(7,26,56,.94); border: 1px solid rgba(255,255,255,.18);
+    border-radius: 14px; box-shadow: 0 14px 30px -10px rgba(0,0,0,.65); transform: translateY(-62%); pointer-events: auto; }
+  .sbar-in .r { display: flex; gap: 4px; }
+  .sbar .pad { width: 34px; height: 34px; border-radius: 10px; font-size: 19px; }
+  .sbar .pad svg { width: 17px; height: 17px; }
+  body.dragging-second { cursor: grabbing; }
+
   :focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 
   .ar-btn {
@@ -278,6 +296,7 @@
 </style>
 </head>
 <body class="cv-bg">
+<div class="stagebg" id="stageBg" hidden></div>
 
 <model-viewer id="viewer" camera-controls touch-action="none" ar
   shadow-intensity="1" shadow-softness="1" exposure="1" environment-image="neutral"
@@ -462,30 +481,9 @@
   <section id="secSection">
     <details id="secDetails">
       <summary>Secondo prodotto</summary>
-      <select id="sSelect" aria-label="Secondo prodotto" style="margin-top:0"><option value="-1">Nessun secondo prodotto</option></select>
-      <div id="sTools" hidden>
-        <div class="pads">
-          <div class="dpad">
-            <button class="pad up" data-sec="away" aria-label="Allontana dalla vista" title="Più lontano"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l6-6 6 6"/></svg></button>
-            <button class="pad left" data-sec="left" aria-label="Sposta a sinistra"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4l-6 6 6 6"/></svg></button>
-            <button class="pad mid" data-sec="ground" aria-label="Appoggia a terra" title="Appoggia a terra"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v9M6 9l4 4 4-4M4 17h12"/></svg></button>
-            <button class="pad right" data-sec="right" aria-label="Sposta a destra"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l6 6-6 6"/></svg></button>
-            <button class="pad down" data-sec="near" aria-label="Avvicina alla vista" title="Più vicino"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l6 6 6-6"/></svg></button>
-          </div>
-          <div class="zoomcol">
-            <button class="pad" data-sec="szin" aria-label="Ingrandisci">+</button>
-            <button class="pad" data-sec="szout" aria-label="Riduci">−</button>
-            <button class="pad" data-sec="rotl" aria-label="Ruota a sinistra" title="Ruota a sinistra"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10a5.5 5.5 0 1 0 1.8-4.1"/><path d="M4.5 3.5v3.8h3.8"/></svg></button>
-            <button class="pad" data-sec="rotr" aria-label="Ruota a destra" title="Ruota a destra"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 10a5.5 5.5 0 1 1-1.8-4.1"/><path d="M15.5 3.5v3.8h-3.8"/></svg></button>
-          </div>
-        </div>
-        <div class="row" style="margin-top:8px">
-          <button class="btn ghost" data-sec="raise">Alza</button>
-          <button class="btn ghost" data-sec="lower">Abbassa</button>
-        </div>
-        <p class="note" id="sInfo"></p>
-      </div>
-      <p class="note">Serve per confrontare ingombri e distanze. Le frecce si muovono rispetto alla vista; tieni premuto per un movimento continuo (2 cm per volta). Il secondo prodotto non viene incluso nel GLB salvato.</p>
+      <div class="plist" id="sList" role="listbox" aria-label="Secondo prodotto"></div>
+      <div id="sTools" hidden><p class="note" id="sInfo"></p></div>
+      <p class="note">Trascina il secondo prodotto per spostarlo sul pavimento. La barra sopra al prodotto serve per ruotarlo, alzarlo, ridimensionarlo, rimetterlo a terra o rimuoverlo (le frecce si muovono rispetto alla vista, 2 cm per volta, tieni premuto per il movimento continuo). Non viene incluso nel GLB salvato.</p>
     </details>
   </section>
 
@@ -500,6 +498,41 @@
     <button class="linkbtn" id="resetCam">Riporta la camera al centro</button>
     </details>
   </section>
+
+  <section id="bgSection">
+    <details id="bgDetails">
+      <summary>Sfondo</summary>
+      <div class="seg" role="group" aria-label="Tipo di sfondo" style="margin-top:0">
+        <button type="button" class="segbtn on" data-bg="default">Predefinito</button>
+        <button type="button" class="segbtn" data-bg="color">Colore</button>
+        <button type="button" class="segbtn" data-bg="image">Immagine</button>
+      </div>
+      <div id="bgColorBox" hidden>
+        <div class="swatches">
+          <button class="bsw" data-c="#071a38" style="background:#071a38" title="Blu" aria-label="Blu"></button>
+          <button class="bsw" data-c="#111418" style="background:#111418" title="Nero" aria-label="Nero"></button>
+          <button class="bsw" data-c="#59626b" style="background:#59626b" title="Grigio" aria-label="Grigio"></button>
+          <button class="bsw" data-c="#d9d6d1" style="background:#d9d6d1" title="Grigio chiaro" aria-label="Grigio chiaro"></button>
+          <button class="bsw" data-c="#ffffff" style="background:#ffffff" title="Bianco" aria-label="Bianco"></button>
+          <button class="bsw" data-c="#2f5d4a" style="background:#2f5d4a" title="Verde" aria-label="Verde"></button>
+          <label class="picker" title="Colore personalizzato"><input type="color" id="bgColor" value="#071a38" aria-label="Colore personalizzato"></label>
+        </div>
+      </div>
+      <div id="bgImageBox" hidden>
+        <div class="row">
+          <button class="btn" id="bgLoad">Carica immagine</button>
+          <button class="btn ghost" id="bgRemove" disabled>Rimuovi</button>
+        </div>
+        <input type="file" id="bgInput" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden>
+        <div class="seg" role="group" aria-label="Adattamento dell'immagine">
+          <button type="button" class="segbtn on" data-bgfit="cover">Riempi</button>
+          <button type="button" class="segbtn" data-bgfit="contain">Adatta</button>
+        </div>
+      </div>
+      <p class="note">Lo sfondo vale solo nella vista normale: in realtà aumentata si vede la tua stanza. L'immagine resta valida finché non chiudi la pagina.</p>
+    </details>
+  </section>
+
   <section>
     <details id="saveDetails">
       <summary>Salva</summary>
@@ -532,7 +565,7 @@ const $ = (id) => document.getElementById(id);
 const viewer = $("viewer");
 
 /* Versione dell'app: da aggiornare a ogni modifica (numero.funzioni.correzioni) */
-const APP_VERSION = "1.6.0", APP_DATE = "2026-12-05";
+const APP_VERSION = "1.7.1", APP_DATE = "2026-12-05";
 $("appVer").textContent = "v" + APP_VERSION;
 $("appVer").title = "Versione " + APP_VERSION + " del " + APP_DATE;
 console.info("Visualizzatore 3d", APP_VERSION);
@@ -1557,7 +1590,7 @@ renderMeasureList();
 /* ------------------------------------------------------------------
    Secondo prodotto nella stessa scena
 ------------------------------------------------------------------- */
-const second = { entry: null, obj: null, loader: null };
+const second = { entry: null, obj: null, loader: null, bar: null };
 
 function getLoader() {                         // un <model-viewer> nascosto che serve solo a leggere il file
   if (!second.loader) {
@@ -1570,13 +1603,20 @@ function getLoader() {                         // un <model-viewer> nascosto che
   return second.loader;
 }
 
-function fillSecondSelect() {
-  const sel = $("sSelect"); if (!sel) return;
-  sel.innerHTML = "";
-  sel.add(new Option("Nessun secondo prodotto", -1));
-  entries.forEach((e, i) => sel.add(new Option(e.label, i)));
-  const idx = second.entry ? entries.indexOf(second.entry) : -1;
-  sel.value = String(idx);
+function fillSecondSelect() { renderSecondList(); }      // richiamata quando cambia l'elenco dei modelli
+function renderSecondList() {                  // elenco nel menu (la tendina nativa si chiudeva da sola in fondo allo schermo)
+  const box = $("sList"); if (!box) return;
+  box.innerHTML = "";
+  const add = (text, idx) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = text; b.setAttribute("role", "option");
+    const on = idx < 0 ? !second.entry : entries.indexOf(second.entry) === idx;
+    b.classList.toggle("on", on); b.setAttribute("aria-selected", on);
+    b.onclick = () => loadSecond(idx);
+    box.appendChild(b);
+  };
+  add("Nessun secondo prodotto", -1);
+  entries.forEach((e, i) => add(e.label, i));
 }
 
 function boxes() {
@@ -1629,16 +1669,16 @@ function clearSecond() {
   const sc = threeScene();
   if (second.obj && sc) { sc.target.remove(second.obj); sc.queueRender(); }
   second.obj = null;
+  hideSbar();
   $("sTools").hidden = true;
 }
 
 async function loadSecond(i) {
-  const sel = $("sSelect");
   clearSecond();
-  if (i < 0) { second.entry = null; try { unframe(); } catch (e) {} return; }
+  if (i < 0) { second.entry = null; try { unframe(); } catch (e) {} renderSecondList(); return; }
   const sc = threeScene();
-  if (!sc || !viewer.model) { toast("Carica prima il primo prodotto"); sel.value = "-1"; second.entry = null; return; }
-  const entry = entries[i]; second.entry = entry;
+  if (!sc || !viewer.model) { toast("Carica prima il primo prodotto"); second.entry = null; renderSecondList(); return; }
+  const entry = entries[i]; second.entry = entry; renderSecondList();
   let url = null;
   try {
     const file = await entry.getFile();
@@ -1658,10 +1698,11 @@ async function loadSecond(i) {
     sc.target.add(second.obj);
     placeSecond(); frameBoth(); updateSecondInfo();
     $("sTools").hidden = false;
+    showSbar();
     sc.queueRender();
     toast("Secondo prodotto aggiunto", 1800);
   } catch (err) {
-    console.error(err); clearSecond(); second.entry = null; sel.value = "-1";
+    console.error(err); clearSecond(); second.entry = null; renderSecondList();
     toast("Non riesco ad aggiungere questo prodotto (" + String(err.message || err).slice(0, 80) + ")", 4000);
   } finally { if (url) URL.revokeObjectURL(url); }
 }
@@ -1670,11 +1711,12 @@ function reseatSecond() {                      // il primo prodotto è cambiato:
   const sc = threeScene();
   if (!second.obj || !sc) return;
   if (second.obj.parent !== sc.target) sc.target.add(second.obj);
-  placeSecond(); frameBoth(); updateSecondInfo(); sc.queueRender();
+  placeSecond(); frameBoth(); updateSecondInfo(); updateSbar(); sc.queueRender();
 }
 
 function moveSecond(act) {
   const o = second.obj, sc = threeScene(); if (!o || !sc) return;
+  if (act === "remove") { removeSecond(); return; }
   const { theta } = viewer.getCameraOrbit();
   const right = [Math.cos(theta), -Math.sin(theta)], away = [-Math.sin(theta), -Math.cos(theta)];   // direzioni "a schermo" sul pavimento
   const st = 2 / cmPerUnit();                  // 2 cm
@@ -1691,7 +1733,7 @@ function moveSecond(act) {
   else if (act === "szout") o.scale.multiplyScalar(1 / 1.02);
   else if (act === "ground") { o.updateMatrixWorld(true); const bx = boxes(); if (bx) o.position.y += bx.b1.min.y - bx.b2.min.y; }
   o.updateMatrixWorld(true);
-  sc.queueRender(); updateSecondInfo();
+  sc.queueRender(); updateSecondInfo(); updateSbar();
 }
 
 function bindHold(btn, fn) {
@@ -1701,9 +1743,128 @@ function bindHold(btn, fn) {
   ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => btn.addEventListener(ev, stop));
   btn.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); } });
 }
-document.querySelectorAll("[data-sec]").forEach((b) => bindHold(b, () => moveSecond(b.dataset.sec)));
-$("sSelect").onchange = (e) => loadSecond(+e.target.value);
 fillSecondSelect();
+
+function removeSecond() {
+  clearSecond(); second.entry = null;
+  try { unframe(); } catch (e) {}
+  renderSecondList(); toast("Secondo prodotto rimosso", 1600);
+}
+
+/* ---- barra dei comandi sul prodotto (segue il prodotto mentre ruoti la vista) ---- */
+function sbarPos() {
+  const bx = boxes(); if (!bx) return "0m 0m 0m";
+  const c = bx.b2.getCenter(new bx.V3()), top = bx.b2.max.y + 0.04 * (bx.b2.max.y - bx.b2.min.y);
+  return `${c.x}m ${top}m ${c.z}m`;
+}
+function showSbar() {
+  if (second.bar) { updateSbar(); return; }
+  const ic = (d) => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  const b = (act, label, inner) => `<button type="button" class="pad" data-sec="${act}" aria-label="${label}" title="${label}">${inner}</button>`;
+  const el = document.createElement("div");
+  el.slot = "hotspot-sbar"; el.className = "sbar";
+  el.dataset.position = sbarPos(); el.dataset.normal = "0m 1m 0m";
+  el.innerHTML = `<div class="sbar-in">
+    <div class="r">${b("left", "Sposta a sinistra", ic("M13 4l-6 6 6 6"))}${b("away", "Più lontano", ic("M4 13l6-6 6 6"))}${b("near", "Più vicino", ic("M4 7l6 6 6-6"))}${b("right", "Sposta a destra", ic("M7 4l6 6-6 6"))}${b("rotl", "Ruota a sinistra", ic("M4.5 10a5.5 5.5 0 1 0 1.8-4.1M4.5 3.5v3.8h3.8"))}${b("rotr", "Ruota a destra", ic("M15.5 10a5.5 5.5 0 1 1-1.8-4.1M15.5 3.5v3.8h-3.8"))}</div>
+    <div class="r">${b("raise", "Alza", ic("M10 16V5M5 9l5-5 5 5"))}${b("lower", "Abbassa", ic("M10 4v11M5 11l5 5 5-5"))}${b("ground", "Appoggia a terra", ic("M10 3v9M6 9l4 4 4-4M4 17h12"))}${b("szout", "Riduci", "−")}${b("szin", "Ingrandisci", "+")}${b("remove", "Rimuovi il secondo prodotto", ic("M5 5l10 10M15 5L5 15"))}</div></div>`;
+  viewer.appendChild(el); second.bar = el;
+  el.querySelectorAll("[data-sec]").forEach((btn) => {
+    if (btn.dataset.sec === "remove") btn.onclick = () => moveSecond("remove");
+    else bindHold(btn, () => moveSecond(btn.dataset.sec));
+  });
+}
+function hideSbar() { if (second.bar) { second.bar.remove(); second.bar = null; } }
+function updateSbar() { if (!second.bar) return; try { viewer.updateHotspot({ name: "hotspot-sbar", position: sbarPos() }); } catch (e) {} }
+
+/* ---- trascinare il secondo prodotto sul pavimento ---- */
+let dragSec = null;
+function floorPoint(x, y, planeY) {
+  const sc = threeScene(); if (!sc) return null;
+  const rc = sc.raycaster; rc.setFromCamera(sc.getNDC(x, y), sc.getCamera());
+  const r = rc.ray; if (Math.abs(r.direction.y) < 1e-6) return null;
+  const t = (planeY - r.origin.y) / r.direction.y; if (t < 0) return null;
+  return { x: r.origin.x + r.direction.x * t, z: r.origin.z + r.direction.z * t };
+}
+viewer.addEventListener("pointerdown", (e) => {
+  if (!second.obj || measureOn || !e.isPrimary || e.button > 0) return;
+  if (e.target.closest && e.target.closest(".sbar")) return;
+  const sc = threeScene(); if (!sc) return;
+  let hit = null; try { hit = sc.hitFromPoint(sc.getNDC(e.clientX, e.clientY)); } catch (err) { return; }
+  if (!hit) return;
+  let o = hit.object; while (o && o !== second.obj) o = o.parent;
+  if (o !== second.obj) return;                       // il clic non è sul secondo prodotto: la vista si comporta come sempre
+  const start = floorPoint(e.clientX, e.clientY, hit.point.y); if (!start) return;
+  e.stopPropagation(); e.preventDefault();             // niente rotazione della vista mentre si trascina il prodotto
+  dragSec = { planeY: hit.point.y, start, x0: second.obj.position.x, z0: second.obj.position.z };
+  document.body.classList.add("dragging-second");
+}, { capture: true });
+addEventListener("pointermove", (e) => {
+  if (!dragSec || !second.obj) return;
+  const p = floorPoint(e.clientX, e.clientY, dragSec.planeY); if (!p) return;
+  second.obj.position.x = dragSec.x0 + (p.x - dragSec.start.x);
+  second.obj.position.z = dragSec.z0 + (p.z - dragSec.start.z);
+  second.obj.updateMatrixWorld(true);
+  const sc = threeScene(); if (sc) sc.queueRender();
+  updateSecondInfo(); updateSbar();
+});
+const endDrag = () => { dragSec = null; document.body.classList.remove("dragging-second"); };
+addEventListener("pointerup", endDrag); addEventListener("pointercancel", endDrag);
+
+/* ------------------------------------------------------------------
+   Sfondo dello spazio del prodotto (solo fuori dalla realtà aumentata)
+------------------------------------------------------------------- */
+const BG = { mode: "default", color: "#071a38", fit: "cover", url: null, imgLight: false };
+const stageBg = $("stageBg");
+try {
+  const sv = JSON.parse(localStorage.getItem("bg") || "{}");
+  if (sv.mode === "color") BG.mode = "color";
+  if (/^#[0-9a-f]{6}$/i.test(sv.color || "")) BG.color = sv.color;
+  if (sv.fit === "contain") BG.fit = "contain";
+} catch (e) {}
+const lumOf = (hex) => { const n = parseInt(hex.slice(1), 16); return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; };
+
+function applyBg() {
+  document.querySelectorAll("[data-bg]").forEach((b) => b.classList.toggle("on", b.dataset.bg === BG.mode));
+  document.querySelectorAll("[data-bgfit]").forEach((b) => b.classList.toggle("on", b.dataset.bgfit === BG.fit));
+  document.querySelectorAll(".bsw").forEach((b) => b.classList.toggle("active", b.dataset.c.toLowerCase() === BG.color.toLowerCase()));
+  $("bgColor").value = BG.color;
+  $("bgColorBox").hidden = BG.mode !== "color";
+  $("bgImageBox").hidden = BG.mode !== "image";
+  $("bgRemove").disabled = !BG.url;
+  let show = false, light = false;
+  if (BG.mode === "color") {
+    stageBg.style.cssText = `background:${BG.color}`; show = true; light = lumOf(BG.color) > 0.6;
+  } else if (BG.mode === "image" && BG.url) {
+    stageBg.style.cssText = `background:#071a38 url("${BG.url}") center / ${BG.fit} no-repeat`; show = true; light = BG.imgLight;
+  }
+  stageBg.hidden = !show;
+  document.body.classList.toggle("bg-light", show && light);   // se lo sfondo è chiaro i testi diventano scuri
+  try { localStorage.setItem("bg", JSON.stringify({ mode: BG.mode === "color" ? "color" : "default", color: BG.color, fit: BG.fit })); } catch (e) {}
+}
+document.querySelectorAll("[data-bg]").forEach((b) => (b.onclick = () => { BG.mode = b.dataset.bg; applyBg(); }));
+document.querySelectorAll("[data-bgfit]").forEach((b) => (b.onclick = () => { BG.fit = b.dataset.bgfit; applyBg(); }));
+document.querySelectorAll(".bsw").forEach((b) => (b.onclick = () => { BG.color = b.dataset.c; applyBg(); }));
+$("bgColor").oninput = (e) => { BG.color = e.target.value; applyBg(); };
+$("bgLoad").onclick = () => $("bgInput").click();
+$("bgInput").onchange = async (e) => {
+  const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+  try {
+    const bmp = await createImageBitmap(file);
+    const c = document.createElement("canvas"); c.width = c.height = 16;         // luminosità media: serve a scegliere il colore dei testi
+    const cx = c.getContext("2d"); cx.drawImage(bmp, 0, 0, 16, 16);
+    const d = cx.getImageData(0, 0, 16, 16).data; let t = 0;
+    for (let i = 0; i < d.length; i += 4) t += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+    BG.imgLight = t / (256 * 255) > 0.6;
+    if (BG.url) URL.revokeObjectURL(BG.url);
+    BG.url = URL.createObjectURL(file); BG.mode = "image"; applyBg();
+  } catch (err) { console.error(err); toast("Non riesco a usare questa immagine (servono JPG o PNG)"); }
+};
+$("bgRemove").onclick = () => { if (BG.url) URL.revokeObjectURL(BG.url); BG.url = null; applyBg(); };
+viewer.addEventListener("ar-status", (e) => {          // in AR lo sfondo della pagina non deve comparire
+  const st = e.detail && e.detail.status;
+  document.body.classList.toggle("in-ar", st === "session-started" || st === "object-placed");
+});
+applyBg();
 
 /* ------------------------------------------------------------------
    Clic sul prodotto: seleziona il componente nella tendina
