@@ -6,7 +6,7 @@
 <title>Visualizzatore 3d</title>
 <meta name="theme-color" content="#071a38">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.163.0/build/three.module.js"}}</script>
-<meta name="app-version" content="1.8.0">
+<meta name="app-version" content="1.9.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -259,15 +259,27 @@
   .sbar .pad svg { width: 17px; height: 17px; }
   body.dragging-second { cursor: grabbing; }
 
-  .modebar { position: absolute; left: calc(var(--offset) / 2 + 50%); bottom: calc(var(--sheet) + 76px); transform: translateX(-50%); z-index: 12;
-    display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; max-width: calc(100vw - var(--offset) - 24px);
-    padding: 8px 10px; background: rgba(7,26,56,.93); border: 1px solid rgba(255,255,255,.16); border-radius: 16px; box-shadow: 0 14px 30px -10px rgba(0,0,0,.6); }
-  .modebar[hidden] { display: none; }
-  body.in-ar .modebar { display: none; }
-  .modebar span { font-size: 13px; font-weight: 600; color: var(--ink-dim); padding: 0 6px; }
-  .modebar button { border: 0; cursor: pointer; padding: 9px 14px; border-radius: 11px; background: var(--slate-3); color: var(--ink); font: 600 13.5px var(--font); }
-  .modebar button:hover { background: #2d5c93; }
+  .ctl { position: absolute; left: calc(var(--offset) / 2 + 50%); bottom: calc(var(--sheet) + 24px); transform: translateX(-50%); z-index: 12;
+    display: flex; flex-direction: column; align-items: center; gap: 8px; width: max-content; max-width: calc(100vw - var(--offset) - 24px); pointer-events: none; }
+  body.can-ar .ctl { bottom: calc(var(--sheet) + 76px); }
+  .ctl[hidden] { display: none; }
+  body.in-ar .ctl { display: none; }
+  .ctl > * { pointer-events: auto; }
+  .modebar, .scalebar { background: rgba(7,26,56,.82); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,.12); box-shadow: 0 12px 28px -12px rgba(0,0,0,.6); }
+  .modebar { display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; }
+  .modebar button { width: 38px; height: 38px; border: 0; border-radius: 50%; background: transparent; color: var(--ink-dim); display: grid; place-items: center; cursor: pointer; }
+  .modebar button svg { width: 19px; height: 19px; }
+  .modebar button:hover { color: var(--ink); background: rgba(255,255,255,.08); }
   .modebar button.on { background: var(--brass); color: #1b1608; }
+  .modebar .sep { width: 1px; height: 20px; background: rgba(255,255,255,.14); margin: 0 4px; }
+  .scalebar { display: grid; gap: 2px; padding: 8px 16px 9px; border-radius: 18px; width: min(340px, calc(100vw - var(--offset) - 24px)); }
+  .scalebar .sb-top { text-align: center; font-size: 12px; color: var(--ink-dim); }
+  .scalebar .sb-top b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; margin-left: 4px; }
+  .scalebar .sb-row { display: flex; align-items: center; gap: 10px; font-size: 11.5px; color: var(--ink-dim); font-style: normal; font-variant-numeric: tabular-nums; }
+  .scalebar input { flex: 1; min-width: 0; accent-color: var(--brass); margin: 0; }
+  .segbtn:disabled { opacity: .4; cursor: default; }
+  .segbtn:disabled:hover { color: var(--ink-dim); }
 
   :focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 
@@ -330,13 +342,18 @@
 <div class="toast" id="toast"></div>
 <div class="mlayer" id="mLayer"><svg id="mSvg" xmlns="http://www.w3.org/2000/svg"></svg></div>
 <div class="mhint" id="mHint" hidden>Clicca due punti sul prodotto</div>
-<div class="modebar" id="modeBar" hidden>
-  <span>Secondo prodotto</span>
-  <button type="button" class="on" data-gm="translate">Sposta</button>
-  <button type="button" data-gm="rotate">Ruota</button>
-  <button type="button" data-gm="scale">Scala</button>
-  <button type="button" id="gmGround">Appoggia a terra</button>
-  <button type="button" id="gmRemove">Rimuovi</button>
+<div class="ctl" id="ctl" hidden>
+  <div class="modebar" id="modeBar" role="toolbar" aria-label="Comandi del secondo prodotto">
+    <button type="button" class="on" data-gm="translate" title="Sposta" aria-label="Sposta"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v14M3 10h14M10 3L8 5m2-2l2 2M10 17l-2-2m2 2l2-2M3 10l2-2m-2 2l2 2M17 10l-2-2m2 2l-2 2"/></svg></button>
+    <button type="button" data-gm="rotate" title="Ruota" aria-label="Ruota"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10a6 6 0 1 1-1.8-4.3M16 3.5V7h-3.5"/></svg></button>
+    <span class="sep"></span>
+    <button type="button" id="gmGround" title="Appoggia a terra" aria-label="Appoggia a terra"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v9M6 9l4 4 4-4M4 17h12"/></svg></button>
+    <button type="button" id="gmRemove" title="Rimuovi" aria-label="Rimuovi il secondo prodotto"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+  </div>
+  <div class="scalebar" id="scaleBar">
+    <span class="sb-top">Scala<b id="scaleVal">0%</b></span>
+    <span class="sb-row"><i>−100%</i><input type="range" id="secScale" min="-100" max="100" step="1" value="0" aria-label="Scala del secondo prodotto" title="Doppio clic per tornare a 0%"><i>+100%</i></span>
+  </div>
 </div>
 
 <button class="fab" id="panelOpen" aria-label="Mostra il menu" title="Mostra il menu"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h8M15 5h2M3 10h2M9 10h8M3 15h10M17 15h0"/><circle cx="13" cy="5" r="1.8"/><circle cx="7" cy="10" r="1.8"/><circle cx="15" cy="15" r="1.8"/></svg></button>
@@ -366,17 +383,38 @@
   <section id="colorSection">
     <details id="colorDetails">
       <summary>Colori</summary>
-    <select id="matSelect" disabled aria-label="Componente da colorare" style="margin-top:0"></select>
-    <div class="swatches" id="swatches">
-      <button class="sw" data-c="#b3261e" style="background:#b3261e" title="Rosso" aria-label="Rosso"></button>
-      <button class="sw" data-c="#f1efea" style="background:#f1efea" title="Bianco" aria-label="Bianco"></button>
-      <button class="sw" data-c="#141414" style="background:#141414" title="Nero" aria-label="Nero"></button>
-      <button class="sw" data-c="#4a5258" style="background:#4a5258" title="Grafite" aria-label="Grafite"></button>
-      <button class="sw" data-c="#2f5d4a" style="background:#2f5d4a" title="Verde bosco" aria-label="Verde bosco"></button>
-      <button class="sw" data-c="#c97b3d" style="background:#c97b3d" title="Rame" aria-label="Rame"></button>
-      <label class="picker" title="Colore personalizzato"><input type="color" id="customColor" value="#b3261e" aria-label="Colore personalizzato"></label>
-    </div>
-    <button class="linkbtn" id="resetColor">Ripristina i colori originali</button>
+      <div class="seg" role="group" aria-label="Cosa colorare" style="margin-top:0">
+        <button type="button" class="segbtn" data-ctarget="product" disabled>Prodotto</button>
+        <button type="button" class="segbtn on" data-ctarget="bg">Sfondo</button>
+      </div>
+      <div id="prodTools" hidden style="margin-top:12px">
+        <select id="matSelect" disabled aria-label="Componente da colorare" style="margin-top:0"></select>
+      </div>
+      <div class="swatches" id="swatches">
+        <button class="sw" data-c="#b3261e" style="background:#b3261e" title="Rosso" aria-label="Rosso"></button>
+        <button class="sw" data-c="#f1efea" style="background:#f1efea" title="Bianco" aria-label="Bianco"></button>
+        <button class="sw" data-c="#141414" style="background:#141414" title="Nero" aria-label="Nero"></button>
+        <button class="sw" data-c="#4a5258" style="background:#4a5258" title="Grafite" aria-label="Grafite"></button>
+        <button class="sw" data-c="#2f5d4a" style="background:#2f5d4a" title="Verde bosco" aria-label="Verde bosco"></button>
+        <button class="sw" data-c="#c97b3d" style="background:#c97b3d" title="Rame" aria-label="Rame"></button>
+        <button class="sw" data-c="#071a38" style="background:#071a38" title="Blu" aria-label="Blu"></button>
+        <button class="sw" data-c="#d9d6d1" style="background:#d9d6d1" title="Grigio chiaro" aria-label="Grigio chiaro"></button>
+        <label class="picker" title="Colore personalizzato"><input type="color" id="customColor" value="#b3261e" aria-label="Colore personalizzato"></label>
+      </div>
+      <button class="linkbtn" id="resetColor" hidden>Ripristina i colori originali</button>
+      <div id="bgTools">
+        <div class="row" style="margin-top:12px">
+          <button class="btn ghost" id="bgLoad">Immagine di sfondo</button>
+          <button class="btn ghost" id="bgRemove" disabled>Rimuovi</button>
+        </div>
+        <input type="file" id="bgInput" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden>
+        <div class="seg" id="bgFitBox" role="group" aria-label="Adattamento dell'immagine" hidden>
+          <button type="button" class="segbtn on" data-bgfit="cover">Riempi</button>
+          <button type="button" class="segbtn" data-bgfit="contain">Adatta</button>
+        </div>
+        <button class="linkbtn" id="bgReset">Ripristina lo sfondo predefinito</button>
+        <p class="note">Lo sfondo vale solo nella vista normale: in realtà aumentata si vede la tua stanza. L'immagine resta valida finché non chiudi la pagina.</p>
+      </div>
     </details>
   </section>
 
@@ -502,7 +540,7 @@
       <summary>Secondo prodotto</summary>
       <div class="plist" id="sList" role="listbox" aria-label="Secondo prodotto"></div>
       <div id="sTools" hidden><p class="note" id="sInfo"></p></div>
-      <p class="note">Quando il secondo prodotto è in scena, in basso compare la barra «Secondo prodotto». <b>Sposta</b> mostra sul prodotto le frecce da trascinare, <b>Ruota</b> gli archi colorati, <b>Scala</b> i riquadri per ingrandirlo o ridurlo. «Appoggia a terra» lo porta alla base del primo prodotto. Non viene incluso nel GLB salvato.</p>
+      <p class="note">Con il secondo prodotto in scena, <b>cliccalo</b> per far comparire i comandi in basso: <b>Sposta</b> mostra le frecce da trascinare, <b>Ruota</b> gli archi colorati, la barra <b>Scala</b> lo riduce o lo ingrandisce (−100% = metà, +100% = il doppio). Le altre due icone lo appoggiano a terra o lo rimuovono. Clicca fuori dal prodotto per nascondere i comandi. Non viene incluso nel GLB salvato.</p>
     </details>
   </section>
 
@@ -515,40 +553,6 @@
       <input type="range" id="exposure" min="0.3" max="2" step="0.05" value="1">
     </label>
     <button class="linkbtn" id="resetCam">Riporta la camera al centro</button>
-    </details>
-  </section>
-
-  <section id="bgSection">
-    <details id="bgDetails">
-      <summary>Sfondo</summary>
-      <div class="seg" role="group" aria-label="Tipo di sfondo" style="margin-top:0">
-        <button type="button" class="segbtn on" data-bg="default">Predefinito</button>
-        <button type="button" class="segbtn" data-bg="color">Colore</button>
-        <button type="button" class="segbtn" data-bg="image">Immagine</button>
-      </div>
-      <div id="bgColorBox" hidden>
-        <div class="swatches">
-          <button class="bsw" data-c="#071a38" style="background:#071a38" title="Blu" aria-label="Blu"></button>
-          <button class="bsw" data-c="#111418" style="background:#111418" title="Nero" aria-label="Nero"></button>
-          <button class="bsw" data-c="#59626b" style="background:#59626b" title="Grigio" aria-label="Grigio"></button>
-          <button class="bsw" data-c="#d9d6d1" style="background:#d9d6d1" title="Grigio chiaro" aria-label="Grigio chiaro"></button>
-          <button class="bsw" data-c="#ffffff" style="background:#ffffff" title="Bianco" aria-label="Bianco"></button>
-          <button class="bsw" data-c="#2f5d4a" style="background:#2f5d4a" title="Verde" aria-label="Verde"></button>
-          <label class="picker" title="Colore personalizzato"><input type="color" id="bgColor" value="#071a38" aria-label="Colore personalizzato"></label>
-        </div>
-      </div>
-      <div id="bgImageBox" hidden>
-        <div class="row">
-          <button class="btn" id="bgLoad">Carica immagine</button>
-          <button class="btn ghost" id="bgRemove" disabled>Rimuovi</button>
-        </div>
-        <input type="file" id="bgInput" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden>
-        <div class="seg" role="group" aria-label="Adattamento dell'immagine">
-          <button type="button" class="segbtn on" data-bgfit="cover">Riempi</button>
-          <button type="button" class="segbtn" data-bgfit="contain">Adatta</button>
-        </div>
-      </div>
-      <p class="note">Lo sfondo vale solo nella vista normale: in realtà aumentata si vede la tua stanza. L'immagine resta valida finché non chiudi la pagina.</p>
     </details>
   </section>
 
@@ -584,7 +588,7 @@ const $ = (id) => document.getElementById(id);
 const viewer = $("viewer");
 
 /* Versione dell'app: da aggiornare a ogni modifica (numero.funzioni.correzioni) */
-const APP_VERSION = "1.8.0", APP_DATE = "2026-12-05";
+const APP_VERSION = "1.9.0", APP_DATE = "2026-12-13";
 $("appVer").textContent = "v" + APP_VERSION;
 $("appVer").title = "Versione " + APP_VERSION + " del " + APP_DATE;
 console.info("Visualizzatore 3d", APP_VERSION);
@@ -600,6 +604,7 @@ $("panelOpen").onclick = () => setPanel(true);
 addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   if (pendingM) { cancelPending(); return; }              // prima annulla il punto di misura in corso
+  if (second.selected) { setSecondSelected(false); return; }   // poi nasconde i comandi del secondo prodotto
   setPanel(document.body.classList.contains("panel-hidden"));
 });
 
@@ -865,7 +870,8 @@ function buildMaterials() {
     sel.add(new Option(m.name ? prettyName(m.name) : `Componente ${i + 1}`, colorable.length - 1));
   });
   sel.disabled = !colorable.length;
-  $("colorSection").style.display = colorable.length ? "" : "none";
+  document.querySelector('[data-ctarget="product"]').disabled = !colorable.length;
+  if (!colorable.length) setColorTarget("bg"); else if (!targetTouched) setColorTarget("product");
   syncSwatchState();
 }
 
@@ -879,16 +885,37 @@ function applyColor(hex) {
   syncSwatchState();
 }
 
+/* Un solo menu colori: l'interruttore Prodotto / Sfondo decide cosa viene colorato */
+let colorTarget = "bg", targetTouched = false;
+function setColorTarget(t) {
+  colorTarget = t;
+  document.querySelectorAll("[data-ctarget]").forEach((b) => b.classList.toggle("on", b.dataset.ctarget === t));
+  $("prodTools").hidden = t !== "product";
+  $("resetColor").hidden = t !== "product";
+  $("bgTools").hidden = t !== "bg";
+  refreshSwatches();
+}
+document.querySelectorAll("[data-ctarget]").forEach((b) => (b.onclick = () => { targetTouched = true; setColorTarget(b.dataset.ctarget); }));
+
+function refreshSwatches() {
+  let cur = "";
+  if (colorTarget === "bg") cur = BG.mode === "color" ? BG.color.toLowerCase() : "";
+  else { const m = currentMat(); if (m) cur = hexOf(m.pbrMetallicRoughness.baseColorFactor).toLowerCase(); }
+  document.querySelectorAll(".sw").forEach((s) => s.classList.toggle("active", !!cur && s.dataset.c.toLowerCase() === cur));
+  $("customColor").value = cur || (colorTarget === "bg" ? BG.color : $("customColor").value);
+}
 function syncSwatchState() {
-  const m = currentMat(); if (!m) return;
-  syncTexUI(); syncOpacityUI();
-  const cur = hexOf(m.pbrMetallicRoughness.baseColorFactor).toLowerCase();
-  document.querySelectorAll(".sw").forEach((s) => s.classList.toggle("active", s.dataset.c.toLowerCase() === cur));
-  $("customColor").value = cur;
+  const m = currentMat();
+  if (m) { syncTexUI(); syncOpacityUI(); }
+  refreshSwatches();
+}
+function pickColor(hex) {
+  if (colorTarget === "bg") { BG.color = hex; BG.mode = "color"; applyBg(); }
+  else applyColor(hex);
 }
 
-document.querySelectorAll(".sw").forEach((s) => (s.onclick = () => applyColor(s.dataset.c)));
-$("customColor").oninput = (e) => applyColor(e.target.value);
+document.querySelectorAll(".sw").forEach((s) => (s.onclick = () => pickColor(s.dataset.c)));
+$("customColor").oninput = (e) => pickColor(e.target.value);
 $("matSelect").onchange = syncSwatchState;
 $("resetColor").onclick = () => {
   [...texRecs.keys()].forEach(removeTex);
@@ -1610,7 +1637,7 @@ renderMeasureList();
 /* ------------------------------------------------------------------
    Secondo prodotto nella stessa scena
 ------------------------------------------------------------------- */
-const second = { entry: null, obj: null, loader: null, bar: null };
+const second = { entry: null, obj: null, loader: null, bar: null, selected: false };
 
 function getLoader() {                         // un <model-viewer> nascosto che serve solo a leggere il file
   if (!second.loader) {
@@ -1690,7 +1717,7 @@ function clearSecond() {
   if (second.obj && sc) { sc.target.remove(second.obj); sc.queueRender(); }
   second.obj = null;
   if (gz.tc) { gz.tc.detach(); gz.dragging = false; }
-  $("modeBar").hidden = true;
+  second.selected = false; $("ctl").hidden = true;
   hideSbar();
   $("sTools").hidden = true;
 }
@@ -1716,19 +1743,22 @@ async function loadSecond(i) {
     const sc2 = threeScene(v);
     if (!sc2 || !sc2.model) throw new Error("scena non raggiungibile");
     if (second.entry !== entry) return;        // nel frattempo è stato scelto altro
-    second.obj = sc2.model.clone(true);
+    // il prodotto sta dentro un contenitore con l'origine al CENTRO del suo ingombro:
+    // così i comandi 3D (e la rotazione, e la scala) sono centrati sul prodotto
+    const inner = sc2.model.clone(true);
+    const root = new sc.target.constructor();
+    root.add(inner); root.updateMatrixWorld(true);
+    const ctr = new sc.boundingBox.constructor().setFromObject(inner).getCenter(new sc.size.constructor());
+    inner.position.sub(ctr); root.updateMatrixWorld(true);
+    second.obj = root;
     sc.target.add(second.obj);
     placeSecond(); frameBoth(); updateSecondInfo();
     $("sTools").hidden = false;
-    if (await ensureGizmo()) {
-      gz.tc.attach(second.obj); gz.tc.setMode(gz.mode); syncGizmo();
-      $("modeBar").hidden = false;
-    } else {
-      showSbar();                                   // ripiego: barra di pulsanti
-      toast("Non riesco a caricare i comandi 3D: uso i pulsanti semplici", 3500);
-    }
+    setSecondSelected(false);                      // i comandi restano nascosti finché non si clicca il prodotto
+    syncScaleUI();
+    if (!(await ensureGizmo())) toast("Non riesco a caricare i comandi 3D: uso i pulsanti semplici", 3500);
+    else toast("Secondo prodotto aggiunto: cliccalo per spostarlo, ruotarlo o scalarlo", 3200);
     sc.queueRender();
-    toast("Secondo prodotto aggiunto", 1800);
   } catch (err) {
     console.error(err); clearSecond(); second.entry = null; renderSecondList();
     toast("Non riesco ad aggiungere questo prodotto (" + String(err.message || err).slice(0, 80) + ")", 4000);
@@ -1761,7 +1791,7 @@ function moveSecond(act) {
   else if (act === "szout") o.scale.multiplyScalar(1 / 1.02);
   else if (act === "ground") { o.updateMatrixWorld(true); const bx = boxes(); if (bx) { const pb = new bx.Box3().setFromObject(o, true); o.position.y += bx.b1.min.y - pb.min.y; } }
   o.updateMatrixWorld(true);
-  sc.queueRender(); updateSecondInfo(); updateSbar();
+  sc.queueRender(); updateSecondInfo(); updateSbar(); syncScaleUI();
 }
 
 function bindHold(btn, fn) {
@@ -1799,21 +1829,59 @@ async function ensureGizmo() {
   }
   return gz.loading;
 }
-function syncGizmo() {                          // visibili solo se c'è un secondo prodotto, non si sta misurando e non si è in AR
+function syncGizmo() {                          // visibili solo se il secondo prodotto è selezionato, non si sta misurando e non si è in AR
+  $("ctl").hidden = !(second.selected && !measureOn);
   if (!gz.tc) return;
-  gz.tc.visible = !!second.obj && !measureOn && !document.body.classList.contains("in-ar");
+  gz.tc.visible = !!second.obj && second.selected && !measureOn && !document.body.classList.contains("in-ar");
   const sc = threeScene(); if (sc) sc.queueRender();
 }
+function setSecondSelected(on) {
+  on = !!on && !!second.obj;
+  if (on === second.selected) { if (on) syncScaleUI(); return; }
+  second.selected = on;
+  if (gz.tc) {
+    if (on) { gz.tc.attach(second.obj); gz.tc.setMode(gz.mode); }
+    else { gz.tc.detach(); gz.dragging = false; document.body.classList.remove("dragging-second"); }
+  }
+  if (on && !gz.tc) showSbar(); else hideSbar();
+  if (on) syncScaleUI();
+  syncGizmo();
+}
+function secondHit(x, y) {                       // il clic è caduto sul secondo prodotto?
+  const sc = threeScene(); if (!sc || !second.obj) return false;
+  let hit = null; try { hit = sc.hitFromPoint(sc.getNDC(x, y)); } catch (e) { return false; }
+  if (!hit) return false;
+  let o = hit.object; while (o && o !== second.obj) o = o.parent;
+  return o === second.obj;
+}
+
+/* barra Scala: da -100% (metà) a +100% (il doppio) rispetto alla misura di partenza */
+const scaleFactor = (v) => (v >= 0 ? 1 + v / 100 : 1 / (1 - v / 100));
+const scaleValue = (f) => (f >= 1 ? (f - 1) * 100 : -(1 / f - 1) * 100);
+const fmtPct = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(Math.round(v)) + "%";
+function syncScaleUI() {
+  const o = second.obj; if (!o) return;
+  const v = Math.max(-100, Math.min(100, Math.round(scaleValue(o.scale.x))));
+  $("secScale").value = v; $("scaleVal").textContent = fmtPct(v);
+}
+$("secScale").oninput = (e) => {
+  const o = second.obj, sc = threeScene(); if (!o || !sc) return;
+  const v = +e.target.value;
+  o.scale.setScalar(scaleFactor(v)); o.updateMatrixWorld(true);
+  $("scaleVal").textContent = fmtPct(v);
+  sc.queueRender(); updateSecondInfo(); updateSbar();
+};
+$("secScale").ondblclick = () => { $("secScale").value = 0; $("secScale").oninput({ target: $("secScale") }); };
 const gzPointer = (e) => {
   const r = viewer.getBoundingClientRect();
   return { x: ((e.clientX - r.left) / r.width) * 2 - 1, y: -((e.clientY - r.top) / r.height) * 2 + 1, button: e.button };
 };
 viewer.addEventListener("pointermove", (e) => {
-  if (!gz.tc || !second.obj || gz.dragging || measureOn || e.buttons) return;
+  if (!gz.tc || !second.obj || !second.selected || gz.dragging || measureOn || e.buttons) return;
   gz.tc.pointerHover(gzPointer(e));              // evidenzia la freccia / l'arco sotto il puntatore
 });
 viewer.addEventListener("pointerdown", (e) => {
-  if (!gz.tc || !second.obj || measureOn || !gz.tc.visible || !e.isPrimary || e.button > 0) return;
+  if (!gz.tc || !second.obj || !second.selected || measureOn || !gz.tc.visible || !e.isPrimary || e.button > 0) return;
   const p = gzPointer(e);
   gz.tc.pointerHover(p);
   if (!gz.tc.axis) return;                       // non si è su un comando: la vista si comporta come sempre
@@ -1912,13 +1980,10 @@ try {
 const lumOf = (hex) => { const n = parseInt(hex.slice(1), 16); return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; };
 
 function applyBg() {
-  document.querySelectorAll("[data-bg]").forEach((b) => b.classList.toggle("on", b.dataset.bg === BG.mode));
   document.querySelectorAll("[data-bgfit]").forEach((b) => b.classList.toggle("on", b.dataset.bgfit === BG.fit));
-  document.querySelectorAll(".bsw").forEach((b) => b.classList.toggle("active", b.dataset.c.toLowerCase() === BG.color.toLowerCase()));
-  $("bgColor").value = BG.color;
-  $("bgColorBox").hidden = BG.mode !== "color";
-  $("bgImageBox").hidden = BG.mode !== "image";
+  $("bgFitBox").hidden = !(BG.mode === "image" && BG.url);
   $("bgRemove").disabled = !BG.url;
+  refreshSwatches();
   let show = false, light = false;
   if (BG.mode === "color") {
     stageBg.style.cssText = `background:${BG.color}`; show = true; light = lumOf(BG.color) > 0.6;
@@ -1929,10 +1994,8 @@ function applyBg() {
   document.body.classList.toggle("bg-light", show && light);   // se lo sfondo è chiaro i testi diventano scuri
   try { localStorage.setItem("bg", JSON.stringify({ mode: BG.mode === "color" ? "color" : "default", color: BG.color, fit: BG.fit })); } catch (e) {}
 }
-document.querySelectorAll("[data-bg]").forEach((b) => (b.onclick = () => { BG.mode = b.dataset.bg; applyBg(); }));
 document.querySelectorAll("[data-bgfit]").forEach((b) => (b.onclick = () => { BG.fit = b.dataset.bgfit; applyBg(); }));
-document.querySelectorAll(".bsw").forEach((b) => (b.onclick = () => { BG.color = b.dataset.c; applyBg(); }));
-$("bgColor").oninput = (e) => { BG.color = e.target.value; applyBg(); };
+$("bgReset").onclick = () => { BG.mode = "default"; applyBg(); };
 $("bgLoad").onclick = () => $("bgInput").click();
 $("bgInput").onchange = async (e) => {
   const file = e.target.files[0]; e.target.value = ""; if (!file) return;
@@ -1947,7 +2010,7 @@ $("bgInput").onchange = async (e) => {
     BG.url = URL.createObjectURL(file); BG.mode = "image"; applyBg();
   } catch (err) { console.error(err); toast("Non riesco a usare questa immagine (servono JPG o PNG)"); }
 };
-$("bgRemove").onclick = () => { if (BG.url) URL.revokeObjectURL(BG.url); BG.url = null; applyBg(); };
+$("bgRemove").onclick = () => { if (BG.url) URL.revokeObjectURL(BG.url); BG.url = null; if (BG.mode === "image") BG.mode = "default"; applyBg(); };
 viewer.addEventListener("ar-status", (e) => {          // in AR lo sfondo della pagina non deve comparire
   const st = e.detail && e.detail.status;
   document.body.classList.toggle("in-ar", st === "session-started" || st === "object-placed");
@@ -1980,6 +2043,7 @@ function pickAt(x, y) {
     flashMaterial(colorable[ci]);
     toast("Componente: " + $("matSelect").options[ci].text, 1800);
     if (document.body.classList.contains("panel-hidden")) setPanel(true);
+    setColorTarget("product");
     $("colorDetails").open = true;
     $("colorSection").scrollIntoView({ block: "nearest", behavior: "smooth" });
     return;
@@ -2002,7 +2066,12 @@ viewer.addEventListener("pointerup", (e) => {
   if (!d || !viewer.model) return;
   if (e.target.closest && e.target.closest("[slot=ar-button]")) return;
   if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || performance.now() - d.t > 600) return;   // era una rotazione, non un clic
-  if (measureOn) mClick(e.clientX, e.clientY); else pickAt(e.clientX, e.clientY);
+  if (measureOn) { mClick(e.clientX, e.clientY); return; }
+  if (second.obj) {                                   // i comandi compaiono solo cliccando il secondo prodotto
+    if (secondHit(e.clientX, e.clientY)) { setSecondSelected(true); return; }
+    setSecondSelected(false);
+  }
+  pickAt(e.clientX, e.clientY);
 });
 
 /* ------------------------------------------------------------------
@@ -2010,6 +2079,7 @@ viewer.addEventListener("pointerup", (e) => {
 ------------------------------------------------------------------- */
 viewer.addEventListener("load", () => {
   if (closeAfterLoad) { setPanel(false); closeAfterLoad = false; }
+  document.body.classList.toggle("can-ar", !!viewer.canActivateAR);
   clearMeasures(); updateMeasureInfo(true); reseatSecond();
   buildMaterials();
   buildFlame();
@@ -2030,6 +2100,15 @@ $("autoRotate").onchange = (e) => e.target.checked ? viewer.setAttribute("auto-r
 $("shadowToggle").onchange = (e) => (viewer.shadowIntensity = e.target.checked ? 1 : 0);
 $("exposure").oninput = (e) => (viewer.exposure = +e.target.value);
 $("resetCam").onclick = () => { viewer.cameraOrbit = "auto auto auto"; viewer.cameraTarget = "auto auto auto"; viewer.fieldOfView = "auto"; };
+
+/* ------------------------------------------------------------------
+   Menu a schede: aprendone una, tutte le altre si chiudono
+------------------------------------------------------------------- */
+const allDetails = [...document.querySelectorAll(".panel details")];
+allDetails.forEach((d) => d.addEventListener("toggle", () => {
+  if (d.open) allDetails.forEach((o) => { if (o !== d) o.open = false; });
+}));
+setColorTarget("bg");
 </script>
 </body>
 </html>
