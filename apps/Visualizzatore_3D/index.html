@@ -6,7 +6,7 @@
 <title>Visualizzatore 3d</title>
 <meta name="theme-color" content="#071a38">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.163.0/build/three.module.js"}}</script>
-<meta name="app-version" content="1.11.1">
+<meta name="app-version" content="1.11.2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
@@ -588,7 +588,7 @@ const $ = (id) => document.getElementById(id);
 const viewer = $("viewer");
 
 /* Versione dell'app: da aggiornare a ogni modifica (numero.funzioni.correzioni) */
-const APP_VERSION = "1.11.1", APP_DATE = "2026-12-13";
+const APP_VERSION = "1.11.2", APP_DATE = "2026-12-13";
 $("appVer").textContent = "v" + APP_VERSION;
 $("appVer").title = "Versione " + APP_VERSION + " del " + APP_DATE;
 console.info("Visualizzatore 3d", APP_VERSION);
@@ -1620,7 +1620,7 @@ function updateMeasureInfo(auto) {
     $("mUnit").value = unitKey;
   }
   const k = cmPerUnit();
-  $("modelDims").textContent = `Ingombro: ${fmt1(d.x * k)} × ${fmt1(d.z * k)} × ${fmt1(d.y * k)} cm (larghezza × profondità × altezza)`;
+  $("modelDims").textContent = `Ingombro: ${fmt1(d.x * k)} × ${fmt1(d.z * k)} × ${fmt1(d.y * k)} cm`;
   $("mDims").textContent = `Dimensioni del prodotto: ${fmt1(d.x * k)} × ${fmt1(d.y * k)} × ${fmt1(d.z * k)} cm (larghezza × altezza × profondità). Se non ti sembrano giuste, cambia l'unità qui sopra.`;
 }
 
