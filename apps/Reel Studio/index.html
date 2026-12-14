@@ -128,11 +128,13 @@ canvas#preview{max-width:100%;max-height:calc(100vh - 360px);min-height:240px;bo
 .tlz button{width:28px;height:26px;border:1px solid var(--line);background:var(--p2);color:var(--ink);border-radius:7px;cursor:pointer;font-size:14px;padding:0}
 .tlz button.f{width:auto;padding:0 9px;font-size:12px}
 .tlz small{color:var(--mut);font-size:11px;min-width:34px;text-align:right}
+.ab{bottom:auto;height:20px;min-width:6px;cursor:pointer}.ab.sel{outline:1px solid #fff}
+#wave{margin-top:4px}
 </style>
 </head>
 <body>
 <header>
-  <div class="logo">R</div><h1>Reel Studio</h1><span class="ver" title="Versione">v1.3</span><p>Trasforma foto e video in reel e GIF</p>
+  <div class="logo">R</div><h1>Reel Studio</h1><span class="ver" title="Versione">v1.4</span><p>Trasforma foto e video in reel e GIF</p>
 </header>
 <main>
 <aside><fieldset id="settings">
@@ -196,18 +198,17 @@ canvas#preview{max-width:100%;max-height:calc(100vh - 360px);min-height:240px;bo
 </div></details>
 
 <details class="acc" id="secAudio"><summary><i>♪</i><b>Colonna sonora</b><small id="audioSub">Nessuna</small></summary><div class="body">
-  <div class="btns" style="margin-bottom:12px"><button class="btn w" id="aPick" type="button">Scegli un brano dal computer…</button></div>
-  <input id="aFile" type="file" accept="audio/*" hidden>
-  <canvas id="wave" width="640" height="56" hidden></canvas>
-  <div class="row">
-    <label>Volume<output id="aVo">100%</output><input id="aVol" class="s" type="range" min="0" max="100" value="100"></label>
-    <label>Inizia dal secondo<input id="aTrim" class="s" type="number" min="0" step="0.5" value="0"></label>
-    <label>Dissolvenza in entrata (s)<input id="aFi" class="s" type="number" min="0" step="0.5" value="1"></label>
-    <label>Dissolvenza in uscita (s)<input id="aFo" class="s" type="number" min="0" step="0.5" value="2"></label>
-    <label class="check"><input id="aLoop" class="s" type="checkbox" checked> Ripeti il brano se è più corto</label>
+  <div class="btns"><button class="btn p" id="aAdd" type="button">+ Aggiungi brano…</button></div>
+  <input id="aFile" type="file" accept="audio/*" multiple hidden>
+  <div class="chips" id="aList"></div>
+  <p class="hint" id="aHint">Carica uno o più brani dal computer. Per ognuno scegli quando inizia e finisce sulla timeline e da quale punto del brano partire.</p>
+  <div id="aEdit" hidden>
+    <p class="hint" id="aName" style="margin:0 0 6px"></p>
+    <canvas id="wave" width="640" height="56"></canvas>
+    <div class="row" id="aForm"></div>
+    <div class="btns"><button class="btn" id="aDup" type="button">Duplica</button><button class="btn" id="aDel" type="button" style="color:var(--bad)">Elimina</button></div>
   </div>
-  <div class="btns" style="margin-top:6px"><button class="btn" id="aDel" type="button" hidden>Rimuovi brano</button></div>
-  <p class="hint" style="margin-top:10px">Il brano viene incluso nel video esportato. Le GIF non hanno audio. L'audio originale dei video caricati non viene incluso.</p>
+  <p class="hint" style="margin-top:12px">I brani vengono inclusi nel video esportato e si sovrappongono se i loro intervalli si incrociano. Le GIF non hanno audio. L'audio originale dei video caricati non viene incluso.</p>
 </div></details>
 
 <details class="acc" id="secExpV"><summary><i>▶</i><b>Esporta video</b><small>MP4 · WebM</small></summary><div class="body">
@@ -270,7 +271,7 @@ const $ = id => document.getElementById(id);
 const canvas = $('preview'), ctx = canvas.getContext('2d');
 const items = [];            // {type, name, url, el, w, h, dur, thumb, prep, prepKey}
 const texts = []; let selT = -1, drag = null;
-const S = {}, A = {buf:null, name:'', vol:1, trim:0, fi:1, fo:2, loop:true, run:null};
+const S = {};
 let playing = false, playStart = 0, playOffset = 0, curT = 0, lastT = 0, busy = false, seekTok = 0;
 let vK = 1, gK = 1; const actual = {video:0, gif:0};
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
@@ -300,11 +301,9 @@ function readSettings(){
   S.vq = parseInt($('vq').value); S.vScale = parseFloat($('vScale').value) || 1; S.aBr = parseInt($('aBr').value) * 1000; S.vTarget = parseFloat($('vTarget').value) || 0;
   S.vW = Math.round(S.W * S.vScale / 2) * 2; S.vH = Math.round(S.H * S.vScale / 2) * 2;
   S.gifColors = parseInt($('gifCol').value); S.gifTol = parseInt($('gifOpt').value); S.gifW = parseInt($('gifW').value); S.gifFps = parseInt($('gifFps').value); S.gifLoop = $('gifLoop').checked;
-  A.vol = $('aVol').value / 100; A.trim = Math.max(0, parseFloat($('aTrim').value) || 0);
-  A.fi = Math.max(0, parseFloat($('aFi').value) || 0); A.fo = Math.max(0, parseFloat($('aFo').value) || 0); A.loop = $('aLoop').checked;
   S.durs = items.map(it => { if (it.type !== 'video') return it.o.dur || S.D; const [a, b] = vRange(it); return Math.min(b - a, it.o.dur || (it.o.vmode === 'range' ? Infinity : S.vmax)); });
   S.starts = []; let a = 0; S.durs.forEach(d => { S.starts.push(a); a += d; }); S.total = a;
-  S.bitrate = (S.vTarget && a > 0) ? Math.max(2e5, S.vTarget * 1048576 * 8 * .92 / a - (A.buf ? S.aBr : 0)) : S.vq * 1e6 * S.vScale * S.vScale;
+  S.bitrate = (S.vTarget && a > 0) ? Math.max(2e5, S.vTarget * 1048576 * 8 * .92 / a - (tracks.length ? S.aBr : 0)) : S.vq * 1e6 * S.vScale * S.vScale;
   if (canvas.width !== S.W || canvas.height !== S.H){ canvas.width = S.W; canvas.height = S.H; }
 }
 const total = () => S.total || 0;
@@ -731,37 +730,95 @@ $('presets').onclick = e => {
   fillForm(); textChanged();
 };
 
-/* ============ AUDIO ============ */
-function audioStop(){ if (A.run){ try { A.run.s.stop(); } catch(e){} A.run = null; } }
+/* ============ AUDIO (più brani) ============ */
+const tracks = []; let selA = -1, aRuns = [];
+const AFORM = [['start','Inizia sulla timeline al secondo','number'],['end','Finisce al secondo (0 = fino alla fine)','number'],['trim','Parti dal secondo del brano','number'],['vol','Volume','range',0,100,1],['fi','Dissolvenza in entrata (s)','number'],['fo','Dissolvenza in uscita (s)','number'],['loop','Ripeti il brano se è più corto','check']];
+$('aForm').innerHTML = AFORM.map(f => field(f).replace('data-k', 'data-a')).join('');
+const aEnd = (t, tot = total()) => t.end > t.start ? Math.min(t.end, tot) : tot;
+const aEff = t => { const e = aEnd(t); return t.loop ? e : Math.min(e, t.start + Math.max(0, t.buf.duration - t.trim)); };
+function audioStop(){ aRuns.forEach(r => { try { r.s.stop(); } catch(e){} }); aRuns = []; }
 function audioStart(dest, from){
-  audioStop(); if (!A.buf) return;
+  audioStop(); if (!tracks.length) return;
   const c = actx(); if (c.resume) c.resume();
-  const s = c.createBufferSource(), g = c.createGain(), now = c.currentTime, rem = Math.max(0, total() - from), v = A.vol;
-  s.buffer = A.buf; s.loop = A.loop;
-  const fiLeft = A.fi > 0 && from < A.fi ? A.fi - from : 0;
-  g.gain.setValueAtTime(fiLeft ? v * from / A.fi : v, now);
-  if (fiLeft) g.gain.linearRampToValueAtTime(v, now + fiLeft);
-  if (A.fo > 0){ const fs = Math.max(fiLeft, rem - A.fo); g.gain.setValueAtTime(v, now + fs); g.gain.linearRampToValueAtTime(0, now + Math.max(fs + .01, rem)); }
-  s.connect(g); g.connect(dest || c.destination);
-  const off = A.trim + from, d = A.buf.duration;
-  s.start(now, A.loop ? off % d : Math.min(off, d)); s.stop(now + rem + .05);
-  A.run = {s, g};
+  const T0 = c.currentTime - from;
+  tracks.forEach(t => {
+    const tS = t.start, tE = aEff(t); if (from >= tE - .02 || tE <= tS) return;
+    const v = t.vol / 100, d = t.buf.duration, begin = Math.max(from, tS), off = t.trim + (begin - tS);
+    if (!t.loop && off >= d) return;
+    const gAt = x => v * Math.min(t.fi > 0 ? clamp((x - tS) / t.fi, 0, 1) : 1, t.fo > 0 ? clamp((tE - x) / t.fo, 0, 1) : 1);
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = t.buf; s.loop = t.loop;
+    g.gain.setValueAtTime(gAt(begin), T0 + begin);
+    [tS + t.fi, tE - t.fo, tE].filter(x => x > begin && x <= tE).sort((a, b) => a - b).forEach(x => g.gain.linearRampToValueAtTime(gAt(x), T0 + x));
+    s.connect(g); g.connect(dest || c.destination);
+    s.start(Math.max(c.currentTime, T0 + begin), t.loop ? off % d : off); s.stop(T0 + tE + .05);
+    aRuns.push({ s, g });
+  });
 }
 function drawWave(){
-  const cv = $('wave'), g = cv.getContext('2d'), d = A.buf.getChannelData(0), n = cv.width, step = Math.floor(d.length / n);
+  const t = tracks[selA]; if (!t) return;
+  const cv = $('wave'), g = cv.getContext('2d'), d = t.buf.getChannelData(0), n = cv.width, step = Math.max(1, Math.floor(d.length / n));
   g.clearRect(0, 0, n, cv.height); g.fillStyle = '#8b5cff';
   for (let i = 0; i < n; i++){ let m = 0; for (let j = 0; j < step; j += 40) m = Math.max(m, Math.abs(d[i*step + j] || 0)); const h = Math.max(1, m * cv.height * .9); g.fillRect(i, (cv.height - h)/2, 1, h); }
+  const x = clamp(t.trim / t.buf.duration, 0, 1) * n;
+  g.fillStyle = 'rgba(13,15,20,.7)'; g.fillRect(0, 0, x, cv.height); g.fillStyle = '#fff'; g.fillRect(x, 0, 2, cv.height);
 }
-$('aPick').onclick = () => $('aFile').click();
+function fillAudioForm(){
+  const t = tracks[selA]; if (!t) return;
+  $('aName').textContent = `${t.name} · durata del brano ${fmtS(t.buf.duration)} s`;
+  $('aForm').querySelectorAll('[data-a]').forEach(el => {
+    const v = t[el.dataset.a];
+    if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
+    if (el.type === 'range') el.previousElementSibling.value = Math.round(v) + '%';
+  });
+  const en = $('aForm').querySelector('[data-a="end"]'); en.min = t.start; en.title = `Deve essere maggiore di ${fmtS(t.start)} (0 = fino alla fine)`;
+  drawWave();
+}
+function renderAudioUI(){
+  $('aList').innerHTML = tracks.map((t, i) => `<button class="chip ${i === selA ? 'on' : ''}" data-i="${i}" type="button">♪ ${esc(t.name)}</button>`).join('');
+  $('aEdit').hidden = selA < 0; $('aHint').hidden = tracks.length > 0;
+  $('audioSub').textContent = tracks.length ? `${tracks.length} ${tracks.length === 1 ? 'brano' : 'brani'}` : 'Nessuna';
+  if (selA >= 0) fillAudioForm();
+}
+function audioChanged(k){
+  actual.video = 0; renderTL(); updateMeters(); if (k === 'trim') drawWave();
+  if (playing) audioStart(null, curT);
+}
+$('aAdd').onclick = () => $('aFile').click();
 $('aFile').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try {
-    A.buf = await actx().decodeAudioData(await f.arrayBuffer()); A.name = f.name;
-    $('wave').hidden = false; drawWave(); $('aDel').hidden = false;
-    $('audioSub').textContent = f.name; redraw();
-  } catch(err){ alert('Impossibile leggere questo file audio.'); }
+  const files = [...e.target.files]; e.target.value = '';
+  for (const f of files){
+    try {
+      const buf = await actx().decodeAudioData(await f.arrayBuffer()), prev = tracks[tracks.length - 1];
+      let st = prev ? aEff(prev) : 0; if (!prev || st >= total() - .5) st = 0;
+      tracks.push({ name:f.name, buf, start:+st.toFixed(1), end:0, trim:0, vol:100, fi:1, fo:2, loop:tracks.length === 0 });
+      selA = tracks.length - 1;
+    } catch(err){ alert('Impossibile leggere questo file audio: ' + f.name); }
+  }
+  renderAudioUI(); audioChanged();
 };
-$('aDel').onclick = () => { audioStop(); A.buf = null; $('wave').hidden = true; $('aDel').hidden = true; $('audioSub').textContent = 'Nessuna'; redraw(); };
+$('aList').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; selA = +b.dataset.i; renderAudioUI(); renderTL(); };
+$('aForm').addEventListener('input', e => {
+  const k = e.target.dataset.a; if (!k || selA < 0) return;
+  const t = tracks[selA], el = e.target;
+  t[k] = el.type === 'checkbox' ? el.checked : Math.max(0, parseFloat(el.value) || 0);
+  if (el.type === 'range'){ t[k] = clamp(t[k], 0, 100); el.previousElementSibling.value = Math.round(t[k]) + '%'; }
+  if (k === 'trim') t.trim = Math.min(t.trim, Math.max(0, t.buf.duration - .1));
+  if (k === 'start'){
+    if (t.end > 0 && t.end <= t.start) t.end = +(t.start + 1).toFixed(1);
+    const en = $('aForm').querySelector('[data-a="end"]'); en.value = t.end; en.min = t.start;
+  }
+  audioChanged(k);
+});
+$('aForm').addEventListener('change', e => {
+  if (e.target.dataset.a !== 'end' || selA < 0) return;
+  const t = tracks[selA];
+  if (t.end > 0 && t.end < t.start + .1){ t.end = +(t.start + .1).toFixed(1); e.target.value = t.end; audioChanged('end'); }
+});
+$('aDup').onclick = () => { if (selA < 0) return; tracks.push({ ...tracks[selA] }); selA = tracks.length - 1; renderAudioUI(); audioChanged(); };
+$('aDel').onclick = () => {
+  if (selA < 0) return; tracks.splice(selA, 1); selA = tracks.length ? Math.min(selA, tracks.length - 1) : -1;
+  renderAudioUI(); audioChanged();
+};
 
 /* ============ STIMA PESO ============ */
 function holdKey(t, st){
@@ -777,7 +834,7 @@ function gifFrames(){
   for (let f = 0; f < F; f++){ const t = f / S.gifFps, k = holdKey(t, stateAt(t)); if (!(k && k === prev)) n++; prev = k; }
   return n;
 }
-const estVideo = () => (S.bitrate + (A.buf ? S.aBr : 0)) * total() / 8 * vK;
+const estVideo = () => (S.bitrate + (tracks.length ? S.aBr : 0)) * total() / 8 * vK;
 const estGif = () => { const gh = Math.round(S.gifW * S.H / S.W); const cF = {256:1, 128:.82, 64:.65, 32:.5, 16:.38}[S.gifColors] || 1, oF = S.gifTol < 0 ? 1 : S.gifTol === 0 ? .8 : S.gifTol <= 6 ? .6 : .45; return gifFrames() * S.gifW * gh * 0.4 * cF * oF * gK; };
 ['mV','mG'].forEach(id => $(id).innerHTML = `<div class="mt"><span>Peso del file${id==='mV'?' (stima massima)':' (stima)'}</span><b>–</b></div><div class="bar"><i></i><u hidden></u></div><div class="ticks"><span style="left:30%">1 MB</span><span style="left:60.6%">10 MB</span><span style="left:90.9%">100 MB</span></div><p></p>`);
 function meter(id, est, act){
@@ -791,8 +848,7 @@ function meter(id, est, act){
 function updateMeters(){
   const q = S.vq; $('vq').disabled = !!S.vTarget;
   $('vqo').textContent = S.vTarget ? 'automatica' : `${q} Mbps · ${q < 5 ? 'Bassa' : q < 10 ? 'Media' : q < 18 ? 'Alta' : 'Massima'}`;
-  $('vOut').textContent = `Uscita: ${S.vW}×${S.vH} px · video ${(S.bitrate / 1e6).toFixed(1).replace('.', ',')} Mbps${A.buf ? ' + audio ' + S.aBr / 1000 + ' kbps' : ''}${S.vScale < 1 && !S.vTarget ? ' (la qualità scala con la risoluzione)' : ''}`;
-  $('aVo').textContent = Math.round(A.vol * 100) + '%';
+  $('vOut').textContent = `Uscita: ${S.vW}×${S.vH} px · video ${(S.bitrate / 1e6).toFixed(1).replace('.', ',')} Mbps${tracks.length ? ' + audio ' + S.aBr / 1000 + ' kbps' : ''}${S.vScale < 1 && !S.vTarget ? ' (la qualità scala con la risoluzione)' : ''}`;
   if (!total()){ ['mV','mG'].forEach(id => { $(id).querySelector('b').textContent = '–'; $(id).querySelector('i').style.width = '0'; $(id).querySelector('p').textContent = 'Carica dei media per vedere il peso stimato.'; $(id).querySelector('u').hidden = true; }); return; }
   meter('mV', estVideo(), actual.video); meter('mG', estGif(), actual.gif);
 }
@@ -814,10 +870,15 @@ function renderTL(){
   const tot = total(), el = $('tl'), wrap = $('tlWrap');
   el.style.width = (tlZ * 100) + '%';
   if (!tot){ el.innerHTML = '<div class="empty">La timeline apparirà qui dopo aver caricato dei media</div>'; return; }
-  const pc = v => (v / tot * 100) + '%', pxs = (wrap.clientWidth || 600) * tlZ / tot;
+  const pc = v => (v / tot * 100) + '%', pxs = (wrap.clientWidth || 600) * tlZ / tot, lanes = [];
+  const bars = tracks.map((t, j) => {
+    const s0 = Math.min(t.start, tot), e0 = Math.min(aEff(t), tot); let L = lanes.findIndex(x => x <= s0 + 1e-6); if (L < 0){ L = lanes.length; lanes.push(0); } lanes[L] = e0;
+    return `<div class="ab${j === selA ? ' sel' : ''}" data-j="${j}" style="left:${pc(s0)};width:${pc(Math.max(.2, e0 - s0))};top:${L * 24 + 2}px">♪ ${esc(t.name)}</div>`;
+  });
+  const aH = Math.max(1, lanes.length) * 24;
   el.innerHTML = rulerHTML(tot, pxs) + '<div class="trk">' + items.map((it, k) => `<div class="clip${items[k]===selObj?' sel':''}" data-k="${k}" style="left:${pc(S.starts[k])};width:${pc(S.durs[k])};background-image:url('${it.thumb}')"><span>${it.type==='video' ? '▶ ' : ''}${fmtS(S.durs[k])}s</span></div>`).join('') + '</div>'
     + '<div class="trk t">' + texts.map((T, i) => { const e = endOf(T, tot); return `<div class="tb ${i===selT?'sel':''}" data-i="${i}" style="left:${pc(Math.min(T.start, tot))};width:${pc(Math.max(.25, Math.min(e, tot) - Math.min(T.start, tot)))}">${esc(T.text.split('\n')[0])}</div>`; }).join('') + '</div>'
-    + '<div class="trk a" title="Clicca per aprire le impostazioni della colonna sonora">' + (A.buf ? `<div class="ab" style="width:${pc(Math.min(tot, A.loop ? tot : Math.max(0, A.buf.duration - A.trim)))}">♪ ${esc(A.name)}</div>` : '<div class="ab0">♪ Clicca per aggiungere una colonna sonora</div>') + '</div><div id="ph"></div>';
+    + `<div class="trk a" style="height:${aH}px" title="Clicca per aprire le impostazioni della colonna sonora">` + (tracks.length ? bars.join('') : '<div class="ab0">♪ Clicca per aggiungere una colonna sonora</div>') + '</div><div id="ph"></div>';
   updateTime();
 }
 function setZoom(z){
@@ -863,7 +924,7 @@ let tlDrag = false;
 const tlSeek = e => { const r = $('tl').getBoundingClientRect(); goTo((e.clientX - r.left) / r.width * total()); };
 $('tl').addEventListener('pointerdown', e => {
   const c = e.target.closest('.clip'); if (c) selectItem(items[+c.dataset.k], true);
-  if (e.target.closest('.trk.a')) $('secAudio').open = true;
+  if (e.target.closest('.trk.a')){ const ab = e.target.closest('.ab'); if (ab){ selA = +ab.dataset.j; renderAudioUI(); renderTL(); } $('secAudio').open = true; }
   const b = e.target.closest('.tb'); if (b){ selT = +b.dataset.i; renderChips(); fillForm(); $('secText').open = true; }
   tlDrag = true; $('tl').setPointerCapture(e.pointerId); tlSeek(e);
 });
@@ -893,7 +954,7 @@ const stamp = () => { const d = new Date(), z = n => String(n).padStart(2,'0'); 
 function showResult(blob, name, kind, poster){
   const url = URL.createObjectURL(blob), r = $('result' + EXK); r.innerHTML = '';
   const el = document.createElement(kind === 'video' ? 'video' : 'img'); el.src = url;
-  if (kind === 'video'){ el.controls = true; el.loop = true; el.muted = !A.buf; el.autoplay = true; el.playsInline = true; }
+  if (kind === 'video'){ el.controls = true; el.loop = true; el.muted = !tracks.length; el.autoplay = true; el.playsInline = true; }
   const a = document.createElement('a'); a.href = url; a.download = name; a.textContent = `Scarica ${name} (${fmtMB(blob.size)})`;
   if (kind === 'gif' && poster){
     let on = true; const row = document.createElement('div'); row.className = 'btns'; const b = document.createElement('button');
@@ -930,7 +991,7 @@ $('btnVideo').onclick = async () => {
     if (scaled){ oc = document.createElement('canvas'); oc.width = S.vW; oc.height = S.vH; og = oc.getContext('2d'); }
     const render = t => { drawFrame(og, t, oc.width, oc.height); if (scaled) ctx.drawImage(oc, 0, 0, S.W, S.H); };
     const stream = oc.captureStream(S.fps); let dest = null;
-    if (A.buf){ dest = actx().createMediaStreamDestination(); dest.stream.getAudioTracks().forEach(tk => stream.addTrack(tk)); }
+    if (tracks.length){ dest = actx().createMediaStreamDestination(); dest.stream.getAudioTracks().forEach(tk => stream.addTrack(tk)); }
     const rec = new MediaRecorder(stream, { mimeType:mime, videoBitsPerSecond:Math.round(S.bitrate), audioBitsPerSecond:S.aBr });
     const chunks = []; rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
     const stopped = new Promise(r => rec.onstop = r), tot = total();
@@ -1135,7 +1196,7 @@ class GifEncoder {
 }
 
 /* ============ AVVIO ============ */
-renderChips(); readSettings(); renderTL(); updateMeters(); redraw();
+renderChips(); renderAudioUI(); readSettings(); renderTL(); updateMeters(); redraw();
 </script>
 </body>
 </html>
