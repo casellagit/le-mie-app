@@ -52,7 +52,9 @@
   .empty{font-size:12px;color:var(--muted);padding:10px 2px}
   #viewport{flex:1;position:relative;min-width:0;background:#1b2129}
   #canvas{display:block;width:100%;height:100%;outline:none;touch-action:none}
-  #toolbar{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;background:rgba(20,25,32,.9);border:1px solid var(--line2);border-radius:10px;padding:4px;gap:4px;z-index:5}
+  #toolbar{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;background:rgba(20,25,32,.9);border:1px solid var(--line2);border-radius:10px;padding:4px;gap:4px;z-index:5;width:max-content;max-width:calc(100vw - 16px)}
+  .tgroup{display:flex;gap:2px}
+  .tsep{width:1px;align-self:stretch;background:var(--line2);margin:2px}
   .seg{border:none;background:transparent;color:var(--muted);padding:7px 18px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer}
   .seg:hover{color:var(--text)}
   .seg.active{background:var(--accent);color:#07222f}
@@ -68,6 +70,7 @@
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}
   .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:7px}
   .btncol{display:flex;flex-direction:column;gap:6px}
+  #toGround{margin-top:7px}
   .small{font-size:11.5px;line-height:1.6}
   code{background:#12171d;border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:11px}
   @media (max-width: 860px){
@@ -75,12 +78,16 @@
     #btnLibrary{left:12px}
     #btnInspector{right:12px}
     #toolbar{top:12px}
+    .seg{padding:6px 10px;font-size:12px}
     #banner{top:100px}
     #library,#inspector{position:absolute;top:0;bottom:0;width:min(290px,84vw);transition:transform .2s ease;box-shadow:0 0 30px rgba(0,0,0,.45)}
     #library{left:0;border-right:1px solid var(--line);transform:translateX(-105%)}
     #inspector{right:0;border-left:1px solid var(--line);transform:translateX(105%)}
     #library.open,#inspector.open{transform:none}
     .panelClose{display:block}
+  }
+  @media (max-width: 420px){
+    .seg{padding:5px 6px;font-size:11px}
   }
 </style>
 </head>
@@ -103,15 +110,24 @@
     <h2>Libreria <span id="libCount"></span></h2>
     <div id="catalog"></div>
     <button id="clearLibrary" class="btn ghost sm">Svuota libreria</button>
+    <button id="restoreBase" class="btn ghost sm" hidden>Ripristina componenti base</button>
   </aside>
 
   <main id="viewport">
     <canvas id="canvas"></canvas>
     <button id="btnLibrary" class="panelBtn" title="Mostra o nascondi la libreria">Libreria</button>
     <button id="btnInspector" class="panelBtn" title="Mostra o nascondi le proprietà">Proprietà</button>
-    <div id="toolbar" role="group" aria-label="Vista">
-      <button class="seg active" data-view="plan" title="Vista ortogonale dall'alto (V)">Pianta</button>
-      <button class="seg" data-view="3d" title="Vista prospettica 3D (V)">Vista 3D</button>
+    <div id="toolbar">
+      <div class="tgroup" role="group" aria-label="Vista">
+        <button class="seg active" data-view="plan" title="Vista ortogonale dall'alto (V)">Pianta</button>
+        <button class="seg" data-view="3d" title="Vista prospettica 3D (V)">Vista 3D</button>
+      </div>
+      <span class="tsep" aria-hidden="true"></span>
+      <div class="tgroup" role="group" aria-label="Strumenti">
+        <button class="seg active" data-tool="translate" title="Sposta l'oggetto lungo X, Y e Z">Sposta</button>
+        <button class="seg" data-tool="rotate" title="Ruota l'oggetto attorno al suo centro">Ruota</button>
+        <button class="seg" data-tool="scale" title="Ridimensiona l'oggetto dal suo centro">Ridimensiona</button>
+      </div>
     </div>
     <div id="banner" hidden></div>
     <div id="toast" hidden></div>
@@ -126,9 +142,11 @@
       <div id="selProps" hidden>
         <div class="compname" id="selName"></div>
         <div class="row"><label for="posX">X</label><input id="posX" type="number" step="0.1" /></div>
+        <div class="row"><label for="posY">Altezza Y</label><input id="posY" type="number" step="0.1" min="0" /></div>
         <div class="row"><label for="posZ">Z</label><input id="posZ" type="number" step="0.1" /></div>
         <div class="row"><label for="rotY">Rotazione °</label><input id="rotY" type="number" step="15" /></div>
         <div class="row"><label for="scaleEl">Scala</label><input id="scaleEl" type="number" step="0.1" min="0.01" /></div>
+        <button id="toGround" class="btn sm" title="Riporta l'oggetto sul piano (Y = 0)" hidden>Appoggia a terra</button>
         <div class="grid3">
           <button id="rotL" class="btn sm" title="Ruota di 15° a sinistra">⟲ 15°</button>
           <button id="rotR" class="btn sm" title="Ruota di 15° a destra">⟳ 15°</button>
@@ -169,8 +187,8 @@
     <section>
       <h2>Comandi</h2>
       <p class="hint small">
-        <b>Pianta:</b> clicca un componente nella libreria e poi sul piano. Trascina gli oggetti per spostarli. Tasto destro o centrale per spostare la vista, rotella per lo zoom.<br />
-        <b>3D:</b> trascina per ruotare la vista, trascina un oggetto per spostarlo, tasto destro per spostare la vista.<br />
+        <b>Pianta:</b> clicca un componente nella libreria e poi sul piano. Trascina gli oggetti per spostarli sul piano. Tasto destro o centrale per spostare la vista, rotella per lo zoom.<br />
+        <b>3D:</b> trascina per ruotare la vista, tasto destro per spostare la vista. Con un oggetto selezionato, in alto scegli <b>Sposta</b>, <b>Ruota</b> o <b>Ridimensiona</b> e trascina le frecce o gli archi: in 3D la freccia verticale alza l'oggetto, <b>Appoggia a terra</b> lo riporta sul piano.<br />
         <b>V</b> cambia vista · <b>Esc</b> annulla · <b>Canc</b> elimina l'oggetto selezionato.
       </p>
     </section>
@@ -189,6 +207,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { ColladaLoader } from 'three/addons/loaders/ColladaLoader.js';
@@ -209,7 +228,10 @@ const noSel = document.getElementById('noSel');
 const selProps = document.getElementById('selProps');
 const selName = document.getElementById('selName');
 const posX = document.getElementById('posX');
+const posY = document.getElementById('posY');
 const posZ = document.getElementById('posZ');
+const toGroundBtn = document.getElementById('toGround');
+const restoreBaseBtn = document.getElementById('restoreBase');
 const rotYEl = document.getElementById('rotY');
 const scaleEl = document.getElementById('scaleEl');
 const snapEl = document.getElementById('snap');
@@ -256,6 +278,16 @@ controlsPlan.minZoom = 0.15;
 controlsPlan.maxZoom = 25;
 controlsPlan.zoomSpeed = 1.1;
 
+/* Gizmo di trasformazione: frecce per lo spostamento, archi per la
+   rotazione, maniglie per il ridimensionamento. Il gizmo non si aggancia
+   all'oggetto ma a un perno (pivot) che sta al centro dell'oggetto. */
+const tcontrols = new TransformControls(perspCam, canvas);
+tcontrols.setSize(0.85);
+tcontrols.enabled = false;
+scene.add(tcontrols);
+const pivot = new THREE.Object3D();
+scene.add(pivot);
+
 /* Luci */
 scene.add(new THREE.HemisphereLight(0xffffff, 0x444a55, 1.1));
 const sun = new THREE.DirectionalLight(0xffffff, 2.6);
@@ -293,6 +325,7 @@ scene.add(grid);
 const catalog = [];           // { id, name, ext, template, dims, builtin }
 const items = [];             // { id, compId, object }
 let view = 'plan';            // 'plan' | '3d'
+let tool = 'translate';       // 'translate' | 'rotate' | 'scale'
 let placeMode = null;         // id del componente da posizionare
 let selected = null;          // item selezionato
 let ghost = null;
@@ -304,8 +337,20 @@ selBox.visible = false;
 scene.add(selBox);
 
 const LS_KEY = 'composa3d-scene-v1';
+const BASE_KEY = 'composa3d-base-nascosti-v1';
 const DB_NAME = 'composa3d';
 const STORE = 'components';
+
+/* Componenti base eliminati dall'utente: restano nascosti anche dopo
+   un ricaricamento della pagina finché non li ripristina. */
+let hiddenBase = [];
+try {
+  const saved = JSON.parse(localStorage.getItem(BASE_KEY) || '[]');
+  if (Array.isArray(saved)) hiddenBase = saved;
+} catch (e) { /* nessun componente base nascosto */ }
+function saveHiddenBase() {
+  try { localStorage.setItem(BASE_KEY, JSON.stringify(hiddenBase)); } catch (e) { /* niente */ }
+}
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const snap = (v) => (snapStep > 0 ? Math.round(v / snapStep) * snapStep : v);
@@ -413,6 +458,7 @@ function buildBuiltins() {
     ['base-cilindro', 'Cilindro', new THREE.CylinderGeometry(0.4, 0.4, 1.2, 32), 0x79b39f],
   ];
   for (const [id, name, geo, color] of defs) {
+    if (hiddenBase.includes(id) || catalog.some(c => c.id === id)) continue;
     const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.05 }));
     const { template, dims } = normalizeModel(mesh);
     catalog.push({ id, name, ext: 'builtin', template, dims, builtin: true });
@@ -425,6 +471,7 @@ function buildBuiltins() {
 function renderCatalog() {
   catalogEl.innerHTML = '';
   libCount.textContent = catalog.length ? '(' + catalog.length + ')' : '';
+  restoreBaseBtn.hidden = hiddenBase.length === 0;
   if (!catalog.length) {
     const p = document.createElement('p');
     p.className = 'empty';
@@ -454,14 +501,12 @@ function renderCatalog() {
     meta.append(name, dims);
     card.append(badge, meta);
 
-    if (!comp.builtin) {
-      const del = document.createElement('button');
-      del.className = 'del';
-      del.title = 'Rimuovi dalla libreria';
-      del.textContent = '×';
-      del.addEventListener('click', (e) => { e.stopPropagation(); removeComponent(comp.id); });
-      card.append(del);
-    }
+    const del = document.createElement('button');
+    del.className = 'del';
+    del.title = 'Rimuovi dalla libreria';
+    del.textContent = '×';
+    del.addEventListener('click', (e) => { e.stopPropagation(); removeComponent(comp.id); });
+    card.append(del);
 
     card.addEventListener('click', () => startPlace(comp.id));
     card.addEventListener('keydown', (e) => {
@@ -481,11 +526,50 @@ function removeComponent(id) {
     }
   }
   const idx = catalog.findIndex(c => c.id === id);
-  if (idx >= 0) catalog.splice(idx, 1);
-  dbDelete(id).catch(() => {});
+  if (idx >= 0) {
+    const comp = catalog[idx];
+    catalog.splice(idx, 1);
+    if (comp.builtin) {
+      if (!hiddenBase.includes(id)) hiddenBase.push(id);
+      saveHiddenBase();
+    } else {
+      dbDelete(id).catch(() => {});
+    }
+  }
   saveScene();
   renderCatalog();
 }
+
+async function clearLibrary() {
+  if (!catalog.length) { toast('La libreria è già vuota.'); return; }
+  if (!window.confirm('Svuotare la libreria? Tutti i componenti verranno rimossi anche dalla scena.')) return;
+  setPlaceMode(null);
+  for (const it of items) scene.remove(it.object);
+  items.length = 0;
+  selectItem(null);
+  for (const comp of catalog) {
+    if (comp.builtin) {
+      if (!hiddenBase.includes(comp.id)) hiddenBase.push(comp.id);
+    } else {
+      try { await dbDelete(comp.id); } catch (e) { /* già rimosso */ }
+    }
+  }
+  saveHiddenBase();
+  catalog.length = 0;
+  saveScene();
+  renderCatalog();
+  toast('Libreria svuotata.');
+}
+
+document.getElementById('clearLibrary').addEventListener('click', clearLibrary);
+
+restoreBaseBtn.addEventListener('click', () => {
+  hiddenBase = [];
+  saveHiddenBase();
+  buildBuiltins();
+  renderCatalog();
+  toast('Componenti base ripristinati.');
+});
 
 async function addFiles(fileList) {
   const files = Array.from(fileList || []);
@@ -537,6 +621,7 @@ function setPlaceMode(compId) {
     banner.hidden = true;
   }
   renderCatalog();
+  syncGizmo();
 }
 
 function rebuildGhost() {
@@ -555,12 +640,12 @@ function rebuildGhost() {
 /* ------------------------------------------------------------------ */
 /* Oggetti nella scena                                                */
 /* ------------------------------------------------------------------ */
-function addItem(compId, x, z, rotY, scale, makeSelected) {
+function addItem(compId, x, z, rotY, scale, makeSelected, y = 0) {
   const comp = catalog.find(c => c.id === compId);
   if (!comp) return null;
   const object = comp.template.clone(true);
   object.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  object.position.set(x, 0, z);
+  object.position.set(x, Math.max(0, y), z);
   object.rotation.y = rotY;
   object.scale.setScalar(scale);
   const item = { id: uid(), compId, object };
@@ -592,6 +677,7 @@ function selectItem(item) {
     selBox.visible = false;
   }
   refreshInspector();
+  syncGizmo();
 }
 
 function refreshInspector() {
@@ -607,19 +693,147 @@ function refreshInspector() {
 function syncInspectorValues() {
   if (!selected) return;
   posX.value = fmtNum(selected.object.position.x);
+  posY.value = fmtNum(selected.object.position.y);
   posZ.value = fmtNum(selected.object.position.z);
   rotYEl.value = fmtNum(THREE.MathUtils.radToDeg(selected.object.rotation.y));
   scaleEl.value = fmtNum(selected.object.scale.x);
+  toGroundBtn.hidden = !(selected.object.position.y > 0.0005);
 }
 
 function updateSelBox() {
   if (selected && selBox.visible) selBox.setFromObject(selected.object);
+  toGroundBtn.hidden = !(selected && selected.object.position.y > 0.0005);
 }
 
 function afterTransform() {
   updateSelBox();
+  pivotToSelection();
   saveScene();
 }
+
+/* ------------------------------------------------------------------ */
+/* Gizmo: spostamento (X, Y, Z), rotazione, ridimensionamento         */
+/* ------------------------------------------------------------------ */
+const gizmoStart = {
+  pos: new THREE.Vector3(),
+  quat: new THREE.Quaternion(),
+  scale: 1,
+  center: new THREE.Vector3(),
+};
+let gizmoActive = false;
+
+function centerOf(obj) {
+  obj.updateMatrixWorld(true);
+  return new THREE.Box3().setFromObject(obj).getCenter(new THREE.Vector3());
+}
+
+/* Aggancia il gizmo al centro dell'oggetto selezionato. */
+function syncGizmo() {
+  const show = !!selected && !placeMode;
+  tcontrols.enabled = show;
+  if (!show) {
+    if (tcontrols.object) tcontrols.detach();
+    return;
+  }
+  pivot.position.copy(centerOf(selected.object));
+  pivot.quaternion.identity();
+  pivot.scale.set(1, 1, 1);
+  pivot.updateMatrixWorld(true);
+  if (tcontrols.object !== pivot) tcontrols.attach(pivot);
+  updateToolAxes();
+}
+
+/* Riporta il gizmo sul centro dell'oggetto dopo una modifica esterna. */
+function pivotToSelection() {
+  if (!selected || tcontrols.object !== pivot || tcontrols.dragging) return;
+  pivot.position.copy(centerOf(selected.object));
+  pivot.quaternion.identity();
+  pivot.scale.set(1, 1, 1);
+  pivot.updateMatrixWorld(true);
+}
+
+/* In pianta si sposta e si ridimensiona solo sul piano: niente maniglia Y. */
+function updateToolAxes() {
+  const plan = view === 'plan';
+  if (tcontrols.mode === 'rotate') {
+    tcontrols.showX = false;
+    tcontrols.showY = true;
+    tcontrols.showZ = false;
+  } else {
+    tcontrols.showX = true;
+    tcontrols.showY = !plan;
+    tcontrols.showZ = true;
+  }
+}
+
+function setTool(name) {
+  tool = (name === 'rotate' || name === 'scale') ? name : 'translate';
+  tcontrols.setMode(tool);
+  for (const b of toolButtons) b.classList.toggle('active', b.dataset.tool === tool);
+  updateToolAxes();
+}
+
+tcontrols.addEventListener('mouseDown', () => {
+  if (!selected) return;
+  const obj = selected.object;
+  gizmoStart.pos.copy(obj.position);
+  gizmoStart.quat.copy(obj.quaternion);
+  gizmoStart.scale = obj.scale.x;
+  gizmoStart.center.copy(pivot.position);
+  gizmoActive = true;
+});
+
+tcontrols.addEventListener('objectChange', () => {
+  if (!selected || !gizmoActive) return;
+  const obj = selected.object;
+  const s = gizmoStart;
+
+  if (tcontrols.mode === 'translate') {
+    let nx = s.pos.x + (pivot.position.x - s.center.x);
+    let ny = s.pos.y + (pivot.position.y - s.center.y);
+    let nz = s.pos.z + (pivot.position.z - s.center.z);
+    if (snapStep > 0) { nx = snap(nx); ny = snap(ny); nz = snap(nz); }
+    ny = Math.max(0, ny); // mai sotto il piano
+    obj.position.set(nx, ny, nz);
+    pivot.position.set(s.center.x + nx - s.pos.x, s.center.y + ny - s.pos.y, s.center.z + nz - s.pos.z);
+
+  } else if (tcontrols.mode === 'rotate') {
+    // Rotazione attorno al centro dell'oggetto.
+    const dq = pivot.quaternion.clone();
+    obj.quaternion.copy(dq).multiply(s.quat).normalize();
+    const off = s.pos.clone().sub(s.center).applyQuaternion(dq);
+    obj.position.copy(s.center).add(off);
+
+  } else {
+    // Ridimensionamento proporzionale attorno al centro dell'oggetto.
+    const ps = pivot.scale;
+    const dx = Math.abs(ps.x - 1), dy = Math.abs(ps.y - 1), dz = Math.abs(ps.z - 1);
+    let f = dx >= dy && dx >= dz ? ps.x : (dy >= dz ? ps.y : ps.z);
+    f = Math.max(0.01, f);
+    const ns = Math.min(s.scale * f, 10000);
+    f = ns / s.scale;
+    obj.scale.setScalar(ns);
+    const off = s.pos.clone().sub(s.center).multiplyScalar(f);
+    const rawY = s.center.y + off.y;
+    obj.position.set(s.center.x + off.x, Math.max(0, rawY), s.center.z + off.z);
+    pivot.position.set(s.center.x, s.center.y + (obj.position.y - rawY), s.center.z);
+  }
+
+  updateSelBox();
+  syncInspectorValues();
+});
+
+tcontrols.addEventListener('dragging-changed', (e) => {
+  if (e.value) {
+    controls3D.enabled = false;
+    controlsPlan.enabled = false;
+    return;
+  }
+  gizmoActive = false;
+  setControlsEnabled(true);
+  afterTransform();
+  syncInspectorValues();
+});
 
 /* ------------------------------------------------------------------ */
 /* Puntatore: selezione, spostamento, posizionamento                  */
@@ -657,6 +871,7 @@ function pickItem(e) {
 function setControlsEnabled(on) {
   controls3D.enabled = on && view === '3d';
   controlsPlan.enabled = on && view === 'plan';
+  tcontrols.enabled = on && !!selected && !placeMode;
 }
 
 let dragging = false;
@@ -670,20 +885,26 @@ window.addEventListener('pointerdown', (e) => {
   if (e.target !== canvas) return;
   closePanels();
   if (e.button !== 0) return;
-  downInfo = { x: e.clientX, y: e.clientY, moved: false };
-  if (placeMode) return;
+  if (placeMode) { downInfo = { x: e.clientX, y: e.clientY, moved: false }; return; }
+  // Se il puntatore è su una maniglia del gizmo, lascia fare a TransformControls.
+  if (tcontrols.enabled && tcontrols.axis !== null) return;
   const hit = pickItem(e);
-  if (hit) {
+  if (!hit) { downInfo = { x: e.clientX, y: e.clientY, moved: false }; return; }
+  const gp = groundPoint(e);
+  if (!gp) return;
+  const info = { x: e.clientX, y: e.clientY, moved: false };
+  downInfo = info;
+  // Con il touch il gizmo rivendica il puntatore solo dopo questo evento:
+  // aspetta la fine dell'evento prima di iniziare a trascinare l'oggetto.
+  queueMicrotask(() => {
+    if (downInfo !== info || tcontrols.dragging || !items.includes(hit)) return;
     selectItem(hit);
-    const gp = groundPoint(e);
-    if (gp) {
-      dragOffset.set(hit.object.position.x - gp.x, 0, hit.object.position.z - gp.z);
-      dragging = true;
-      setControlsEnabled(false);
-      controlsOff = true;
-      canvas.style.cursor = 'grabbing';
-    }
-  }
+    dragOffset.set(hit.object.position.x - gp.x, 0, hit.object.position.z - gp.z);
+    dragging = true;
+    setControlsEnabled(false);
+    controlsOff = true;
+    canvas.style.cursor = 'grabbing';
+  });
 }, true);
 
 window.addEventListener('pointermove', (e) => {
@@ -711,6 +932,7 @@ window.addEventListener('pointermove', (e) => {
     if (gp) {
       selected.object.position.x = snap(gp.x + dragOffset.x);
       selected.object.position.z = snap(gp.z + dragOffset.z);
+      pivotToSelection();
       updateSelBox();
       syncInspectorValues();
     }
@@ -762,9 +984,17 @@ function onNumInput(input, apply) {
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
 }
 onNumInput(posX, (it, v) => { it.object.position.x = v; });
+onNumInput(posY, (it, v) => { it.object.position.y = Math.max(0, v); });
 onNumInput(posZ, (it, v) => { it.object.position.z = v; });
 onNumInput(rotYEl, (it, v) => { it.object.rotation.y = THREE.MathUtils.degToRad(v); });
 onNumInput(scaleEl, (it, v) => { if (v > 0) it.object.scale.setScalar(Math.min(v, 10000)); });
+
+toGroundBtn.addEventListener('click', () => {
+  if (!selected) return;
+  selected.object.position.y = 0;
+  syncInspectorValues();
+  afterTransform();
+});
 
 function rotateSelected(deg) {
   if (!selected) return;
@@ -779,10 +1009,8 @@ document.getElementById('rot90').addEventListener('click', () => rotateSelected(
 document.getElementById('dup').addEventListener('click', () => {
   if (!selected) return;
   const src = selected;
-  const copy = addItem(src.compId, src.object.position.x, src.object.position.z, src.object.rotation.y, src.object.scale.x, false);
+  const copy = addItem(src.compId, src.object.position.x + 1, src.object.position.z, src.object.rotation.y, src.object.scale.x, false, src.object.position.y);
   if (!copy) return;
-  copy.object.position.x += 1;
-  copy.object.position.z += 0;
   selectItem(copy);
   saveScene();
 });
@@ -818,15 +1046,20 @@ document.getElementById('btnInspector').addEventListener('click', () => {
 });
 for (const b of document.querySelectorAll('.panelClose')) b.addEventListener('click', closePanels);
 
-const viewButtons = Array.from(document.querySelectorAll('.seg'));
+const viewButtons = Array.from(document.querySelectorAll('.seg[data-view]'));
+const toolButtons = Array.from(document.querySelectorAll('.seg[data-tool]'));
 function setView(v) {
   view = v === '3d' ? '3d' : 'plan';
   if (ghost) ghost.visible = false;
-  controls3D.enabled = (view === '3d') && !dragging;
-  controlsPlan.enabled = (view === 'plan') && !dragging;
+  const free = !dragging && !tcontrols.dragging;
+  controls3D.enabled = (view === '3d') && free;
+  controlsPlan.enabled = (view === 'plan') && free;
+  tcontrols.camera = activeCamera();
+  updateToolAxes();
   for (const b of viewButtons) b.classList.toggle('active', b.dataset.view === view);
 }
 for (const b of viewButtons) b.addEventListener('click', () => setView(b.dataset.view));
+for (const b of toolButtons) b.addEventListener('click', () => setTool(b.dataset.tool));
 
 /* ------------------------------------------------------------------ */
 /* Salvataggio e progetto                                             */
@@ -839,6 +1072,7 @@ function saveScene() {
       const data = { items: items.map(it => ({
         compId: it.compId,
         x: it.object.position.x,
+        y: it.object.position.y,
         z: it.object.position.z,
         rotY: it.object.rotation.y,
         scale: it.object.scale.x,
@@ -854,7 +1088,7 @@ function restoreFromLocal() {
     if (!raw) return;
     const data = JSON.parse(raw);
     if (!data || !Array.isArray(data.items)) return;
-    for (const it of data.items) addItem(it.compId, +it.x || 0, +it.z || 0, +it.rotY || 0, +it.scale || 1, false);
+    for (const it of data.items) addItem(it.compId, +it.x || 0, +it.z || 0, +it.rotY || 0, +it.scale || 1, false, +it.y || 0);
   } catch (e) { console.warn('Ripristino scena non riuscito', e); }
 }
 
@@ -865,6 +1099,7 @@ function projectData() {
     items: items.map(it => ({
       compId: it.compId,
       x: Math.round(it.object.position.x * 1000) / 1000,
+      y: Math.round(it.object.position.y * 1000) / 1000,
       z: Math.round(it.object.position.z * 1000) / 1000,
       rotY: Math.round(it.object.rotation.y * 1000) / 1000,
       scale: Math.round(it.object.scale.x * 1000) / 1000,
@@ -897,7 +1132,7 @@ jsonInput.addEventListener('change', async () => {
     clearScene();
     let skipped = 0;
     for (const it of data.items) {
-      const ok = addItem(it.compId, +it.x || 0, +it.z || 0, +it.rotY || 0, +it.scale || 1, false);
+      const ok = addItem(it.compId, +it.x || 0, +it.z || 0, +it.rotY || 0, +it.scale || 1, false, +it.y || 0);
       if (!ok) skipped++;
     }
     saveScene();
