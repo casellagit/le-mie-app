@@ -53,6 +53,7 @@
   .card .dims{display:block;font-size:11px;color:var(--muted);margin-top:1px}
   .card .del{background:none;border:none;color:var(--muted);font-size:17px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:4px;flex:none}
   .card .del:hover{color:var(--danger);background:#3a2b2b}
+  #addFolderBtn{margin-top:6px}
   #clearLibrary{margin-top:12px}
   .empty{font-size:12px;color:var(--muted);padding:10px 2px}
   #viewport{flex:1;position:relative;min-width:0;background:#1b2129}
@@ -135,7 +136,11 @@
       + Aggiungi componenti
       <input type="file" id="fileInput" multiple accept=".glb,.gltf,.obj,.dae,.skp" hidden />
     </label>
-    <p class="hint">Formati: GLB (anche compressi con Draco), GLTF, OBJ, DAE. Puoi anche trascinare i file nella finestra. I file <b>.skp</b> non si leggono nel browser: esportali da SketchUp come GLB o OBJ.</p>
+    <label class="btn" id="addFolderBtn" title="Aggiungi una cartella intera: tutti i modelli GLB, GLTF, OBJ e DAE che contiene">
+      + Aggiungi cartella
+      <input type="file" id="folderInput" webkitdirectory directory multiple hidden />
+    </label>
+    <p class="hint">Formati: GLB (anche compressi con Draco), GLTF, OBJ, DAE. Puoi anche trascinare i file nella finestra. Con «Aggiungi cartella» carichi in una volta tutti i modelli di una cartella (anche le sottocartelle). I file <b>.skp</b> non si leggono nel browser: esportali da SketchUp come GLB o OBJ.</p>
     <p class="hint">I file possono essere in metri, centimetri, millimetri o pollici: all'aggiunta scegli l'unità del file, così i prodotti hanno tutti la stessa scala.</p>
     <h2>Libreria <span id="libCount"></span></h2>
     <div id="catalog"></div>
@@ -179,7 +184,7 @@
       <div class="row"><label for="pdfAuthor">Realizzato da</label><input id="pdfAuthor" type="text" maxlength="80" placeholder="Nome o studio" /></div>
       <button id="pdfShot" class="btn sm" type="button">Scatta foto della scena</button>
       <img id="pdfPhotoPrev" hidden alt="Anteprima della foto della scena" />
-      <p class="hint">Il PDF contiene l'intestazione (progetto, cliente, autore, data), la vista dei componenti dall'alto, la foto che scatti qui e l'elenco dei componenti nella scena con codici e quantità.</p>
+      <p class="hint">Il PDF contiene l'intestazione (progetto, cliente, autore, data), la vista dei componenti dall'alto con numeri in cerchietto, la foto che scatti qui e l'elenco dei componenti con numero, codice, quantità e misure. I componenti ridimensionati sono segnati con «*speciale» e le nuove misure.</p>
       <button id="pdfMake" class="btn sm primary" type="button">Crea PDF</button>
     </div>
     <div id="banner" hidden></div>
@@ -316,7 +321,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 /* ------------------------------------------------------------------ */
 /* A ogni nuova versione dell'app aumenta APP_VERSION e aggiornala qui. */
 const APP_NAME = 'Composer 3D';
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.5.0';
 const vp = document.getElementById('viewport');
 const canvas = document.getElementById('canvas');
 const catalogEl = document.getElementById('catalog');
@@ -325,6 +330,7 @@ const banner = document.getElementById('banner');
 const toastEl = document.getElementById('toast');
 const dropHint = document.getElementById('dropHint');
 const fileInput = document.getElementById('fileInput');
+const folderInput = document.getElementById('folderInput');
 const noSel = document.getElementById('noSel');
 const selProps = document.getElementById('selProps');
 const selName = document.getElementById('selName');
@@ -991,20 +997,28 @@ restoreBaseBtn.addEventListener('click', () => {
 });
 
 let addingFiles = false;
-async function addFiles(fileList) {
+async function addFiles(fileList, opts) {
   if (addingFiles) return;
   addingFiles = true;
-  try { await addFilesNow(fileList); } finally { addingFiles = false; }
+  try { await addFilesNow(fileList, opts || {}); } finally { addingFiles = false; }
 }
-async function addFilesNow(fileList) {
+async function addFilesNow(fileList, opts = {}) {
   const files = Array.from(fileList || []);
+  const folder = !!opts.folder;
+  /* Con una cartella intera: ordine alfabetico, unità scelta in automatico
+     e niente finestre di dialogo per ogni file. */
+  if (folder) files.sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, 'it'));
+  let added = 0, skipped = 0, errors = 0, hasSkp = false;
   for (const file of files) {
     const ext = (file.name.split('.').pop() || '').toLowerCase();
+    if (file.name.startsWith('.') || file.name.startsWith('._')) { if (folder) { skipped++; continue; } }
     if (ext === 'skp') {
+      if (folder) { hasSkp = true; skipped++; continue; }
       toast('I file .skp non si leggono nel browser. In SketchUp apri File › Esporta › Modello 3D e salva in .glb o .obj, poi aggiungi quel file.', 8000);
       continue;
     }
     if (!['glb', 'gltf', 'obj', 'dae'].includes(ext)) {
+      if (folder) { skipped++; continue; }
       toast('Formato non supportato: ' + file.name + '. Usa GLB, GLTF, OBJ o DAE.', 6000);
       continue;
     }
@@ -1012,21 +1026,64 @@ async function addFilesNow(fileList) {
       const data = await file.arrayBuffer();
       const model = await parseModel(ext, data);
       const rawSize = measureModel(model);
-      if (!rawSize) { toast('Il file ' + file.name + ' non contiene geometria visibile.', 6000); continue; }
-      const unit = await askUnit(file.name, rawSize, ext);
-      if (!unit) { toast('Aggiunta annullata: ' + file.name, 3000); continue; }
+      if (!rawSize) {
+        if (folder) { errors++; continue; }
+        toast('Il file ' + file.name + ' non contiene geometria visibile.', 6000);
+        continue;
+      }
+      let unit;
+      if (folder) {
+        unit = ext === 'dae' ? 'm' : guessUnit(rawSize);
+      } else {
+        unit = await askUnit(file.name, rawSize, ext);
+        if (!unit) { toast('Aggiunta annullata: ' + file.name, 3000); continue; }
+      }
       const { template, dims } = normalizeModel(model, UNIT_TO_M[unit] || 1);
       const id = 'c-' + uid();
       const name = file.name.replace(/\.[^.]+$/, '');
       try { await dbPut({ id, name, ext, data, unit }); } catch (e) { console.warn('Salvataggio in IndexedDB non riuscito', e); }
       catalog.push({ id, name, ext, template, dims });
       renderCatalog();
-      toast('Aggiunto: ' + name + ' (' + fmtDims(dims) + ')');
+      added++;
+      if (!folder) toast('Aggiunto: ' + name + ' (' + fmtDims(dims) + ')');
     } catch (err) {
       console.error(err);
+      if (folder) { errors++; continue; }
       toast('Impossibile leggere ' + file.name + ': ' + ((err && err.message) || 'file non valido'), 6500);
     }
   }
+  if (folder) {
+    let msg = 'Cartella' + (opts.folderName ? ' «' + opts.folderName + '»' : '') + ': ' + (added ? 'aggiunti ' + added + ' componenti' : 'nessun componente aggiunto');
+    if (skipped) msg += '. File ignorati: ' + skipped;
+    if (errors) msg += '. File non leggibili: ' + errors;
+    if (hasSkp) msg += '. I file .skp non si leggono nel browser';
+    toast(msg + '.', 6500);
+  }
+}
+
+/* Legge ricorsivamente una cartella trascinata nella finestra. */
+function readEntry(entry) {
+  return new Promise((resolve) => {
+    if (!entry) { resolve([]); return; }
+    if (entry.isFile) {
+      entry.file((f) => resolve([f]), () => resolve([]));
+    } else if (entry.isDirectory) {
+      const reader = entry.createReader();
+      const all = [];
+      const next = () => {
+        reader.readEntries(async (batch) => {
+          if (!batch.length) {
+            const lists = await Promise.all(all.map(readEntry));
+            resolve(lists.flat());
+          } else {
+            all.push(...batch);
+            next();
+          }
+        }, () => resolve([]));
+      };
+      next();
+    } else resolve([]);
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -1760,6 +1817,14 @@ fileInput.addEventListener('change', () => {
   addFiles(fileInput.files);
   fileInput.value = '';
 });
+folderInput.addEventListener('change', () => {
+  const list = folderInput.files;
+  const first = list && list[0];
+  const rel = first && (first.webkitRelativePath || '');
+  const folderName = rel && rel.includes('/') ? rel.split('/')[0] : '';
+  addFiles(list, { folder: true, folderName });
+  folderInput.value = '';
+});
 
 let dragDepth = 0;
 window.addEventListener('dragenter', (e) => {
@@ -1781,9 +1846,22 @@ window.addEventListener('dragleave', (e) => {
 window.addEventListener('drop', (e) => {
   dragDepth = 0;
   dropHint.hidden = true;
-  if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
+  if (!e.dataTransfer) return;
+  const list = e.dataTransfer.files;
+  const dtItems = e.dataTransfer.items ? Array.from(e.dataTransfer.items) : [];
+  const entries = dtItems.map(it => (it.webkitGetAsEntry ? it.webkitGetAsEntry() : null)).filter(Boolean);
+  const dirEntry = entries.find(en => en.isDirectory);
+  if (dirEntry) {
+    e.preventDefault();
+    Promise.all(entries.map(readEntry)).then((lists) => {
+      const flat = lists.flat();
+      addFiles(flat, { folder: true, folderName: dirEntry.name });
+    });
+    return;
+  }
+  if (!list || !list.length) return;
   e.preventDefault();
-  addFiles(e.dataTransfer.files);
+  addFiles(list);
 });
 
 /* ------------------------------------------------------------------ */
@@ -2077,7 +2155,37 @@ pdfShot.addEventListener('click', () => {
    gli oggetti della scena, senza griglia e senza aiuti dell'editor. */
 const topCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 400);
 topCam.up.set(0, 0, -1);
-function captureTopView() {
+
+/* Cerchietti numerati sopra i componenti della vista dall'alto.
+   Il numero è lo stesso della riga dell'elenco nel PDF. */
+function drawTopNumbers(ctx, W, H, numByItem) {
+  const v = new THREE.Vector3();
+  const box = new THREE.Box3();
+  const R = 24;
+  for (const it of items) {
+    const num = numByItem.get(it.id);
+    if (!num) continue;
+    box.setFromObject(it.object);
+    const c = box.getCenter(new THREE.Vector3());
+    v.set(c.x, box.max.y + 0.02, c.z).project(topCam);
+    const x = (v.x * 0.5 + 0.5) * W;
+    const y = (-v.y * 0.5 + 0.5) * H;
+    ctx.beginPath();
+    ctx.arc(x, y, R, 0, Math.PI * 2);
+    ctx.fillStyle = '#1f6f99';
+    ctx.fill();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 30px Arial, Helvetica, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(num), x, y + 1.5);
+  }
+}
+
+function captureTopView(numByItem) {
   if (!items.length) return null;
   const box = new THREE.Box3();
   for (const it of items) box.expandByObject(it.object);
@@ -2100,12 +2208,58 @@ function captureTopView() {
   renderer.setPixelRatio(1);
   renderer.setSize(W, H, false);
   renderer.render(scene, topCam);
-  const url = renderer.domElement.toDataURL('image/jpeg', 0.92);
+  let url;
+  if (numByItem && numByItem.size) {
+    const tmp = document.createElement('canvas');
+    tmp.width = W; tmp.height = H;
+    const ctx = tmp.getContext('2d');
+    ctx.drawImage(renderer.domElement, 0, 0, W, H);
+    drawTopNumbers(ctx, W, H, numByItem);
+    url = tmp.toDataURL('image/jpeg', 0.92);
+  } else {
+    url = renderer.domElement.toDataURL('image/jpeg', 0.92);
+  }
   renderer.setPixelRatio(oldPR);
   resize();
   captureHelpersOn(prev);
   renderer.setAnimationLoop(animate);
   return url;
+}
+
+/* Righe dell'elenco PDF: solo componenti con nome "codice-Nome".
+   Gli elementi ridimensionati rispetto alle misure originali diventano
+   righe separate "speciali" con le nuove misure. Ogni riga ha un numero
+   progressivo, uguale al cerchietto nella vista dall'alto. */
+function buildPdfRows() {
+  const CODE_RE = /^\s*([0-9]+)\s*-\s*(\S.*?)\s*$/;
+  const rows = [];
+  const byKey = new Map();
+  let listed = 0;
+  for (const it of items) {
+    const comp = catalog.find(c => c.id === it.compId);
+    const m = comp ? CODE_RE.exec(String(comp.name || '')) : null;
+    if (!m) continue;
+    const sc = it.object.scale;
+    const special = Math.abs(sc.x - 1) > 0.005 || Math.abs(sc.y - 1) > 0.005 || Math.abs(sc.z - 1) > 0.005;
+    const key = it.compId + '|' + (special ? sc.x.toFixed(4) + ',' + sc.y.toFixed(4) + ',' + sc.z.toFixed(4) : '1');
+    let r = byKey.get(key);
+    if (!r) {
+      let base = comp.dims;
+      if (!base) {
+        const sz = new THREE.Box3().setFromObject(it.object).getSize(new THREE.Vector3());
+        base = { x: sz.x / sc.x, y: sz.y / sc.y, z: sz.z / sc.z };
+      }
+      const d = { x: base.x * sc.x, y: base.y * sc.y, z: base.z * sc.z };
+      r = { code: m[1], name: m[2], special, dims: fmtDims(d), qty: 0, items: [] };
+      byKey.set(key, r);
+      rows.push(r);
+    }
+    r.qty++;
+    r.items.push(it);
+    listed++;
+  }
+  rows.forEach((r, i) => { r.num = i + 1; });
+  return { rows, listed };
 }
 
 /* Libreria PDF (jsPDF) scaricata dalla stessa CDN di three.js,
@@ -2140,7 +2294,10 @@ async function makeProjectPdf() {
   pdfMake.disabled = true;
   try {
     const Ctor = await loadJsPDF();
-    const topUrl = captureTopView();
+    const { rows, listed } = buildPdfRows();
+    const numByItem = new Map();
+    rows.forEach(r => r.items.forEach(it => numByItem.set(it.id, r.num)));
+    const topUrl = captureTopView(numByItem);
     const doc = new Ctor({ orientation: 'portrait', unit: 'mm', format: 'a4' });
     const PW = 210, PH = 297, M = 16, W = PW - M * 2;
     const INK = [27, 33, 41], ACC = [31, 111, 153], MUTED = [108, 120, 134], SOFT = [241, 244, 248], BAND = [23, 33, 45];
@@ -2229,32 +2386,16 @@ async function makeProjectPdf() {
     }
 
     /* Elenco componenti: solo quelli con nome nel formato "codice-Nome".
-       Il codice è la parte numerica prima del "-"; il resto è nome/descrizione. */
-    const CODE_RE = /^\s*([0-9]+)\s*-\s*(\S.*?)\s*$/;
-    const rows = [];
-    const byComp = new Map();
-    let listed = 0;
-    for (const it of items) {
-      const comp = catalog.find(c => c.id === it.compId);
-      const m = comp ? CODE_RE.exec(String(comp.name || '')) : null;
-      if (!m) continue;
-      let r = byComp.get(it.compId);
-      if (!r) {
-        const sz = new THREE.Box3().setFromObject(it.object).getSize(new THREE.Vector3());
-        r = { code: m[1], name: m[2], dims: fmtDims({ x: sz.x, y: sz.y, z: sz.z }), qty: 0 };
-        byComp.set(it.compId, r);
-        rows.push(r);
-      }
-      r.qty++;
-      listed++;
-    }
+       Colonne: numero (uguale al cerchietto nella vista dall'alto),
+       codice, nome, dimensioni, quantità. */
     const drawTableHead = () => {
       doc.setFillColor(BAND[0], BAND[1], BAND[2]);
       doc.rect(M, y, W, 8, 'F');
       F('bold', 8.5, [255, 255, 255]);
-      doc.text('CODICE', M + 3, y + 5.3);
-      doc.text('COMPONENTE', M + 26, y + 5.3);
-      doc.text('DIMENSIONI', M + 102, y + 5.3);
+      doc.text('N°', M + 3, y + 5.3);
+      doc.text('CODICE', M + 15, y + 5.3);
+      doc.text('COMPONENTE', M + 37, y + 5.3);
+      doc.text('DIMENSIONI', M + 103, y + 5.3);
       doc.text('Q.TÀ', PW - M - 3, y + 5.3, { align: 'right' });
       y += 8;
     };
@@ -2269,8 +2410,13 @@ async function makeProjectPdf() {
       drawTableHead();
       rows.forEach((r, i) => {
         F('normal', 9.5, INK);
-        const lines = doc.splitTextToSize(r.name, 71).slice(0, 2);
-        const rh = Math.max(8.5, lines.length * 4.8 + 3.2);
+        const nameLines = doc.splitTextToSize(r.name, 63).slice(0, 2);
+        let specLines = [];
+        if (r.special) {
+          F('bold', 8.5, ACC);
+          specLines = ['*speciale', ...doc.splitTextToSize('Nuove misure: ' + r.dims, 63).slice(0, 2)];
+        }
+        const rh = Math.max(8.5, nameLines.length * 4.8 + specLines.length * 4.2 + 3.2);
         if (y + rh > PH - 16) { doc.addPage(); y = M + 2; drawTableHead(); }
         if (i % 2 === 1) {
           doc.setFillColor(SOFT[0], SOFT[1], SOFT[2]);
@@ -2278,10 +2424,16 @@ async function makeProjectPdf() {
         }
         const base = y + 5.5;
         F('bold', 9.5, ACC);
-        doc.text(clip(r.code, 20), M + 3, base);
+        doc.text(String(r.num), M + 3, base);
+        doc.text(clip(r.code, 19), M + 15, base);
         F('normal', 9.5, INK);
-        doc.text(lines, M + 26, base);
-        doc.text(clip(r.dims, 50), M + 102, base);
+        doc.text(nameLines, M + 37, base);
+        if (specLines.length) {
+          F('bold', 8.5, ACC);
+          doc.text(specLines, M + 37, base + nameLines.length * 4.8 + 0.2);
+        }
+        F('normal', 9.5, INK);
+        doc.text(clip(r.dims, 38), M + 103, base);
         F('bold', 9.5, INK);
         doc.text(String(r.qty), PW - M - 3, base, { align: 'right' });
         doc.setDrawColor(224, 229, 235);
