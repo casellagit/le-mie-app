@@ -316,7 +316,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 /* ------------------------------------------------------------------ */
 /* A ogni nuova versione dell'app aumenta APP_VERSION e aggiornala qui. */
 const APP_NAME = 'Composer 3D';
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 const vp = document.getElementById('viewport');
 const canvas = document.getElementById('canvas');
 const catalogEl = document.getElementById('catalog');
@@ -2228,60 +2228,72 @@ async function makeProjectPdf() {
       y += 14;
     }
 
-    /* Elenco componenti: uno per tipo, con codice, dimensioni e quantità. */
+    /* Elenco componenti: solo quelli con nome nel formato "codice-Nome".
+       Il codice è la parte numerica prima del "-"; il resto è nome/descrizione. */
+    const CODE_RE = /^\s*([0-9]+)\s*-\s*(\S.*?)\s*$/;
     const rows = [];
     const byComp = new Map();
+    let listed = 0;
     for (const it of items) {
+      const comp = catalog.find(c => c.id === it.compId);
+      const m = comp ? CODE_RE.exec(String(comp.name || '')) : null;
+      if (!m) continue;
       let r = byComp.get(it.compId);
       if (!r) {
-        const comp = catalog.find(c => c.id === it.compId);
         const sz = new THREE.Box3().setFromObject(it.object).getSize(new THREE.Vector3());
-        r = { name: comp ? comp.name : 'Componente', dims: fmtDims({ x: sz.x, y: sz.y, z: sz.z }), qty: 0 };
+        r = { code: m[1], name: m[2], dims: fmtDims({ x: sz.x, y: sz.y, z: sz.z }), qty: 0 };
         byComp.set(it.compId, r);
         rows.push(r);
       }
       r.qty++;
+      listed++;
     }
-    rows.forEach((r, i) => { r.code = 'C' + String(i + 1).padStart(2, '0'); });
     const drawTableHead = () => {
       doc.setFillColor(BAND[0], BAND[1], BAND[2]);
       doc.rect(M, y, W, 8, 'F');
       F('bold', 8.5, [255, 255, 255]);
       doc.text('CODICE', M + 3, y + 5.3);
-      doc.text('COMPONENTE', M + 24, y + 5.3);
+      doc.text('COMPONENTE', M + 26, y + 5.3);
       doc.text('DIMENSIONI', M + 102, y + 5.3);
       doc.text('Q.TÀ', PW - M - 3, y + 5.3, { align: 'right' });
       y += 8;
     };
     if (y + 6.5 + 8 + 9 > PH - 16) { doc.addPage(); y = M + 2; }
     sectionTitle('Elenco componenti nella scena');
-    drawTableHead();
-    rows.forEach((r, i) => {
-      F('normal', 9.5, INK);
-      const lines = doc.splitTextToSize(r.name, 73).slice(0, 2);
-      const rh = Math.max(8.5, lines.length * 4.8 + 3.2);
-      if (y + rh > PH - 16) { doc.addPage(); y = M + 2; drawTableHead(); }
-      if (i % 2 === 1) {
-        doc.setFillColor(SOFT[0], SOFT[1], SOFT[2]);
-        doc.rect(M, y, W, rh, 'F');
-      }
-      const base = y + 5.5;
-      F('bold', 9.5, ACC);
-      doc.text(r.code, M + 3, base);
-      F('normal', 9.5, INK);
-      doc.text(lines, M + 24, base);
-      doc.text(clip(r.dims, 50), M + 102, base);
+    if (!rows.length) {
+      F('italic', 10, MUTED);
+      const msg = doc.splitTextToSize('Nessun componente con codice nel nome. Per entrare nell\'elenco, il nome deve iniziare con un codice numerico seguito da "-" e dal nome del componente (esempio: 1234-Tavolo).', W);
+      doc.text(msg, M, y + 3);
+      y += msg.length * 4.6 + 8;
+    } else {
+      drawTableHead();
+      rows.forEach((r, i) => {
+        F('normal', 9.5, INK);
+        const lines = doc.splitTextToSize(r.name, 71).slice(0, 2);
+        const rh = Math.max(8.5, lines.length * 4.8 + 3.2);
+        if (y + rh > PH - 16) { doc.addPage(); y = M + 2; drawTableHead(); }
+        if (i % 2 === 1) {
+          doc.setFillColor(SOFT[0], SOFT[1], SOFT[2]);
+          doc.rect(M, y, W, rh, 'F');
+        }
+        const base = y + 5.5;
+        F('bold', 9.5, ACC);
+        doc.text(clip(r.code, 20), M + 3, base);
+        F('normal', 9.5, INK);
+        doc.text(lines, M + 26, base);
+        doc.text(clip(r.dims, 50), M + 102, base);
+        F('bold', 9.5, INK);
+        doc.text(String(r.qty), PW - M - 3, base, { align: 'right' });
+        doc.setDrawColor(224, 229, 235);
+        doc.setLineWidth(0.2);
+        doc.line(M, y + rh, PW - M, y + rh);
+        y += rh;
+      });
+      y += 3;
+      if (y + 7 > PH - 16) { doc.addPage(); y = M + 2; }
       F('bold', 9.5, INK);
-      doc.text(String(r.qty), PW - M - 3, base, { align: 'right' });
-      doc.setDrawColor(224, 229, 235);
-      doc.setLineWidth(0.2);
-      doc.line(M, y + rh, PW - M, y + rh);
-      y += rh;
-    });
-    y += 3;
-    if (y + 7 > PH - 16) { doc.addPage(); y = M + 2; }
-    F('bold', 9.5, INK);
-    doc.text('Totale componenti nella scena: ' + items.length, PW - M, y + 4, { align: 'right' });
+      doc.text('Totale componenti nell\'elenco: ' + listed, PW - M, y + 4, { align: 'right' });
+    }
 
     /* Piè di pagina con numero di pagina */
     const pages = doc.getNumberOfPages();
