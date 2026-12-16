@@ -89,6 +89,17 @@
   #toGround{margin-top:7px}
   .small{font-size:11.5px;line-height:1.6}
   code{background:#12171d;border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:11px}
+  #pdfCard{position:absolute;top:90px;right:12px;width:min(312px,calc(100vw - 24px));max-height:calc(100% - 112px);overflow-y:auto;background:rgba(26,32,40,.97);border:1px solid var(--line2);border-radius:12px;padding:14px;z-index:18;box-shadow:0 12px 36px rgba(0,0,0,.5)}
+  .pdfHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .pdfHead h2{margin:0}
+  .pdfClose{width:26px;height:26px;flex:none;border-radius:7px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);font-size:13px;line-height:1;cursor:pointer}
+  .pdfClose:hover{border-color:var(--accent)}
+  #pdfCard .row label{width:88px}
+  #pdfCard input[type=text]{flex:1;min-width:0;background:#12171d;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:12px}
+  #pdfCard input[type=text]:focus{outline:none;border-color:var(--accent)}
+  #pdfCard .btn{margin-top:8px}
+  #pdfPhotoPrev{display:block;width:100%;margin-top:8px;border:1px solid var(--line);border-radius:8px}
+  #pdfCard .hint{margin-top:8px}
   @media (max-width: 860px){
     .panelBtn{display:block}
     #btnLibrary{left:12px}
@@ -97,6 +108,7 @@
     .seg{padding:6px 8px}
     .seg svg{width:18px;height:18px}
     #banner{top:100px}
+    #pdfCard{top:104px;right:12px}
     #scaleOpts .seg{padding:6px 8px}
     #library,#inspector{position:absolute;top:0;bottom:0;width:min(290px,84vw);transition:transform .2s ease;box-shadow:0 0 30px rgba(0,0,0,.45)}
     #library{left:0;border-right:1px solid var(--line);transform:translateX(-105%)}
@@ -128,6 +140,7 @@
     <h2>Libreria <span id="libCount"></span></h2>
     <div id="catalog"></div>
     <button id="clearLibrary" class="btn ghost sm">Svuota libreria</button>
+    <button id="clearMemory" class="btn ghost sm danger" title="Cancella dal browser tutti i dati dell'app: componenti caricati, scena, immagine in pianta e dati del progetto">Svuota memoria</button>
     <button id="restoreBase" class="btn ghost sm" hidden>Ripristina componenti base</button>
   </aside>
 
@@ -153,6 +166,21 @@
       </div>
       <span class="tsep" id="arSep" aria-hidden="true" hidden></span>
       <button class="seg" id="arBtn" title="Realtà aumentata: mostra i prodotti nel mondo reale" aria-label="Realtà aumentata" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M12 8l4 2.2v3.6L12 16l-4-2.2v-3.6z"/></svg></button>
+      <span class="tsep" aria-hidden="true"></span>
+      <button class="seg" id="pdfBtn" title="Scheda progetto: crea un PDF con elenco componenti, vista dall'alto e foto della scena" aria-label="Scheda progetto PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></button>
+    </div>
+    <div id="pdfCard" hidden>
+      <div class="pdfHead">
+        <h2>Scheda progetto · PDF</h2>
+        <button id="pdfClose" class="pdfClose" type="button" title="Chiudi la scheda" aria-label="Chiudi la scheda">✕</button>
+      </div>
+      <div class="row"><label for="pdfName">Nome progetto</label><input id="pdfName" type="text" maxlength="80" placeholder="Es. Allestimento sala" /></div>
+      <div class="row"><label for="pdfClient">Cliente</label><input id="pdfClient" type="text" maxlength="80" placeholder="Nome del cliente" /></div>
+      <div class="row"><label for="pdfAuthor">Realizzato da</label><input id="pdfAuthor" type="text" maxlength="80" placeholder="Nome o studio" /></div>
+      <button id="pdfShot" class="btn sm" type="button">Scatta foto della scena</button>
+      <img id="pdfPhotoPrev" hidden alt="Anteprima della foto della scena" />
+      <p class="hint">Il PDF contiene l'intestazione (progetto, cliente, autore, data), la vista dei componenti dall'alto, la foto che scatti qui e l'elenco dei componenti nella scena con codici e quantità.</p>
+      <button id="pdfMake" class="btn sm primary" type="button">Crea PDF</button>
     </div>
     <div id="banner" hidden></div>
     <div id="toast" hidden></div>
@@ -231,6 +259,8 @@
         <b>3D:</b> trascina per ruotare la vista, tasto destro per spostare la vista. Con un oggetto selezionato, in alto scegli lo strumento <b>Sposta</b>, <b>Ruota</b> o <b>Ridimensiona</b> e trascina le frecce o gli archi: in 3D la freccia verticale alza l'oggetto, <b>Appoggia a terra</b> lo riporta sul piano. Con <b>Ridimensiona</b> scegli il lucchetto chiuso (<b>Vincolate</b>) per cambiare le tre dimensioni insieme oppure il lucchetto aperto (<b>Libere</b>) per cambiarne una sola.<br />
         <b>Pannelli:</b> con la ✕ chiudi la libreria o le proprietà e lasci più spazio alla scena; riaprile con i pulsanti <b>Libreria</b> e <b>Proprietà</b>.<br />
         <b>Realtà aumentata:</b> da smartphone premi il tasto AR in alto: inquadra il pavimento e tocca lo schermo per posizionare i prodotti, che mostrano la loro ombra sul pavimento.<br />
+        <b>Scheda progetto:</b> il tasto con il foglio in alto apre una scheda richiudibile: inserisci nome progetto, cliente e autore, scatta una foto della scena con <b>Scatta foto della scena</b> e premi <b>Crea PDF</b>. Il PDF contiene intestazione, vista dei componenti dall'alto, foto e elenco dei componenti con codici e quantità.<br />
+        <b>Memoria:</b> <b>Svuota memoria</b> nella libreria cancella dal browser componenti caricati, scena, immagine in pianta e dati del progetto.<br />
         <b>V</b> cambia vista · <b>Esc</b> annulla · <b>Canc</b> elimina l'oggetto selezionato.
       </p>
     </section>
@@ -286,7 +316,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 /* ------------------------------------------------------------------ */
 /* A ogni nuova versione dell'app aumenta APP_VERSION e aggiornala qui. */
 const APP_NAME = 'Composer 3D';
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 const vp = document.getElementById('viewport');
 const canvas = document.getElementById('canvas');
 const catalogEl = document.getElementById('catalog');
@@ -684,6 +714,27 @@ function planDelete() {
     tx.onerror = () => rej(tx.error);
   }));
 }
+/* Svuota tutto l'archivio del browser: componenti caricati e immagine in pianta. */
+function dbClearAll() {
+  return openDB().then(db => new Promise((res, rej) => {
+    const tx = db.transaction([STORE, PLAN_STORE], 'readwrite');
+    tx.objectStore(STORE).clear();
+    tx.objectStore(PLAN_STORE).clear();
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+    tx.onabort = () => rej(tx.error);
+  }));
+}
+/* Cancella l'archivio della versione precedente dell'app, se esiste:
+   senza questo, al ricaricamento i suoi componenti verrebbero ricopiati. */
+function deleteOldDB() {
+  return new Promise((res) => {
+    try {
+      const rq = indexedDB.deleteDatabase(OLD_DB_NAME);
+      rq.onsuccess = rq.onerror = rq.onblocked = () => res();
+    } catch (e) { res(); }
+  });
+}
 
 /* ------------------------------------------------------------------ */
 /* Caricamento e normalizzazione dei modelli                          */
@@ -900,6 +951,36 @@ async function clearLibrary() {
 }
 
 document.getElementById('clearLibrary').addEventListener('click', clearLibrary);
+
+/* Svuota memoria: cancella dal browser tutti i dati dell'app. */
+let clearingMemory = false;
+async function clearMemory() {
+  if (clearingMemory) return;
+  if (!window.confirm('Svuotare la memoria? Verranno cancellati dal browser i componenti caricati, la scena, l\'immagine in pianta e i dati del progetto.')) return;
+  clearingMemory = true;
+  try {
+    setPlaceMode(null);
+    clearTimeout(saveTimer);
+    clearTimeout(planSaveTimer);
+    for (const it of items) scene.remove(it.object);
+    items.length = 0;
+    selectItem(null);
+    setPlanImage(null);
+    for (const key of [LS_KEY, BASE_KEY, OLD_LS_KEY, OLD_BASE_KEY, PROJ_KEY]) {
+      try { localStorage.removeItem(key); } catch (e) { /* niente */ }
+    }
+    hiddenBase = [];
+    catalog.length = 0;
+    buildBuiltins();
+    renderCatalog();
+    syncPlanControls();
+    clearProjInfo();
+    try { await dbClearAll(); } catch (e) { console.warn('Pulizia IndexedDB non riuscita', e); toast('Memoria del browser non svuotata del tutto.'); }
+    await deleteOldDB();
+    toast('Memoria svuotata: componenti, scena, immagine in pianta e dati del progetto cancellati.');
+  } finally { clearingMemory = false; }
+}
+document.getElementById('clearMemory').addEventListener('click', clearMemory);
 
 restoreBaseBtn.addEventListener('click', () => {
   hiddenBase = [];
@@ -1896,6 +1977,337 @@ function onAREnded() {
 
 arBtn.addEventListener('click', () => { if (xrSession) xrSession.end(); else startAR(); });
 document.getElementById('arClose').addEventListener('click', () => { if (xrSession) xrSession.end(); });
+
+/* ------------------------------------------------------------------ */
+/* Scheda progetto: PDF con elenco componenti, vista dall'alto e foto */
+/* ------------------------------------------------------------------ */
+const pdfCard = document.getElementById('pdfCard');
+const pdfBtn = document.getElementById('pdfBtn');
+const pdfClose = document.getElementById('pdfClose');
+const pdfName = document.getElementById('pdfName');
+const pdfClient = document.getElementById('pdfClient');
+const pdfAuthor = document.getElementById('pdfAuthor');
+const pdfShot = document.getElementById('pdfShot');
+const pdfPhotoPrev = document.getElementById('pdfPhotoPrev');
+const pdfMake = document.getElementById('pdfMake');
+const PROJ_KEY = 'composer3d-progetto-v1';
+let photoUrl = null;
+let pdfBusy = false;
+
+/* Nome progetto, cliente e autore restano salvati nel browser. */
+function saveProjInfo() {
+  try {
+    localStorage.setItem(PROJ_KEY, JSON.stringify({ nome: pdfName.value, cliente: pdfClient.value, autore: pdfAuthor.value }));
+  } catch (e) { /* niente */ }
+}
+for (const el of [pdfName, pdfClient, pdfAuthor]) el.addEventListener('input', saveProjInfo);
+function loadProjInfo() {
+  try {
+    const info = JSON.parse(localStorage.getItem(PROJ_KEY) || 'null');
+    if (!info) return;
+    pdfName.value = info.nome || '';
+    pdfClient.value = info.cliente || '';
+    pdfAuthor.value = info.autore || '';
+  } catch (e) { /* nessun dato salvato */ }
+}
+function setPhoto(url) {
+  photoUrl = url || null;
+  if (photoUrl) {
+    pdfPhotoPrev.src = photoUrl;
+    pdfPhotoPrev.hidden = false;
+    pdfShot.textContent = 'Scatta di nuovo';
+  } else {
+    pdfPhotoPrev.hidden = true;
+    pdfPhotoPrev.removeAttribute('src');
+    pdfShot.textContent = 'Scatta foto della scena';
+  }
+}
+/* Usata anche da Svuota memoria. */
+function clearProjInfo() {
+  pdfName.value = '';
+  pdfClient.value = '';
+  pdfAuthor.value = '';
+  setPhoto(null);
+}
+
+pdfBtn.addEventListener('click', () => { pdfCard.hidden = !pdfCard.hidden; });
+pdfClose.addEventListener('click', () => { pdfCard.hidden = true; });
+
+/* Durante le immagini per il PDF nasconde gli aiuti dell'editor
+   (riquadro di selezione, frecce, griglia, anteprima di posizionamento). */
+function captureHelpersOff() {
+  const prev = { sel: selBox.visible, tc: tcontrols.visible, grid: grid.visible, ghost: !!(ghost && ghost.visible), plan: planGroup.visible };
+  selBox.visible = false;
+  tcontrols.visible = false;
+  grid.visible = false;
+  if (ghost) ghost.visible = false;
+  return prev;
+}
+function captureHelpersOn(prev) {
+  selBox.visible = prev.sel;
+  tcontrols.visible = prev.tc;
+  grid.visible = prev.grid;
+  if (ghost) ghost.visible = prev.ghost;
+  planGroup.visible = prev.plan;
+}
+
+/* Foto della scena: la vista attuale, come la vede l'utente. */
+function captureScenePhoto() {
+  const cam = activeCamera();
+  renderer.setAnimationLoop(null);
+  const prev = captureHelpersOff();
+  renderer.render(scene, cam);
+  const url = renderer.domElement.toDataURL('image/jpeg', 0.9);
+  captureHelpersOn(prev);
+  renderer.setAnimationLoop(animate);
+  return url;
+}
+pdfShot.addEventListener('click', () => {
+  if (arActive) return;
+  try {
+    setPhoto(captureScenePhoto());
+    toast('Foto della scena scattata: sarà aggiunta al PDF.');
+  } catch (err) {
+    console.error(err);
+    toast('Impossibile scattare la foto.');
+  }
+});
+
+/* Vista dei componenti dall'alto: camera ortogonale che inquadra tutti
+   gli oggetti della scena, senza griglia e senza aiuti dell'editor. */
+const topCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 400);
+topCam.up.set(0, 0, -1);
+function captureTopView() {
+  if (!items.length) return null;
+  const box = new THREE.Box3();
+  for (const it of items) box.expandByObject(it.object);
+  if (box.isEmpty()) return null;
+  const c = box.getCenter(new THREE.Vector3());
+  const s = box.getSize(new THREE.Vector3());
+  const W = 1400, H = 1000, aspect = W / H;
+  const halfH = Math.max(s.z, s.x / aspect) * 0.5 * 1.18 + 0.05;
+  topCam.left = -halfH * aspect;
+  topCam.right = halfH * aspect;
+  topCam.top = halfH;
+  topCam.bottom = -halfH;
+  topCam.position.set(c.x, 100, c.z);
+  topCam.lookAt(c.x, 0, c.z);
+  topCam.updateProjectionMatrix();
+  topCam.updateMatrixWorld(true);
+  renderer.setAnimationLoop(null);
+  const prev = captureHelpersOff();
+  const oldPR = renderer.getPixelRatio();
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H, false);
+  renderer.render(scene, topCam);
+  const url = renderer.domElement.toDataURL('image/jpeg', 0.92);
+  renderer.setPixelRatio(oldPR);
+  resize();
+  captureHelpersOn(prev);
+  renderer.setAnimationLoop(animate);
+  return url;
+}
+
+/* Libreria PDF (jsPDF) scaricata dalla stessa CDN di three.js,
+   solo quando si preme «Crea PDF». */
+function pdfSlug(s) {
+  return (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'progetto';
+}
+function loadJsPDF() {
+  if (window.jspdf && typeof window.jspdf.jsPDF === 'function') return Promise.resolve(window.jspdf.jsPDF);
+  if (!loadJsPDF.promise) {
+    loadJsPDF.promise = new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';
+      s.onload = () => {
+        const ctor = window.jspdf && window.jspdf.jsPDF;
+        if (typeof ctor === 'function') res(ctor);
+        else rej(new Error('libreria PDF non disponibile'));
+      };
+      s.onerror = () => { loadJsPDF.promise = null; rej(new Error('libreria PDF non scaricata: controlla la connessione')); };
+      document.head.append(s);
+    });
+  }
+  return loadJsPDF.promise;
+}
+
+/* Crea il PDF: intestazione (progetto, cliente, autore, data), vista
+   dall'alto, foto della scena, elenco componenti con codici e quantità. */
+async function makeProjectPdf() {
+  if (pdfBusy) return;
+  if (!items.length) { toast('Aggiungi almeno un componente alla scena, poi crea il PDF.', 5000); return; }
+  pdfBusy = true;
+  pdfMake.disabled = true;
+  try {
+    const Ctor = await loadJsPDF();
+    const topUrl = captureTopView();
+    const doc = new Ctor({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const PW = 210, PH = 297, M = 16, W = PW - M * 2;
+    const INK = [27, 33, 41], ACC = [31, 111, 153], MUTED = [108, 120, 134], SOFT = [241, 244, 248], BAND = [23, 33, 45];
+    const F = (style, size, color) => {
+      doc.setFont('helvetica', style);
+      doc.setFontSize(size);
+      doc.setTextColor(color[0], color[1], color[2]);
+    };
+    /* Accorcia il testo con … se supera la larghezza indicata. */
+    const clip = (txt, maxW) => {
+      let t = String(txt == null ? '' : txt);
+      if (doc.getTextWidth(t) <= maxW) return t;
+      while (t.length > 1 && doc.getTextWidth(t + '…') > maxW) t = t.slice(0, -1);
+      return t + '…';
+    };
+    const sectionTitle = (txt) => {
+      doc.setFillColor(ACC[0], ACC[1], ACC[2]);
+      doc.rect(M, y - 3.4, 1.8, 4.6, 'F');
+      F('bold', 11.5, INK);
+      doc.text(txt.toUpperCase(), M + 4.5, y);
+      y += 6.5;
+    };
+    let y = 50;
+    const today = new Date().toLocaleDateString('it-IT');
+    const projName = pdfName.value.trim() || 'Progetto senza nome';
+    const client = pdfClient.value.trim();
+    const author = pdfAuthor.value.trim();
+
+    /* Intestazione */
+    doc.setFillColor(BAND[0], BAND[1], BAND[2]);
+    doc.rect(0, 0, PW, 38, 'F');
+    F('bold', 9, [159, 214, 255]);
+    doc.text('SCHEDA PROGETTO', M, 13, { charSpace: 0.9 });
+    F('normal', 9, [200, 210, 220]);
+    doc.text('Composer 3D', PW - M, 13, { align: 'right' });
+    F('bold', 17, [255, 255, 255]);
+    const nameLines = doc.splitTextToSize(projName, W - 44);
+    doc.text(clip(nameLines[0] || '', W - 44), M, 25);
+    if (nameLines.length > 1) {
+      F('bold', 11, [220, 230, 240]);
+      doc.text(clip(nameLines.slice(1).join(' '), W - 44), M, 33.5);
+    }
+    F('normal', 10, [220, 230, 240]);
+    doc.text(today, PW - M, 25, { align: 'right' });
+
+    /* Cliente, autore, data */
+    const infoRow = (label, value, empty) => {
+      F('bold', 8.5, MUTED);
+      doc.text(label.toUpperCase(), M, y, { charSpace: 0.4 });
+      F(empty ? 'italic' : 'normal', 11, empty ? MUTED : INK);
+      doc.text(clip(value, W - 44), M + 42, y);
+      doc.setDrawColor(224, 229, 235);
+      doc.setLineWidth(0.25);
+      doc.line(M, y + 2.6, PW - M, y + 2.6);
+      y += 8;
+    };
+    infoRow('Cliente', client || '—', !client);
+    infoRow('Realizzato da', author || '—', !author);
+    infoRow('Data', today, false);
+    y += 6;
+
+    /* Immagini: si adattano alla larghezza della pagina. */
+    const addImage = (title, url, maxH) => {
+      const props = doc.getImageProperties(url);
+      const iw = props.width || 1, ih = props.height || 1;
+      let w = W, h = w * ih / iw;
+      if (h > maxH) { h = maxH; w = h * iw / ih; }
+      if (y + 6.5 + h + 10 > PH - 16) { doc.addPage(); y = M + 2; }
+      sectionTitle(title);
+      const x = M + (W - w) / 2;
+      doc.addImage(url, 'JPEG', x, y, w, h);
+      doc.setDrawColor(200, 208, 217);
+      doc.setLineWidth(0.3);
+      doc.rect(x, y, w, h, 'S');
+      y += h + 10;
+    };
+    if (topUrl) addImage('Vista dei componenti dall\'alto', topUrl, 118);
+    if (photoUrl) {
+      addImage('Immagine della scena', photoUrl, 112);
+    } else {
+      if (y + 20 > PH - 16) { doc.addPage(); y = M + 2; }
+      sectionTitle('Immagine della scena');
+      F('italic', 10, MUTED);
+      doc.text('Nessuna foto della scena acquisita.', M, y + 4);
+      y += 14;
+    }
+
+    /* Elenco componenti: uno per tipo, con codice, dimensioni e quantità. */
+    const rows = [];
+    const byComp = new Map();
+    for (const it of items) {
+      let r = byComp.get(it.compId);
+      if (!r) {
+        const comp = catalog.find(c => c.id === it.compId);
+        const sz = new THREE.Box3().setFromObject(it.object).getSize(new THREE.Vector3());
+        r = { name: comp ? comp.name : 'Componente', dims: fmtDims({ x: sz.x, y: sz.y, z: sz.z }), qty: 0 };
+        byComp.set(it.compId, r);
+        rows.push(r);
+      }
+      r.qty++;
+    }
+    rows.forEach((r, i) => { r.code = 'C' + String(i + 1).padStart(2, '0'); });
+    const drawTableHead = () => {
+      doc.setFillColor(BAND[0], BAND[1], BAND[2]);
+      doc.rect(M, y, W, 8, 'F');
+      F('bold', 8.5, [255, 255, 255]);
+      doc.text('CODICE', M + 3, y + 5.3);
+      doc.text('COMPONENTE', M + 24, y + 5.3);
+      doc.text('DIMENSIONI', M + 102, y + 5.3);
+      doc.text('Q.TÀ', PW - M - 3, y + 5.3, { align: 'right' });
+      y += 8;
+    };
+    if (y + 6.5 + 8 + 9 > PH - 16) { doc.addPage(); y = M + 2; }
+    sectionTitle('Elenco componenti nella scena');
+    drawTableHead();
+    rows.forEach((r, i) => {
+      F('normal', 9.5, INK);
+      const lines = doc.splitTextToSize(r.name, 73).slice(0, 2);
+      const rh = Math.max(8.5, lines.length * 4.8 + 3.2);
+      if (y + rh > PH - 16) { doc.addPage(); y = M + 2; drawTableHead(); }
+      if (i % 2 === 1) {
+        doc.setFillColor(SOFT[0], SOFT[1], SOFT[2]);
+        doc.rect(M, y, W, rh, 'F');
+      }
+      const base = y + 5.5;
+      F('bold', 9.5, ACC);
+      doc.text(r.code, M + 3, base);
+      F('normal', 9.5, INK);
+      doc.text(lines, M + 24, base);
+      doc.text(clip(r.dims, 50), M + 102, base);
+      F('bold', 9.5, INK);
+      doc.text(String(r.qty), PW - M - 3, base, { align: 'right' });
+      doc.setDrawColor(224, 229, 235);
+      doc.setLineWidth(0.2);
+      doc.line(M, y + rh, PW - M, y + rh);
+      y += rh;
+    });
+    y += 3;
+    if (y + 7 > PH - 16) { doc.addPage(); y = M + 2; }
+    F('bold', 9.5, INK);
+    doc.text('Totale componenti nella scena: ' + items.length, PW - M, y + 4, { align: 'right' });
+
+    /* Piè di pagina con numero di pagina */
+    const pages = doc.getNumberOfPages();
+    for (let p = 1; p <= pages; p++) {
+      doc.setPage(p);
+      F('normal', 8, MUTED);
+      doc.setDrawColor(224, 229, 235);
+      doc.setLineWidth(0.25);
+      doc.line(M, PH - 13, PW - M, PH - 13);
+      doc.text('Composer 3D · Scheda progetto', M, PH - 8.5);
+      doc.text('Pagina ' + p + ' di ' + pages, PW - M, PH - 8.5, { align: 'right' });
+    }
+
+    const fname = 'composer3d-scheda-' + pdfSlug(projName) + '.pdf';
+    doc.save(fname);
+    toast('PDF creato: ' + fname + '. Controlla la cartella Download.', 6000);
+  } catch (err) {
+    console.error(err);
+    toast('Creazione PDF non riuscita: ' + ((err && err.message) || 'errore'), 6000);
+  } finally {
+    pdfBusy = false;
+    pdfMake.disabled = false;
+  }
+}
+pdfMake.addEventListener('click', makeProjectPdf);
+loadProjInfo();
 
 /* ------------------------------------------------------------------ */
 /* Ridimensionamento e ciclo di rendering                             */
