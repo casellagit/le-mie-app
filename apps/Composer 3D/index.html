@@ -274,15 +274,20 @@
 
 <div id="dimsDlg" class="modal" hidden>
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dimsDlgTitle">
-    <h3 id="dimsDlgTitle">Misure del componente</h3>
+    <h3 id="dimsDlgTitle">Unità di misura del componente</h3>
     <p class="hint" id="dimsDlgInfo"></p>
-    <div class="row"><label for="dimsX">Larghezza X (m)</label><input id="dimsX" type="number" step="0.01" min="0.001" /></div>
-    <div class="row"><label for="dimsZ">Profondità Z (m)</label><input id="dimsZ" type="number" step="0.01" min="0.001" /></div>
-    <div class="row"><label for="dimsY">Altezza Y (m)</label><input id="dimsY" type="number" step="0.01" min="0.001" /></div>
+    <div class="row"><label for="dimsUnit">Unità di misura</label>
+      <select id="dimsUnit">
+        <option value="m">Metri (m)</option>
+        <option value="cm">Centimetri (cm)</option>
+        <option value="mm">Millimetri (mm)</option>
+        <option value="in">Pollici (in)</option>
+      </select>
+    </div>
     <p class="hint" id="dimsDlgPrev"></p>
     <div class="grid3">
       <button id="dimsDlgCancel" class="btn sm ghost" type="button">Annulla</button>
-      <button id="dimsDlgReset" class="btn sm ghost" type="button">Misure originali</button>
+      <button id="dimsDlgReset" class="btn sm ghost" type="button">Unità originale</button>
       <button id="dimsDlgOk" class="btn sm primary" type="button">Salva</button>
     </div>
   </div>
@@ -325,7 +330,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 /* ------------------------------------------------------------------ */
 /* A ogni nuova versione dell'app aumenta APP_VERSION e aggiornala qui. */
 const APP_NAME = 'Composer 3D';
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.7.0';
 const vp = document.getElementById('viewport');
 const canvas = document.getElementById('canvas');
 const catalogEl = document.getElementById('catalog');
@@ -367,9 +372,7 @@ const planImgLock = document.getElementById('planImgLock');
 const dimsDlg = document.getElementById('dimsDlg');
 const dimsDlgTitle = document.getElementById('dimsDlgTitle');
 const dimsDlgInfo = document.getElementById('dimsDlgInfo');
-const dimsX = document.getElementById('dimsX');
-const dimsY = document.getElementById('dimsY');
-const dimsZ = document.getElementById('dimsZ');
+const dimsUnit = document.getElementById('dimsUnit');
 const dimsDlgPrev = document.getElementById('dimsDlgPrev');
 const dimsDlgOk = document.getElementById('dimsDlgOk');
 const dimsDlgCancel = document.getElementById('dimsDlgCancel');
@@ -827,94 +830,99 @@ function guessUnit(size) {
   return 'mm';
 }
 
-/* Misure dei componenti: si leggono dal file in automatico e si possono
-   cambiare per ogni prodotto con il tasto ✎ della libreria. Le misure
-   modificate restano salvate nel browser. */
+/* Unità di misura dei componenti: si legge dal file in automatico e si può
+   cambiare per ogni prodotto con il tasto ✎ della libreria. Si cambia solo
+   l'unità (metri, centimetri, millimetri, pollici): le misure cambiano in
+   proporzione. Le unità modificate restano salvate nel browser. */
 const DIMS_KEY = 'composer3d-misure-v1';
+const UNITS_KEY = 'composer3d-unita-v1';
+const UNIT_LABEL = { m: 'metri', cm: 'centimetri', mm: 'millimetri', in: 'pollici' };
 let dimsOverrides = {};
 try {
-  const o = JSON.parse(localStorage.getItem(DIMS_KEY) || '{}');
+  const o = JSON.parse(localStorage.getItem(UNITS_KEY) || '{}');
   if (o && typeof o === 'object') dimsOverrides = o;
-} catch (e) { /* nessuna misura modificata */ }
+} catch (e) { /* nessuna unità modificata */ }
 function saveDimsOverrides() {
-  try { localStorage.setItem(DIMS_KEY, JSON.stringify(dimsOverrides)); } catch (e) { /* niente */ }
+  try { localStorage.setItem(UNITS_KEY, JSON.stringify(dimsOverrides)); } catch (e) { /* niente */ }
 }
-/* Scala la geometria del modello alle misure del componente. */
+/* Fattore di scala tra l'unità scelta e l'unità originale del file. */
+function compUnitFactor(comp) {
+  const a = UNIT_TO_M[comp.unit] || 1, b = UNIT_TO_M[comp.baseUnit] || 1;
+  return a / b;
+}
+/* Scala la geometria del modello all'unità scelta e aggiorna le misure. */
 function applyCompDims(comp) {
   const inner = comp.template && comp.template.children[0];
+  const f = compUnitFactor(comp);
+  comp.dims = { x: comp.baseDims.x * f, y: comp.baseDims.y * f, z: comp.baseDims.z * f };
   if (!inner) return;
   const u = inner.userData.unitScale || 1;
-  const b = comp.baseDims, d = comp.dims;
-  inner.scale.set(u * d.x / b.x, u * d.y / b.y, u * d.z / b.z);
+  inner.scale.setScalar(u * f);
 }
-function makeComp(id, name, ext, template, dims, builtin) {
-  const comp = { id, name, ext, template, dims: { x: dims.x, y: dims.y, z: dims.z }, baseDims: { x: dims.x, y: dims.y, z: dims.z }, builtin: !!builtin };
+function makeComp(id, name, ext, template, dims, builtin, baseUnit) {
+  const comp = { id, name, ext, template, baseDims: { x: dims.x, y: dims.y, z: dims.z }, baseUnit: UNIT_TO_M[baseUnit] ? baseUnit : 'm', unit: UNIT_TO_M[baseUnit] ? baseUnit : 'm', builtin: !!builtin };
   const o = dimsOverrides[id];
-  if (o && o.x > 0 && o.y > 0 && o.z > 0) {
-    comp.dims = { x: +o.x, y: +o.y, z: +o.z };
-    applyCompDims(comp);
-  }
+  if (typeof o === 'string' && UNIT_TO_M[o]) comp.unit = o;
+  applyCompDims(comp);
   return comp;
 }
-/* Cambia le misure di un prodotto: vale anche per gli oggetti già nella scena. */
-function setCompDims(comp, dims) {
-  const b = comp.baseDims;
-  comp.dims = { x: +dims.x, y: +dims.y, z: +dims.z };
+/* Cambia l'unità di misura di un prodotto: vale anche per gli oggetti già nella scena. */
+function setCompUnit(comp, unit) {
+  if (!UNIT_TO_M[unit]) return;
+  comp.unit = unit;
   applyCompDims(comp);
-  if (Math.abs(comp.dims.x - b.x) < 1e-4 && Math.abs(comp.dims.y - b.y) < 1e-4 && Math.abs(comp.dims.z - b.z) < 1e-4) delete dimsOverrides[comp.id];
-  else dimsOverrides[comp.id] = { x: comp.dims.x, y: comp.dims.y, z: comp.dims.z };
+  if (comp.unit === comp.baseUnit) delete dimsOverrides[comp.id];
+  else dimsOverrides[comp.id] = comp.unit;
   saveDimsOverrides();
+  const f = compUnitFactor(comp);
   for (const it of items) {
     if (it.compId !== comp.id) continue;
     const inner = it.object.children[0];
     if (!inner) continue;
     const u = inner.userData.unitScale || 1;
-    inner.scale.set(u * comp.dims.x / b.x, u * comp.dims.y / b.y, u * comp.dims.z / b.z);
+    inner.scale.setScalar(u * f);
   }
   if (placeMode === comp.id) rebuildGhost();
   updateSelBox();
 }
 
 let dimsCompId = null;
-const fmtDimsInput = (v) => String(Math.round(v * 10000) / 10000);
 function updateDimsPreview() {
-  const x = parseFloat(dimsX.value), y = parseFloat(dimsY.value), z = parseFloat(dimsZ.value);
-  if (x > 0 && y > 0 && z > 0) dimsDlgPrev.textContent = 'Misure nella scena: ' + fmtDims({ x, y, z });
-  else dimsDlgPrev.textContent = 'Le tre misure devono essere maggiori di zero.';
+  const comp = catalog.find(c => c.id === dimsCompId);
+  if (!comp) return;
+  const unit = UNIT_TO_M[dimsUnit.value] ? dimsUnit.value : comp.baseUnit;
+  const f = (UNIT_TO_M[unit] || 1) / (UNIT_TO_M[comp.baseUnit] || 1);
+  const d = { x: comp.baseDims.x * f, y: comp.baseDims.y * f, z: comp.baseDims.z * f };
+  dimsDlgPrev.textContent = 'Misure nella scena: ' + fmtDims(d) + ' (unità del file: ' + UNIT_LABEL[unit] + ').';
 }
 function openDimsDlg(compId) {
   const comp = catalog.find(c => c.id === compId);
   if (!comp) return;
   dimsCompId = compId;
-  dimsDlgTitle.textContent = 'Misure · ' + comp.name;
-  dimsDlgInfo.textContent = 'Misure lette dal file: ' + fmtDims(comp.baseDims) + '. Scrivi le misure in metri: valgono per questo prodotto e per tutti i suoi oggetti nella scena.';
-  dimsX.value = fmtDimsInput(comp.dims.x);
-  dimsZ.value = fmtDimsInput(comp.dims.z);
-  dimsY.value = fmtDimsInput(comp.dims.y);
+  dimsDlgTitle.textContent = 'Unità di misura · ' + comp.name;
+  dimsDlgInfo.textContent = 'Misure lette dal file: ' + fmtDims(comp.baseDims) + ' (unità scelta in automatico: ' + UNIT_LABEL[comp.baseUnit] + '). Se non sono giuste, scegli l\'unità di misura del file: il componente viene ridimensionato in proporzione. Vale per questo prodotto e per tutti i suoi oggetti nella scena.';
+  dimsUnit.value = comp.unit;
   updateDimsPreview();
   dimsDlg.hidden = false;
-  dimsX.focus();
-  dimsX.select();
+  dimsUnit.focus();
 }
 function closeDimsDlg() { dimsDlg.hidden = true; dimsCompId = null; }
-for (const el of [dimsX, dimsZ, dimsY]) el.addEventListener('input', updateDimsPreview);
+dimsUnit.addEventListener('change', updateDimsPreview);
 dimsDlgReset.addEventListener('click', () => {
   const comp = catalog.find(c => c.id === dimsCompId);
   if (!comp) return;
-  dimsX.value = fmtDimsInput(comp.baseDims.x);
-  dimsZ.value = fmtDimsInput(comp.baseDims.z);
-  dimsY.value = fmtDimsInput(comp.baseDims.y);
+  dimsUnit.value = comp.baseUnit;
   updateDimsPreview();
 });
 dimsDlgOk.addEventListener('click', () => {
   const comp = catalog.find(c => c.id === dimsCompId);
   if (!comp) { closeDimsDlg(); return; }
-  const d = { x: parseFloat(dimsX.value), y: parseFloat(dimsY.value), z: parseFloat(dimsZ.value) };
-  if (!(d.x > 0) || !(d.y > 0) || !(d.z > 0)) { toast('Scrivi tre misure maggiori di zero.', 4000); return; }
-  setCompDims(comp, d);
+  const unit = dimsUnit.value;
+  if (!UNIT_TO_M[unit]) { toast('Scegli un\'unità di misura.', 4000); return; }
+  setCompUnit(comp, unit);
   closeDimsDlg();
   renderCatalog();
-  toast('Misure aggiornate: ' + comp.name + ' (' + fmtDims(comp.dims) + ').');
+  toast('Unità aggiornata: ' + comp.name + ' (' + fmtDims(comp.dims) + ').');
 });
 dimsDlgCancel.addEventListener('click', closeDimsDlg);
 dimsDlg.addEventListener('click', (e) => { if (e.target === dimsDlg) closeDimsDlg(); });
@@ -924,7 +932,7 @@ const INFO = {
   libreria: {
     title: 'Aggiungere componenti',
     html: '<p>Formati: <b>GLB</b> (anche compressi con Draco), <b>GLTF</b>, <b>OBJ</b>, <b>DAE</b>. Puoi anche trascinare i file nella finestra. Con <b>Aggiungi cartella</b> carichi in una volta tutti i modelli di una cartella (anche le sottocartelle). I file <b>.skp</b> non si leggono nel browser: esportali da SketchUp come GLB o OBJ.</p>' +
-      '<p>Le misure del file vengono lette in automatico (metri, centimetri, millimetri o pollici), senza domande. Se la misura non è giusta, cambiala con il tasto <b>✎</b> sulla scheda del componente: la nuova misura vale per quel prodotto e per tutti i suoi oggetti nella scena. Con <b>Misure originali</b> torni alle misure del file.</p>',
+      '<p>Le misure del file vengono lette in automatico (metri, centimetri, millimetri o pollici), senza domande. Se la misura non è giusta, cambia l\'<b>unità di misura</b> del file con il tasto <b>✎</b> sulla scheda del componente: scegli metri, centimetri, millimetri o pollici e il componente si ridimensiona in proporzione. La scelta vale per quel prodotto e per tutti i suoi oggetti nella scena. Con <b>Unità originale</b> torni all\'unità scelta in automatico.</p>',
   },
   pdf: {
     title: 'Scheda progetto (PDF)',
@@ -941,7 +949,7 @@ const INFO = {
       '<p><b>Pannelli:</b> con la ✕ chiudi la libreria o le proprietà e lasci più spazio alla scena; riaprile con i pulsanti <b>Libreria</b> e <b>Proprietà</b>.</p>' +
       '<p><b>Realtà aumentata:</b> da smartphone premi il tasto AR in alto: inquadra il pavimento e tocca lo schermo per posizionare i prodotti, che mostrano la loro ombra sul pavimento.</p>' +
       '<p><b>Scheda progetto:</b> il tasto con il foglio in alto apre una scheda richiudibile: inserisci nome progetto, cliente e autore, scatta una foto della scena con <b>Scatta foto della scena</b> e premi <b>Crea PDF</b>. Il PDF contiene intestazione, vista dei componenti dall\'alto, foto e elenco dei componenti con codici e quantità.</p>' +
-      '<p><b>Memoria:</b> <b>Svuota memoria</b> nella libreria cancella dal browser componenti caricati, scena, immagine in pianta, misure modificate e dati del progetto.</p>' +
+      '<p><b>Memoria:</b> <b>Svuota memoria</b> nella libreria cancella dal browser componenti caricati, scena, immagine in pianta, unità di misura modificate e dati del progetto.</p>' +
       '<p><b>V</b> cambia vista · <b>Esc</b> annulla · <b>Canc</b> elimina l\'oggetto selezionato.</p>',
   },
 };
@@ -1009,8 +1017,8 @@ function renderCatalog() {
     const edit = document.createElement('button');
     edit.className = 'edit';
     edit.type = 'button';
-    edit.title = 'Modifica le misure di questo componente';
-    edit.setAttribute('aria-label', 'Modifica le misure di ' + comp.name);
+    edit.title = 'Cambia l\'unità di misura di questo componente';
+    edit.setAttribute('aria-label', 'Cambia l\'unità di misura di ' + comp.name);
     edit.textContent = '✎';
     edit.addEventListener('click', (e) => { e.stopPropagation(); openDimsDlg(comp.id); });
     card.append(badge, meta, edit);
@@ -1091,7 +1099,7 @@ async function clearMemory() {
     items.length = 0;
     selectItem(null);
     setPlanImage(null);
-    for (const key of [LS_KEY, BASE_KEY, OLD_LS_KEY, OLD_BASE_KEY, PROJ_KEY, DIMS_KEY]) {
+    for (const key of [LS_KEY, BASE_KEY, OLD_LS_KEY, OLD_BASE_KEY, PROJ_KEY, DIMS_KEY, UNITS_KEY]) {
       try { localStorage.removeItem(key); } catch (e) { /* niente */ }
     }
     dimsOverrides = {};
@@ -1152,17 +1160,17 @@ async function addFilesNow(fileList, opts = {}) {
         continue;
       }
       /* L'unità si sceglie in automatico in base alle misure del file:
-         niente domande all'aggiunta. Le misure si cambiano dopo con il
+         niente domande all'aggiunta. L'unità si cambia dopo con il
          tasto ✎ sulla scheda del componente. */
       const unit = ext === 'dae' ? 'm' : guessUnit(rawSize);
       const { template, dims } = normalizeModel(model, UNIT_TO_M[unit] || 1);
       const id = 'c-' + uid();
       const name = file.name.replace(/\.[^.]+$/, '');
       try { await dbPut({ id, name, ext, data, unit }); } catch (e) { console.warn('Salvataggio in IndexedDB non riuscito', e); }
-      catalog.push(makeComp(id, name, ext, template, dims));
+      catalog.push(makeComp(id, name, ext, template, dims, false, unit));
       renderCatalog();
       added++;
-      if (!folder) toast('Aggiunto: ' + name + ' (' + fmtDims(dims) + '). Per cambiare le misure usa ✎ nella libreria.', 5500);
+      if (!folder) toast('Aggiunto: ' + name + ' (' + fmtDims(dims) + '). Per cambiare l\'unità di misura usa ✎ nella libreria.', 5500);
     } catch (err) {
       console.error(err);
       if (folder) { errors++; continue; }
@@ -2651,7 +2659,7 @@ renderer.setAnimationLoop(animate);
         const rawSize = measureModel(model) || { x: 0, y: 0, z: 0 };
         const unit = rec.unit || (rec.ext === 'dae' ? 'm' : guessUnit(rawSize));
         const { template, dims } = normalizeModel(model, UNIT_TO_M[unit] || 1);
-        catalog.push(makeComp(rec.id, rec.name, rec.ext, template, dims));
+        catalog.push(makeComp(rec.id, rec.name, rec.ext, template, dims, false, unit));
       } catch (err) {
         console.warn('Componente non caricato:', rec.name, err);
       }
