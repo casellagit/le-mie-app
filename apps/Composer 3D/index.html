@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Composer 3D — assemblaggio componenti</title>
+<title>Composer 3D</title>
 <style>
   :root{
     --bg:#11151a; --panel:#1a2028; --panel2:#222a34; --line:#2c3642; --line2:#3a4757;
@@ -330,7 +330,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 /* ------------------------------------------------------------------ */
 /* A ogni nuova versione dell'app aumenta APP_VERSION e aggiornala qui. */
 const APP_NAME = 'Composer 3D';
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.8.0';
 const vp = document.getElementById('viewport');
 const canvas = document.getElementById('canvas');
 const catalogEl = document.getElementById('catalog');
@@ -470,7 +470,7 @@ scene.add(grid);
 /* ------------------------------------------------------------------ */
 const planGroup = new THREE.Group();
 scene.add(planGroup);
-let planImage = null; // { mesh, texture, url, data, type, name, width, aspect, rot, opacity, x, z, locked }
+let planImage = null; // { mesh, shadowMesh, texture, url, data, type, name, width, aspect, rot, opacity, x, z, locked }
 
 function planHeight(p) { return p.width / p.aspect; }
 function applyPlanTransform() {
@@ -478,6 +478,10 @@ function applyPlanTransform() {
   const p = planImage;
   p.mesh.scale.set(p.width, planHeight(p), 1);
   p.mesh.material.opacity = p.opacity;
+  /* L'ombra dei prodotti si vede anche sopra l'immagine: un piano
+     trasparente che riceve solo l'ombra, appoggiato sopra l'immagine. */
+  p.shadowMesh.scale.set(p.width, planHeight(p), 1);
+  p.shadowMesh.material.opacity = 0.42 * p.opacity;
   planGroup.position.set(p.x, 0.004, p.z);
   planGroup.rotation.y = p.rot;
 }
@@ -511,6 +515,8 @@ function setPlanImage(rec) {
     planGroup.clear();
     planImage.mesh.geometry.dispose();
     planImage.mesh.material.dispose();
+    planImage.shadowMesh.geometry.dispose();
+    planImage.shadowMesh.material.dispose();
     if (planImage.texture) planImage.texture.dispose();
     if (planImage.url) URL.revokeObjectURL(planImage.url);
     planImage = null;
@@ -532,8 +538,17 @@ function setPlanImage(rec) {
   mesh.renderOrder = 1;
   mesh.userData.planImage = true;
   planGroup.add(mesh);
+  const shadowMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.ShadowMaterial({ color: 0x000000, opacity: 0.42, depthWrite: false })
+  );
+  shadowMesh.rotation.x = -Math.PI / 2;
+  shadowMesh.position.y = 0.002;
+  shadowMesh.renderOrder = 2;
+  shadowMesh.receiveShadow = true;
+  planGroup.add(shadowMesh);
   planImage = {
-    mesh, texture, url,
+    mesh, shadowMesh, texture, url,
     data: rec.data, type: rec.type, name: rec.name || 'immagine',
     width: THREE.MathUtils.clamp(+rec.width || 10, 0.1, 200),
     aspect: +rec.aspect || 1,
@@ -940,7 +955,7 @@ const INFO = {
   },
   planImg: {
     title: 'Immagine in pianta',
-    html: '<p>L\'immagine (per esempio una planimetria) viene appoggiata sul suolo. In Pianta puoi trascinarla per spostarla; qui scegli larghezza, rotazione e trasparenza. Con <b>Blocca immagine al pavimento</b> eviti di spostarla per sbaglio.</p>',
+    html: '<p>L\'immagine (per esempio una planimetria) viene appoggiata sul suolo. In Pianta puoi trascinarla per spostarla; qui scegli larghezza, rotazione e trasparenza. Con <b>Blocca immagine al pavimento</b> eviti di spostarla per sbaglio.</p><p>L\'ombra dei prodotti si vede anche sopra l\'immagine.</p>',
   },
   comandi: {
     title: 'Comandi',
