@@ -330,7 +330,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 /* ------------------------------------------------------------------ */
 /* A ogni nuova versione dell'app aumenta APP_VERSION e aggiornala qui. */
 const APP_NAME = 'Composer 3D';
-const APP_VERSION = '1.8.0';
+const APP_VERSION = '1.8.1';
 const vp = document.getElementById('viewport');
 const canvas = document.getElementById('canvas');
 const catalogEl = document.getElementById('catalog');
@@ -814,6 +814,10 @@ function parseModel(ext, data) {
 /* Centra il modello sull'origine (in X e Z), lo appoggia a terra (Y = 0)
    e lo converte in metri (unitScale = metri per 1 unità del file). */
 function normalizeModel(model, unitScale = 1) {
+  /* Toglie eventuali itemId rimasti dentro il file (per esempio un GLB
+     esportato da Composer 3D stesso): la selezione deve usare solo
+     l'itemId dell'oggetto nella scena. */
+  model.traverse(o => { if (o.userData && o.userData.itemId) delete o.userData.itemId; });
   const inner = new THREE.Group();
   inner.add(model);
   inner.userData.unitScale = unitScale;
@@ -1537,10 +1541,17 @@ function pickItem(e) {
   setNDC(e);
   raycaster.setFromCamera(ndc, activeCamera());
   const hits = raycaster.intersectObjects(items.map(i => i.object), true);
-  if (!hits.length) return null;
-  let o = hits[0].object;
-  while (o && !o.userData.itemId) o = o.parent;
-  return o ? items.find(i => i.id === o.userData.itemId) || null : null;
+  /* Risale dal pezzo colpito fino all'oggetto della scena: così un itemId
+     interno al modello non può impedire la selezione. */
+  for (const h of hits) {
+    let o = h.object;
+    while (o) {
+      const it = items.find(i => i.object === o);
+      if (it) return it;
+      o = o.parent;
+    }
+  }
+  return null;
 }
 
 function pickPlan(e) {
