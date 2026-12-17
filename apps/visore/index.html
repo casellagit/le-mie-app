@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f1621" />
+    <meta name="description" content="Casa VR: visita i modelli GLB della casa in scala reale su Meta Quest e nel browser." />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <title>Casa VR — visita i modelli in scala reale</title>
+  </head>
+  <body data-view="boot">
+    <div id="app">
+      <canvas id="scene" aria-label="Scena 3D del modello"></canvas>
+
+      <!-- Avvio -->
+      <section id="boot-screen" class="screen center-screen">
+        <div class="brand-lockup">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48"><path d="M6 24 24 8l18 16v17a2 2 0 0 1-2 2H29V31H19v12H8a2 2 0 0 1-2-2Z" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/></svg>
+          </span>
+          <div>
+            <strong>Casa VR</strong>
+            <span>Preparazione dell’app…</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Libreria -->
+      <section id="library-screen" class="screen hidden" aria-labelledby="library-title">
+        <div class="library-shell">
+          <header class="library-head">
+            <div class="brand-lockup">
+              <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 48 48"><path d="M6 24 24 8l18 16v17a2 2 0 0 1-2 2H29V31H19v12H8a2 2 0 0 1-2-2Z" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/></svg>
+              </span>
+              <div>
+                <strong>Casa VR</strong>
+                <span>I tuoi modelli</span>
+              </div>
+            </div>
+            <div class="library-head-actions">
+              <span id="xr-availability" class="chip">Controllo visore…</span>
+              <button id="btn-install" class="btn btn-ghost hidden" type="button">Installa app</button>
+            </div>
+          </header>
+
+          <div class="library-intro">
+            <div>
+              <h1 id="library-title">Quale casa vuoi visitare?</h1>
+              <p>Importa un file <strong>.glb</strong> dal visore o incolla un link diretto. I modelli restano sul dispositivo e funzionano anche senza rete.</p>
+            </div>
+            <div class="library-import">
+              <button id="btn-import" class="btn btn-primary btn-big" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Importa GLB
+              </button>
+              <input id="file-input" type="file" accept=".glb,model/gltf-binary" hidden />
+              <form id="url-form" class="url-form" autocomplete="off">
+                <label class="sr-only" for="url-input">Link diretto al file GLB</label>
+                <input id="url-input" type="url" inputmode="url" placeholder="https://esempio.it/casa.glb" spellcheck="false" />
+                <button class="btn btn-secondary" type="submit">Scarica da link</button>
+              </form>
+              <p class="micro-copy">Sul Quest copia il file via USB nella cartella <strong>Download</strong>, poi premi “Importa GLB”. Il server del link deve consentire la lettura del file.</p>
+            </div>
+          </div>
+
+          <div id="library-empty" class="empty-state hidden">
+            <div class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 64 64"><path d="M8 31 32 10l24 21v22a3 3 0 0 1-3 3H39V41H25v15H11a3 3 0 0 1-3-3Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>
+            </div>
+            <h2>Nessun modello caricato</h2>
+            <p>Importa un GLB oppure carica il modello di prova incluso nell’app.</p>
+            <button id="btn-load-demo-empty" class="btn btn-primary" type="button">Carica il modello di prova</button>
+          </div>
+
+          <div id="library-grid" class="model-grid" aria-live="polite"></div>
+
+          <footer class="library-foot">
+            <span id="storage-info">Archivio locale del browser</span>
+            <span>Prima versione: solo GLB. SKP in una fase successiva.</span>
+          </footer>
+        </div>
+      </section>
+
+      <!-- Visore -->
+      <section id="viewer-ui" class="hidden" aria-label="Visore del modello">
+        <header id="topbar" class="glass-bar">
+          <div class="topbar-left">
+            <span class="brand-mark small" aria-hidden="true">
+              <svg viewBox="0 0 48 48"><path d="M6 24 24 8l18 16v17a2 2 0 0 1-2 2H29V31H19v12H8a2 2 0 0 1-2-2Z" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/></svg>
+            </span>
+            <div class="model-title">
+              <strong id="topbar-name">Modello</strong>
+              <span id="topbar-meta">—</span>
+            </div>
+          </div>
+          <div class="topbar-actions">
+            <button id="btn-library" class="btn btn-ghost" type="button">Libreria</button>
+            <button id="btn-guide" class="btn btn-ghost" type="button">Guida</button>
+            <button id="btn-enter-xr" class="btn btn-primary hidden" type="button">Entra in VR</button>
+            <button id="btn-menu" class="btn btn-secondary" type="button" aria-expanded="false" aria-controls="menu-drawer">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+              Menu
+            </button>
+          </div>
+        </header>
+
+        <div id="fps-badge" class="hud-chip top-right" title="Fotogrammi al secondo">— fps</div>
+        <div id="mode-badge" class="hud-chip top-center">Cammina</div>
+        <div id="crosshair" aria-hidden="true"></div>
+        <div id="desktop-hint" class="hud-hint">Trascina per guardare · WASD per muoverti · Q / E per ruotare · Clic per interagire</div>
+
+        <aside id="hud-info" class="hud-card hidden" aria-live="polite">
+          <span class="hud-kicker">Informazioni oggetto</span>
+          <strong id="info-name">—</strong>
+          <div id="info-dims" class="info-dims">—</div>
+          <dl id="info-extras" class="info-extras"></dl>
+        </aside>
+
+        <div id="hud-measure" class="hud-card center hidden" aria-live="polite">
+          <span class="hud-kicker">Misura</span>
+          <strong id="measure-value">Punta una superficie e premi il grilletto</strong>
+          <span id="measure-detail" class="muted"></span>
+        </div>
+
+        <div id="hud-tabletop" class="hud-card center hidden">
+          <span class="hud-kicker">Vista plastico</span>
+          <strong id="tabletop-title">Scegli dove entrare</strong>
+          <span id="tabletop-detail" class="muted">Trascina per ruotare · rotella per ingrandire · clic per scegliere il punto</span>
+          <div class="hud-actions">
+            <button id="btn-tabletop-enter" class="btn btn-primary" type="button" disabled>Entra nel punto scelto</button>
+            <button id="btn-tabletop-exit" class="btn btn-secondary" type="button">Esci dal plastico</button>
+          </div>
+        </div>
+
+        <nav id="dock" class="glass-bar dock" aria-label="Strumenti rapidi">
+          <div class="dock-group" role="group" aria-label="Modalità di movimento">
+            <button class="dock-btn" data-mode="walk" type="button">Cammina</button>
+            <button class="dock-btn" data-mode="teleport" type="button">Teletrasporto</button>
+            <button class="dock-btn" data-mode="fly" type="button">Volo</button>
+          </div>
+          <span class="dock-sep" aria-hidden="true"></span>
+          <div class="dock-group" role="group" aria-label="Strumenti">
+            <button class="dock-btn" data-tool="info" type="button">Info</button>
+            <button class="dock-btn" data-tool="measure" type="button">Misura</button>
+          </div>
+          <span class="dock-sep" aria-hidden="true"></span>
+          <div class="dock-group">
+            <button id="btn-tabletop" class="dock-btn" type="button">Vista plastico</button>
+            <button id="btn-home" class="dock-btn" type="button">Torna all’inizio</button>
+          </div>
+        </nav>
+
+        <div id="toasts" class="toasts" aria-live="polite"></div>
+      </section>
+
+      <!-- Menu laterale desktop -->
+      <div id="drawer-backdrop" class="hidden"></div>
+      <aside id="menu-drawer" class="drawer hidden" aria-label="Menu del visore">
+        <header class="drawer-head">
+          <div>
+            <span class="hud-kicker">Menu</span>
+            <h2>Impostazioni e strumenti</h2>
+          </div>
+          <button id="btn-drawer-close" class="icon-btn" type="button" aria-label="Chiudi menu">×</button>
+        </header>
+        <div class="drawer-body">
+          <section class="drawer-section">
+            <h3>Movimento</h3>
+            <div class="segmented" role="group" aria-label="Modalità di movimento">
+              <button data-mode="walk" type="button">Cammina</button>
+              <button data-mode="teleport" type="button">Teletrasporto</button>
+              <button data-mode="fly" type="button">Volo</button>
+            </div>
+            <label class="switch-row">
+              <span><strong>Attraversa muri</strong><small>Ignora le collisioni con pareti e pavimenti</small></span>
+              <input id="opt-walkthrough" type="checkbox" />
+            </label>
+            <button id="btn-home-drawer" class="btn btn-secondary btn-block" type="button">Torna al punto di partenza</button>
+          </section>
+
+          <section class="drawer-section">
+            <h3>Comfort</h3>
+            <label class="range-row" for="opt-eye-height">
+              <span><strong>Altezza occhi</strong><small>Per visite da seduti o in piedi</small></span>
+              <output id="out-eye-height">1,65 m</output>
+            </label>
+            <input id="opt-eye-height" class="range" type="range" min="0.9" max="2.1" step="0.05" value="1.65" />
+            <label class="switch-row">
+              <span><strong>Rotazione a scatti</strong><small>Disattiva per la rotazione fluida</small></span>
+              <input id="opt-snap-turn" type="checkbox" checked />
+            </label>
+            <label class="switch-row">
+              <span><strong>Riduci campo visivo</strong><small>Vignettatura durante movimento e rotazione</small></span>
+              <input id="opt-vignette" type="checkbox" checked />
+            </label>
+          </section>
+
+          <section class="drawer-section">
+            <h3>Luce</h3>
+            <label class="range-row" for="opt-sun">
+              <span><strong>Luce del sole</strong></span>
+              <output id="out-sun">100%</output>
+            </label>
+            <input id="opt-sun" class="range" type="range" min="0" max="200" step="5" value="100" />
+            <label class="range-row" for="opt-sun-dir">
+              <span><strong>Direzione del sole</strong></span>
+              <output id="out-sun-dir">45°</output>
+            </label>
+            <input id="opt-sun-dir" class="range" type="range" min="0" max="360" step="5" value="45" />
+            <label class="switch-row">
+              <span><strong>Ombre</strong><small>Consigliate spente sul visore per più fluidità</small></span>
+              <input id="opt-shadows" type="checkbox" />
+            </label>
+          </section>
+
+          <section class="drawer-section">
+            <h3>Correzione modello</h3>
+            <p class="section-note">Il file originale non viene modificato. Le correzioni restano salvate per questo modello.</p>
+            <div class="stepper-row">
+              <span><strong>Scala</strong><small id="out-scale">100% · 22,02 × 3,15 × 12,51 m</small></span>
+              <div class="stepper">
+                <button id="btn-scale-minus" type="button" aria-label="Riduci scala">−</button>
+                <button id="btn-scale-plus" type="button" aria-label="Aumenta scala">+</button>
+              </div>
+            </div>
+            <div class="stepper-row">
+              <span><strong>Rotazione</strong><small id="out-rotation">0° attorno all’asse verticale</small></span>
+              <div class="stepper">
+                <button id="btn-rot-minus" type="button" aria-label="Ruota di meno 15 gradi">−15°</button>
+                <button id="btn-rot-plus" type="button" aria-label="Ruota di più 15 gradi">+15°</button>
+                <button id="btn-rot-90" type="button" aria-label="Ruota di 90 gradi">+90°</button>
+              </div>
+            </div>
+            <button id="btn-model-reset" class="btn btn-secondary btn-block" type="button">Ripristina scala e orientamento</button>
+          </section>
+
+          <section class="drawer-section">
+            <h3>Viste salvate</h3>
+            <button id="btn-save-view" class="btn btn-primary btn-block" type="button">Salva vista attuale</button>
+            <div id="views-list" class="views-list"></div>
+          </section>
+
+          <section class="drawer-section">
+            <h3>Livelli e parti</h3>
+            <div class="section-head-row">
+              <p class="section-note">Mostra o nascondi gruppi di nodi. I nomi arrivano dal file GLB.</p>
+              <button id="btn-show-all" class="btn btn-ghost btn-small" type="button">Mostra tutto</button>
+            </div>
+            <div id="layers-tree" class="layers-tree"></div>
+          </section>
+        </div>
+      </aside>
+
+      <!-- Caricamento / errori -->
+      <div id="loading-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="loading-title">
+        <div class="loading-card">
+          <div class="spinner" aria-hidden="true"></div>
+          <span id="loading-kicker" class="hud-kicker">Caricamento modello</span>
+          <h2 id="loading-title">Preparazione in corso…</h2>
+          <p id="loading-step" class="muted">Apertura del file</p>
+          <div class="progress-track"><div id="loading-bar" class="progress-bar" style="width:0%"></div></div>
+          <span id="loading-percent" class="progress-percent">0%</span>
+          <div id="loading-error" class="error-box hidden">
+            <strong id="error-title">Impossibile caricare il modello</strong>
+            <p id="error-message"></p>
+            <button id="btn-error-close" class="btn btn-secondary" type="button">Chiudi</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Guida / primo avvio -->
+      <div id="tutorial-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+        <div class="tutorial-card">
+          <button id="tutorial-x" class="icon-btn tutorial-x" type="button" aria-label="Chiudi guida">×</button>
+          <span class="hud-kicker">Guida ai comandi</span>
+          <h2 id="tutorial-title">Benvenuto in Casa VR</h2>
+          <p id="tutorial-lead" class="muted">Quattro cose da sapere prima di entrare. Puoi riaprire questa guida dal pulsante “Guida”.</p>
+          <div class="tutorial-grid">
+            <article class="tutorial-item">
+              <span class="step-num">1</span>
+              <div>
+                <strong>Muoviti in scala 1:1</strong>
+                <p><b>Stick sinistro</b> per camminare. <b>Stick destro</b> per ruotare, a scatti o in modo fluido. In modalità Teletrasporto punta il pavimento e premi il grilletto.</p>
+              </div>
+            </article>
+            <article class="tutorial-item">
+              <span class="step-num">2</span>
+              <div>
+                <strong>Apri il menu</strong>
+                <p><b>Tasto Y</b> del controller sinistro. <b>Tasto X</b> cambia modalità: Cammina, Teletrasporto, Volo. <b>B</b> a destra riporta al punto di partenza.</p>
+              </div>
+            </article>
+            <article class="tutorial-item">
+              <span class="step-num">3</span>
+              <div>
+                <strong>Usa gli strumenti</strong>
+                <p>Nel menu trovi <b>Viste</b>, <b>Livelli</b>, <b>Informazioni</b>, <b>Misure</b> e <b>Vista plastico</b>. In Vista plastico: stick sinistro per ruotare, destro per ingrandire, grilletto per scegliere dove entrare, <b>A</b> per confermare.</p>
+              </div>
+            </article>
+            <article class="tutorial-item">
+              <span class="step-num">4</span>
+              <div>
+                <strong>Visita senza affaticarti</strong>
+                <p>Se hai fastidio, attiva la <b>rotazione a scatti</b> e la <b>riduzione del campo visivo</b>. Puoi regolare l’altezza degli occhi per sederti o alzarti.</p>
+              </div>
+            </article>
+          </div>
+          <p class="tutorial-foot">Sul computer: trascina per guardare, WASD per muoverti, Q / E per ruotare, clic per interagire.</p>
+          <button id="tutorial-close" class="btn btn-primary btn-big" type="button">Inizia la visita</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
