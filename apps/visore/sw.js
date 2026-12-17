@@ -1,38 +1,28 @@
-// Genera dist/sw.js dopo la build: mette in cache tutti i file dell'app,
-// compresi decodificatori e modello di prova, per l'uso offline sul visore.
-import { createHash } from 'node:crypto';
-import { readdirSync, statSync, writeFileSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
-
-const dist = join(process.cwd(), 'dist');
-
-function walk(dir) {
-  const out = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const p = join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...walk(p));
-    else if (entry.isFile()) out.push(p);
-  }
-  return out;
-}
-
-const files = walk(dist)
-  .map((f) => relative(dist, f).split(sep).join('/'))
-  .filter((f) => f !== 'sw.js' && !f.endsWith('.map'))
-  .sort();
-
-const hash = createHash('sha1');
-for (const f of files) {
-  hash.update(f);
-  hash.update(String(statSync(join(dist, f)).size));
-}
-const version = hash.digest('hex').slice(0, 10);
-const assets = files.map((f) => './' + f);
-
-const sw = `/* Generato automaticamente da scripts/make-sw.mjs — non modificare a mano. */
-const VERSION = '${version}';
+/* Generato automaticamente da scripts/make-sw.mjs — non modificare a mano. */
+const VERSION = '16da644584';
 const CACHE = 'casa-vr-' + VERSION;
-const ASSETS = ${JSON.stringify(assets, null, 2)};
+const ASSETS = [
+  "./assets/basis_transcoder-VXdx5NbI.wasm",
+  "./assets/basis_transcoder-o4Hde_L7.js",
+  "./assets/draco_decoder-C32yEggz.wasm",
+  "./assets/draco_decoder-Z1_iN-Ht.wasm",
+  "./assets/draco_decoder-fzg4nYZr.js",
+  "./assets/draco_wasm_wrapper-DxJM36Ib.js",
+  "./assets/draco_wasm_wrapper-fZCQGLGb.js",
+  "./assets/index-B9CaNSpW.css",
+  "./assets/index-BvSaktRX.js",
+  "./decoders/basis/basis_transcoder.js",
+  "./decoders/basis/basis_transcoder.wasm",
+  "./decoders/draco/draco_decoder.js",
+  "./decoders/draco/draco_decoder.wasm",
+  "./decoders/draco/draco_wasm_wrapper.js",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "./icons/icon-maskable-512.png",
+  "./index.html",
+  "./manifest.webmanifest",
+  "./models/showroom.glb"
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -82,7 +72,3 @@ self.addEventListener('fetch', (event) => {
     })
   );
 });
-`;
-
-writeFileSync(join(dist, 'sw.js'), sw);
-console.log(`[make-sw] Cache casa-vr-${version} con ${files.length} file.`);
