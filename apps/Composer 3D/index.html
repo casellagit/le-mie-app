@@ -40,6 +40,8 @@
   .btn.danger{color:var(--danger);border-color:#5a3434}
   .btn.danger:hover{background:#33201f}
   .btn.sm{padding:7px 6px;font-size:12px}
+  .btn.locked{background:#213241;border-color:var(--accent);color:#cfeeff}
+  .row input:disabled{opacity:.45;cursor:not-allowed}
   .btn:focus-visible,.seg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .hint{font-size:11px;line-height:1.5;color:var(--muted);margin:8px 0 0}
   #catalog{display:flex;flex-direction:column;gap:6px}
@@ -218,6 +220,7 @@
         <div class="row"><label for="posZ">Z</label><input id="posZ" type="number" step="0.1" /></div>
         <div class="row"><label for="rotY">Rotazione °</label><input id="rotY" type="number" step="15" /></div>
         <div class="row"><label for="scaleEl">Scala</label><input id="scaleEl" type="number" step="0.1" min="0.01" /></div>
+        <button id="lockPos" class="btn sm" type="button" title="Blocca la posizione dell'oggetto: non si sposta più per sbaglio" aria-pressed="false">🔒 Blocca posizione</button>
         <button id="toGround" class="btn sm" title="Riporta l'oggetto sul piano (Y = 0)" hidden>Appoggia a terra</button>
         <div class="grid3">
           <button id="rotL" class="btn sm" title="Ruota di 15° a sinistra">⟲ 15°</button>
@@ -330,7 +333,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 /* ------------------------------------------------------------------ */
 /* A ogni nuova versione dell'app aumenta APP_VERSION e aggiornala qui. */
 const APP_NAME = 'Composer 3D';
-const APP_VERSION = '1.8.1';
+const APP_VERSION = '1.8.2';
 const vp = document.getElementById('viewport');
 const canvas = document.getElementById('canvas');
 const catalogEl = document.getElementById('catalog');
@@ -377,6 +380,7 @@ const dimsDlgPrev = document.getElementById('dimsDlgPrev');
 const dimsDlgOk = document.getElementById('dimsDlgOk');
 const dimsDlgCancel = document.getElementById('dimsDlgCancel');
 const dimsDlgReset = document.getElementById('dimsDlgReset');
+const lockPosBtn = document.getElementById('lockPos');
 const infoDlg = document.getElementById('infoDlg');
 const infoDlgTitle = document.getElementById('infoDlgTitle');
 const infoDlgBody = document.getElementById('infoDlgBody');
@@ -592,7 +596,7 @@ function removePlanImage() {
 /* Stato                                                              */
 /* ------------------------------------------------------------------ */
 const catalog = [];           // { id, name, ext, template, dims, builtin }
-const items = [];             // { id, compId, object }
+const items = [];             // { id, compId, object, locked }
 let view = 'plan';            // 'plan' | '3d'
 let tool = 'translate';       // 'translate' | 'rotate' | 'scale'
 let placeMode = null;         // id del componente da posizionare
@@ -965,6 +969,7 @@ const INFO = {
     title: 'Comandi',
     html: '<p><b>Pianta:</b> clicca un componente nella libreria e poi sul piano. Trascina gli oggetti per spostarli sul piano. Tasto destro o centrale per spostare la vista, rotella per lo zoom.</p>' +
       '<p><b>3D:</b> trascina per ruotare la vista, tasto destro per spostare la vista. Con un oggetto selezionato, in alto scegli lo strumento <b>Sposta</b>, <b>Ruota</b> o <b>Ridimensiona</b> e trascina le frecce o gli archi: in 3D la freccia verticale alza l\'oggetto, <b>Appoggia a terra</b> lo riporta sul piano. Con <b>Ridimensiona</b> scegli il lucchetto chiuso (<b>Vincolate</b>) per cambiare le tre dimensioni insieme oppure il lucchetto aperto (<b>Libere</b>) per cambiarne una sola.</p>' +
+      '<p><b>Blocca posizione:</b> con un oggetto selezionato, nel pannello Proprietà premi <b>🔒 Blocca posizione</b>. L\'oggetto resta fermo dove si trova: non si sposta trascinandolo, con lo strumento <b>Sposta</b> o con i campi X, Y, Z, e non si può usare <b>Appoggia a terra</b>. Puoi ancora ruotarlo e ridimensionarlo. Premi <b>🔓 Sblocca posizione</b> per spostarlo di nuovo.</p>' +
       '<p><b>Pannelli:</b> con la ✕ chiudi la libreria o le proprietà e lasci più spazio alla scena; riaprile con i pulsanti <b>Libreria</b> e <b>Proprietà</b>.</p>' +
       '<p><b>Realtà aumentata:</b> da smartphone premi il tasto AR in alto: inquadra il pavimento e tocca lo schermo per posizionare i prodotti, che mostrano la loro ombra sul pavimento.</p>' +
       '<p><b>Scheda progetto:</b> il tasto con il foglio in alto apre una scheda richiudibile: inserisci nome progetto, cliente e autore, scatta una foto della scena con <b>Scatta foto della scena</b> e premi <b>Crea PDF</b>. Il PDF contiene intestazione, vista dei componenti dall\'alto, foto e elenco dei componenti con codici e quantità.</p>' +
@@ -1280,7 +1285,7 @@ function setObjectScale(object, scale) {
   }
 }
 
-function addItem(compId, x, z, rotY, scale, makeSelected, y = 0) {
+function addItem(compId, x, z, rotY, scale, makeSelected, y = 0, locked = false) {
   const comp = catalog.find(c => c.id === compId);
   if (!comp) return null;
   const object = comp.template.clone(true);
@@ -1288,7 +1293,7 @@ function addItem(compId, x, z, rotY, scale, makeSelected, y = 0) {
   object.position.set(x, Math.max(0, y), z);
   object.rotation.y = rotY;
   setObjectScale(object, scale);
-  const item = { id: uid(), compId, object };
+  const item = { id: uid(), compId, object, locked: !!locked };
   object.userData.itemId = item.id;
   scene.add(object);
   items.push(item);
@@ -1328,6 +1333,21 @@ function refreshInspector() {
   const comp = catalog.find(c => c.id === selected.compId);
   selName.textContent = comp ? comp.name : 'Componente';
   syncInspectorValues();
+  updateLockUI();
+}
+
+/* Posizione bloccata: l'oggetto resta dove si trova. Puoi ancora ruotarlo
+   e ridimensionarlo, ma non spostarlo. */
+function isPosLocked(it) { return !!(it && it.locked); }
+
+function updateLockUI() {
+  const locked = isPosLocked(selected);
+  lockPosBtn.classList.toggle('locked', locked);
+  lockPosBtn.setAttribute('aria-pressed', locked ? 'true' : 'false');
+  lockPosBtn.title = locked ? 'Sblocca la posizione: l\'oggetto si può spostare di nuovo' : 'Blocca la posizione dell\'oggetto: non si sposta più per sbaglio';
+  lockPosBtn.textContent = locked ? '🔓 Sblocca posizione' : '🔒 Blocca posizione';
+  for (const el of [posX, posY, posZ]) el.disabled = locked;
+  toGroundBtn.hidden = locked || !(selected && selected.object.position.y > 0.0005);
 }
 
 function syncInspectorValues() {
@@ -1337,12 +1357,12 @@ function syncInspectorValues() {
   posZ.value = fmtNum(selected.object.position.z);
   rotYEl.value = fmtNum(THREE.MathUtils.radToDeg(selected.object.rotation.y));
   scaleEl.value = fmtNum(selected.object.scale.x);
-  toGroundBtn.hidden = !(selected.object.position.y > 0.0005);
+  toGroundBtn.hidden = isPosLocked(selected) || !(selected.object.position.y > 0.0005);
 }
 
 function updateSelBox() {
   if (selected && selBox.visible) selBox.setFromObject(selected.object);
-  toGroundBtn.hidden = !(selected && selected.object.position.y > 0.0005);
+  toGroundBtn.hidden = isPosLocked(selected) || !(selected && selected.object.position.y > 0.0005);
 }
 
 function afterTransform() {
@@ -1385,7 +1405,7 @@ function updateScaleOpts() {
 
 /* Aggancia il gizmo al centro dell'oggetto selezionato. */
 function syncGizmo() {
-  const show = !!selected && !placeMode;
+  const show = !!selected && !placeMode && !(isPosLocked(selected) && tool === 'translate');
   tcontrols.enabled = show;
   if (!show) {
     if (tcontrols.object) tcontrols.detach();
@@ -1430,6 +1450,7 @@ function setTool(name) {
   tcontrols.setMode(tool);
   for (const b of toolButtons) b.classList.toggle('active', b.dataset.tool === tool);
   updateToolAxes();
+  syncGizmo();
 }
 
 function setScaleLock(on) {
@@ -1564,7 +1585,7 @@ function pickPlan(e) {
 function setControlsEnabled(on) {
   controls3D.enabled = on && view === '3d';
   controlsPlan.enabled = on && view === 'plan';
-  tcontrols.enabled = on && !!selected && !placeMode;
+  tcontrols.enabled = on && !!selected && !placeMode && !(isPosLocked(selected) && tool === 'translate');
 }
 
 let dragging = false;
@@ -1597,6 +1618,7 @@ window.addEventListener('pointerdown', (e) => {
     if (hit) {
       if (!items.includes(hit)) return;
       selectItem(hit);
+      if (isPosLocked(hit)) return;
       dragOffset.set(hit.object.position.x - gp.x, 0, hit.object.position.z - gp.z);
     } else if (planImage) {
       planDragOffset.set(planImage.x - gp.x, planImage.z - gp.z);
@@ -1636,7 +1658,7 @@ window.addEventListener('pointermove', (e) => {
       planImage.z = snap(gp.z + planDragOffset.y);
       applyPlanTransform();
     }
-  } else if (dragging && selected) {
+  } else if (dragging && selected && !isPosLocked(selected)) {
     const gp = groundPoint(e);
     if (gp) {
       selected.object.position.x = snap(gp.x + dragOffset.x);
@@ -1693,9 +1715,9 @@ function onNumInput(input, apply) {
   input.addEventListener('blur', () => { syncInspectorValues(); });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.blur(); });
 }
-onNumInput(posX, (it, v) => { it.object.position.x = v; });
-onNumInput(posY, (it, v) => { it.object.position.y = Math.max(0, v); });
-onNumInput(posZ, (it, v) => { it.object.position.z = v; });
+onNumInput(posX, (it, v) => { if (!isPosLocked(it)) it.object.position.x = v; });
+onNumInput(posY, (it, v) => { if (!isPosLocked(it)) it.object.position.y = Math.max(0, v); });
+onNumInput(posZ, (it, v) => { if (!isPosLocked(it)) it.object.position.z = v; });
 onNumInput(rotYEl, (it, v) => { it.object.rotation.y = THREE.MathUtils.degToRad(v); });
 onNumInput(scaleEl, (it, v) => { if (v > 0) it.object.scale.setScalar(Math.min(v, 10000)); });
 
@@ -1740,10 +1762,19 @@ planImgLock.addEventListener('change', () => {
 planImgRemove.addEventListener('click', removePlanImage);
 
 toGroundBtn.addEventListener('click', () => {
-  if (!selected) return;
+  if (!selected || isPosLocked(selected)) return;
   selected.object.position.y = 0;
   syncInspectorValues();
   afterTransform();
+});
+
+lockPosBtn.addEventListener('click', () => {
+  if (!selected) return;
+  selected.locked = !selected.locked;
+  updateLockUI();
+  syncGizmo();
+  saveScene();
+  toast(selected.locked ? 'Posizione bloccata: l\'oggetto non si sposta più.' : 'Posizione sbloccata: puoi spostare l\'oggetto.');
 });
 
 function rotateSelected(deg) {
@@ -1860,6 +1891,7 @@ function saveScene() {
         z: it.object.position.z,
         rotY: it.object.rotation.y,
         scale: scaleForSave(it.object),
+        locked: !!it.locked,
       })) };
       localStorage.setItem(LS_KEY, JSON.stringify(data));
     } catch (e) { /* memoria non disponibile: nessun problema */ }
@@ -1872,7 +1904,7 @@ function restoreFromLocal() {
     if (!raw) return;
     const data = JSON.parse(raw);
     if (!data || !Array.isArray(data.items)) return;
-    for (const it of data.items) addItem(it.compId, +it.x || 0, +it.z || 0, +it.rotY || 0, it.scale, false, +it.y || 0);
+    for (const it of data.items) addItem(it.compId, +it.x || 0, +it.z || 0, +it.rotY || 0, it.scale, false, +it.y || 0, !!it.locked);
   } catch (e) { console.warn('Ripristino scena non riuscito', e); }
 }
 
@@ -1889,6 +1921,7 @@ function projectData() {
       z: Math.round(it.object.position.z * 1000) / 1000,
       rotY: Math.round(it.object.rotation.y * 1000) / 1000,
       scale: scaleForSave(it.object),
+      locked: !!it.locked,
     })),
   };
 }
@@ -1919,7 +1952,7 @@ jsonInput.addEventListener('change', async () => {
     clearScene();
     let skipped = 0;
     for (const it of data.items) {
-      const ok = addItem(it.compId, +it.x || 0, +it.z || 0, +it.rotY || 0, it.scale, false, +it.y || 0);
+      const ok = addItem(it.compId, +it.x || 0, +it.z || 0, +it.rotY || 0, it.scale, false, +it.y || 0, !!it.locked);
       if (!ok) skipped++;
     }
     saveScene();
