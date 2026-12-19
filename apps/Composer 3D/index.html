@@ -336,7 +336,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 /* ------------------------------------------------------------------ */
 /* A ogni nuova versione dell'app aumenta APP_VERSION e aggiornala qui. */
 const APP_NAME = 'Composer 3D';
-const APP_VERSION = '1.9.0';
+const APP_VERSION = '1.9.1';
 const vp = document.getElementById('viewport');
 const canvas = document.getElementById('canvas');
 const catalogEl = document.getElementById('catalog');
@@ -978,7 +978,7 @@ const INFO = {
       '<p><b>Pannelli:</b> con la ✕ chiudi la libreria o le proprietà e lasci più spazio alla scena; riaprile con i pulsanti <b>Libreria</b> e <b>Proprietà</b>.</p>' +
       '<p><b>Realtà aumentata:</b> da smartphone premi il tasto AR in alto: inquadra il pavimento e tocca lo schermo per posizionare i prodotti, che mostrano la loro ombra sul pavimento.</p>' +
       '<p><b>Scheda progetto:</b> il tasto con il foglio in alto apre una scheda richiudibile: inserisci nome progetto, cliente e autore, scatta una foto della scena con <b>Scatta foto della scena</b> e premi <b>Crea PDF</b>. Il PDF contiene intestazione, vista dei componenti dall\'alto, foto e elenco dei componenti con codici e quantità.</p>' +
-      '<p><b>Render realistico:</b> il tasto con la macchina fotografica in alto crea un\'immagine <b>PNG</b> ad alta risoluzione della composizione, con luce da studio, riflessi e ombre morbide. Il render usa l\'angolo della vista 3D; se sei in Pianta, inquadra da solo tutti i componenti da una vista a tre quarti. Il file viene salvato nella cartella Download.</p>' +
+      '<p><b>Render realistico:</b> il tasto con la macchina fotografica in alto crea un\'immagine <b>PNG</b> ad alta risoluzione della composizione, con luce da studio, riflessi e ombre morbide. Lo sfondo e il pavimento sono <b>trasparenti</b>: nell\'immagine restano solo i componenti e le loro ombre, quindi puoi appoggiarla su qualsiasi sfondo o usarla in un altro programma. Il render usa l\'angolo della vista 3D; se sei in Pianta, inquadra da solo tutti i componenti da una vista a tre quarti. Il file viene salvato nella cartella Download.</p>' +
       '<p><b>Memoria:</b> <b>Svuota memoria</b> nella libreria cancella dal browser componenti caricati, scena, immagine in pianta, unità di misura modificate e dati del progetto.</p>' +
       '<p><b>V</b> cambia vista · <b>Esc</b> annulla · <b>Canc</b> elimina l\'oggetto selezionato.</p>',
   },
@@ -2495,8 +2495,9 @@ function renderCamera(aspect) {
 }
 
 /* Crea un PNG ad alta risoluzione: luce da studio (ambiente con
-   riflessi), pavimento chiaro, ombre morbide e sfondo sfumato.
-   La scena dell'editor non cambia: tutto viene ripristinato alla fine. */
+   riflessi), sfondo trasparente e solo le ombre sul pavimento (anch'esso
+   trasparente). La scena dell'editor non cambia: tutto viene ripristinato
+   alla fine. */
 async function makeRealisticRender() {
   if (renderBusy) return;
   if (arActive) { toast('Chiudi la realtà aumentata per creare il render.', 4000); return; }
@@ -2519,7 +2520,7 @@ async function makeRealisticRender() {
     selBox: selBox.visible,
     ghost: !!(ghost && ghost.visible),
   };
-  let r2 = null, pmrem = null, envRT = null, bgTex = null, tempGround = null;
+  let r2 = null, pmrem = null, envRT = null, tempGround = null;
   let ok = false;
   try {
     const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
@@ -2533,7 +2534,8 @@ async function makeRealisticRender() {
     const cam = renderCamera(aspect);
     if (!cam) throw new Error('nessun componente da inquadrare');
 
-    r2 = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+    r2 = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    r2.setClearColor(0x000000, 0);
     r2.setPixelRatio(1);
     r2.setSize(rW, rH, false);
     r2.shadowMap.enabled = true;
@@ -2546,28 +2548,15 @@ async function makeRealisticRender() {
     envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
     scene.environment = envRT.texture;
 
-    /* Sfondo chiaro sfumato. */
-    const g = document.createElement('canvas');
-    g.width = 16; g.height = 512;
-    const gx = g.getContext('2d');
-    const grad = gx.createLinearGradient(0, 0, 0, 512);
-    grad.addColorStop(0, '#f4f3f0');
-    grad.addColorStop(0.55, '#e7e7e5');
-    grad.addColorStop(1, '#dcdfe2');
-    gx.fillStyle = grad;
-    gx.fillRect(0, 0, 16, 512);
-    bgTex = new THREE.CanvasTexture(g);
-    bgTex.colorSpace = THREE.SRGBColorSpace;
-    scene.background = bgTex;
+    /* Sfondo trasparente: niente colore e niente foschia, altrimenti
+       i componenti lontani si schiarirebbero sul trasparente. */
+    scene.background = null;
+    scene.fog = null;
 
-    /* Pavimento chiaro da studio. */
-    tempGround = new THREE.MeshStandardMaterial({ color: 0xdedbd6, roughness: 0.86, metalness: 0, envMapIntensity: 0.55 });
+    /* Pavimento trasparente che mostra solo le ombre: il nero con
+       trasparenza finisce nel PNG e forma l'ombra dei componenti. */
+    tempGround = new THREE.ShadowMaterial({ color: 0x000000, opacity: 0.34, depthWrite: false });
     ground.material = tempGround;
-
-    /* Il pavimento lontano sfuma nello sfondo. */
-    const cd = cam.position.distanceTo(cam.userData.targetPoint);
-    const fogFar = Math.max(140, cd * 4);
-    scene.fog = new THREE.Fog(0xdcdfe2, fogFar * 0.35, fogFar);
 
     /* Luci: sole come luce principale, ambiente per il riempimento. */
     hemi.intensity = 0.15;
@@ -2596,7 +2585,7 @@ async function makeRealisticRender() {
     const blob = await new Promise((res, rej) => outCv.toBlob((b) => b ? res(b) : rej(new Error('PNG non creato')), 'image/png'));
     download(blob, renderFileName());
     ok = true;
-    toast('Render creato: immagine PNG salvata nella cartella Download.', 6000);
+    toast('Render creato: PNG con sfondo trasparente salvato nella cartella Download.', 6000);
   } catch (err) {
     console.error('Render realistico non riuscito:', err);
   } finally {
@@ -2615,7 +2604,6 @@ async function makeRealisticRender() {
     if (ghost) ghost.visible = saved.ghost;
     if (envRT) envRT.dispose();
     if (pmrem) pmrem.dispose();
-    if (bgTex) bgTex.dispose();
     if (tempGround) tempGround.dispose();
     if (r2) { r2.dispose(); r2.forceContextLoss(); }
     renderer.setAnimationLoop(animate);

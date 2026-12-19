@@ -138,11 +138,24 @@ canvas#preview{max-width:100%;max-height:calc(100vh - 360px);min-height:240px;bo
 #thumbsOv{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px;margin-top:10px}
 .clip.ovb{box-shadow:inset 0 0 0 2px #ff9a3c99;cursor:grab}.tb,.ab{cursor:grab}
 #gdBtn.p{color:#fff}
+summary b{flex:1}summary small{margin-left:0}
+.snapl{display:flex;align-items:center;gap:6px;margin:0 8px 0 0;font-size:12px;color:var(--ink);cursor:pointer;white-space:nowrap}
+.snapl input{accent-color:var(--ac);width:15px;height:15px;margin:0}
+.trk[data-l]::before{content:attr(data-l);position:absolute;left:6px;top:50%;transform:translateY(-50%);font-size:10px;color:#4b5270;pointer-events:none;white-space:nowrap}
+.trk.ovr{height:30px;margin-bottom:3px;background:#12151d;border-radius:4px}.trk.mainr{background:#12151d;border-radius:4px}
+.trk.dropt{background:#1f1a3a!important;outline:1px dashed var(--ac)}
+.trk.ovr .clip{top:1px;bottom:1px}
+.hl,.hr{position:absolute;top:0;bottom:0;width:8px;cursor:ew-resize;z-index:3}.hl{left:0}.hr{right:0}
+.clip:hover .hl,.clip:hover .hr,.tb:hover .hl,.tb:hover .hr,.ab:hover .hl,.ab:hover .hr,.clip.sel .hl,.clip.sel .hr{background:rgba(255,255,255,.4)}
+.clip{cursor:grab}.clip span{pointer-events:none}
+.stgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;margin-top:10px;max-height:260px;overflow-y:auto}
+.stb{height:46px;font-size:25px;background:var(--p2);border:1px solid var(--line);border-radius:9px;cursor:pointer;padding:0;color:#fff;display:grid;place-items:center;overflow:hidden}
+.stb:hover{border-color:var(--ac);background:#262b3b}.stb img{width:34px;height:34px;object-fit:contain}
 </style>
 </head>
 <body>
 <header>
-  <div class="logo">R</div><h1>Reel Studio</h1><span class="ver" title="Versione">v1.5</span><p>Trasforma foto e video in reel e GIF</p>
+  <div class="logo">R</div><h1>Reel Studio</h1><span class="ver" title="Versione">v1.6</span><p>Trasforma foto e video in reel e GIF</p>
   <div class="hbtns"><button class="btn" id="undoBtn" type="button" title="Annulla (Ctrl+Z)" disabled>↶ Annulla</button><button class="btn" id="redoBtn" type="button" title="Ripeti (Ctrl+Maiusc+Z)" disabled>↷ Ripeti</button></div>
 </header>
 <main>
@@ -153,10 +166,6 @@ canvas#preview{max-width:100%;max-height:calc(100vh - 360px);min-height:240px;bo
     <input id="file" type="file" accept="image/*,video/*" multiple hidden></div>
   <div id="thumbs"></div>
   <p class="hint" id="countInfo" style="margin-top:10px">Nessun elemento caricato.</p>
-  <div class="grp">Livelli sovrapposti</div>
-  <div id="dropOv">+ Aggiungi foto o video da sovrapporre (picture-in-picture)<input id="fileOv" type="file" accept="image/*,video/*" multiple hidden></div>
-  <div id="thumbsOv"></div>
-  <p class="hint" id="ovInfo" style="margin-top:8px">Le clip sovrapposte stanno sopra la sequenza principale: scegli quando compaiono, dove e quanto sono grandi. Trascinale sull'anteprima o sulla timeline.</p>
   <div id="itemPanel" class="ipanel" hidden></div>
 </div></details>
 
@@ -208,6 +217,16 @@ canvas#preview{max-width:100%;max-height:calc(100vh - 360px);min-height:240px;bo
     <details class="sub"><summary>Posizione, tempo e animazione</summary><div class="row" id="fPos"></div>
       <div class="btns" style="margin-bottom:8px"><button class="btn" id="tCenter" type="button">Centra</button><button class="btn" id="tDup" type="button">Duplica</button><button class="btn" id="tDel" type="button" style="color:var(--bad)">Elimina</button></div></details>
   </div>
+</div></details>
+
+<details class="acc" id="secSticker"><summary><i>☺</i><b>Stickers</b><small id="stSub">Emoji · simboli · GIF</small></summary><div class="body">
+  <div class="chips" id="stTabs" style="margin-top:0"></div>
+  <div id="stColorRow" class="row" hidden><label>Colore<input type="color" id="stColor" value="#ffd23f"></label><label class="check" style="align-self:end;margin-bottom:14px"><input type="checkbox" id="stOutline"> Contorno bianco</label></div>
+  <div class="chips" id="stCats" hidden></div>
+  <div class="stgrid" id="stGrid"></div>
+  <div id="stGif" hidden><button class="btn p w" id="stGifBtn" type="button">Carica una o più GIF dal computer…</button><input id="stGifFile" type="file" accept="image/gif" multiple hidden>
+    <p class="hint" style="margin-top:10px">Le GIF animate vengono riprodotte anche nell'esportazione. Per cercarne online usa il sito che preferisci, scaricale e caricale qui.</p></div>
+  <p class="hint" style="margin-top:12px">Un clic aggiunge lo sticker sulla timeline, in un livello libero, nel punto in cui si trova il cursore. Poi trascinalo sull'anteprima, cambia dimensione e durata dalla timeline o dal pannello in Media.</p>
 </div></details>
 
 <details class="acc" id="secAudio"><summary><i>♪</i><b>Audio e mixer</b><small id="audioSub">Nessuna</small></summary><div class="body">
@@ -279,7 +298,7 @@ canvas#preview{max-width:100%;max-height:calc(100vh - 360px);min-height:240px;bo
   </div>
   <div class="card">
     <div class="tl-h"><h2>Timeline</h2>
-      <div class="tlz"><button id="tlOut" title="Riduci" type="button">−</button><input id="tlZoom" type="range" min="1" max="24" step="0.1" value="1" title="Zoom della timeline (Ctrl + rotellina)"><button id="tlIn" title="Ingrandisci" type="button">+</button><small id="tlZv">×1,0</small><button class="f" id="tlFit" type="button">Adatta</button></div></div>
+      <div class="tlz"><label class="snapl" title="Attivo: la traccia principale resta in sequenza senza buchi e i clip si agganciano ai bordi degli altri. Disattivo: posizioni i clip dove vuoi, anche con spazi vuoti."><input type="checkbox" id="snapChk" class="s" checked> Aggancio in sequenza</label><button id="tlOut" title="Riduci" type="button">−</button><input id="tlZoom" type="range" min="1" max="24" step="0.1" value="1" title="Zoom della timeline (Ctrl + rotellina)"><button id="tlIn" title="Ingrandisci" type="button">+</button><small id="tlZv">×1,0</small><button class="f" id="tlFit" type="button">Adatta</button></div></div>
     <div id="tlWrap"><div id="tl"></div></div>
   </div>
 </section>
@@ -321,9 +340,12 @@ function readSettings(){
   S.vq = parseInt($('vq').value); S.vScale = parseFloat($('vScale').value) || 1; S.aBr = parseInt($('aBr').value) * 1000; S.vTarget = parseFloat($('vTarget').value) || 0;
   S.vW = Math.round(S.W * S.vScale / 2) * 2; S.vH = Math.round(S.H * S.vScale / 2) * 2;
   S.gifColors = parseInt($('gifCol').value); S.gifTol = parseInt($('gifOpt').value); S.gifW = parseInt($('gifW').value); S.gifFps = parseInt($('gifFps').value); S.gifLoop = $('gifLoop').checked;
-  S.mixV = $('mixV').value / 100; S.mixM = $('mixM').value / 100; S.duck = parseFloat($('duck').value) || 0;
+  S.free = !$('snapChk').checked; S.mixV = $('mixV').value / 100; S.mixM = $('mixM').value / 100; S.duck = parseFloat($('duck').value) || 0;
   S.durs = items.map(it => { if (it.type !== 'video') return it.o.dur || S.D; const [a, b] = vRange(it); return Math.min(b - a, it.o.dur || (it.o.vmode === 'range' ? Infinity : S.vmax)); });
-  S.starts = []; let a = 0; S.durs.forEach(d => { S.starts.push(a); a += d; }); S.mainTotal = a;
+  S.starts = []; let a = 0, mx = 0;
+  S.durs.forEach((d, k) => { const st = S.free ? (items[k].o.at ?? a) : a; S.starts.push(st); a = st + d; mx = Math.max(mx, a); });
+  S.mainTotal = S.free ? mx : a; a = S.mainTotal;
+  S.ovOrder = ovs.map((_, k) => k).sort((x, y) => ((ovs[x].o.track || 1) - (ovs[y].o.track || 1)) || (x - y));
   S.ovDurs = ovs.map(ov => { if (ov.type !== 'video') return ov.o.dur || S.D; const [x, y] = vRange(ov); return Math.min(y - x, ov.o.dur || (ov.o.vmode === 'range' ? Infinity : S.vmax)); });
   ovs.forEach((ov, k) => { a = Math.max(a, (ov.o.at || 0) + S.ovDurs[k]); }); S.total = a;
   S.bitrate = (S.vTarget && a > 0) ? Math.max(2e5, S.vTarget * 1048576 * 8 * .92 / a - (hasAud() ? S.aBr : 0)) : S.vq * 1e6 * S.vScale * S.vScale;
@@ -331,7 +353,7 @@ function readSettings(){
 }
 const total = () => S.total || 0;
 function vRange(it){ const d = it.dur, o = it.o; if (o.vmode !== 'range') return [0, d]; const a = clamp(o.vs ?? 0, 0, Math.max(0, d - .1)); return [a, clamp(o.ve ?? d, a + .1, d)]; }
-const isVid = it => it.type === 'video';
+const isVid = it => it.type === 'video', isDyn = it => it.type === 'video' || it.type === 'gif', hasMedia = () => items.length + ovs.length > 0;
 function hasAud(){ return (S.mixV > 0 && [...items, ...ovs].some(it => isVid(it) && !it.o.mute && (it.o.vol ?? 100) > 0)) || tracks.length > 0; }
 const tType = k => items[k].o.trans || S.trans;
 const tr = k => tType(k) === 'none' ? 0 : Math.min(items[k].o.T ?? S.fade, S.durs[k]);
@@ -346,18 +368,70 @@ function seekTo(v, t){
     v.currentTime = t;
   });
 }
-async function addFiles(files, toOv = false){
-  if (toOv && !items.length){ alert('Carica prima almeno una foto o un video nella sequenza principale.'); return; }
-  const L = toOv ? ovs : items;
+function lzwDecode(data, minCode, npix){
+  const out = new Uint8Array(npix), clear = 1 << minCode, eoi = clear + 1, prefix = new Int16Array(4096), suffix = new Uint8Array(4096), stack = new Uint8Array(4097);
+  let size = minCode + 1, next = eoi + 1, mask = (1 << size) - 1, prev = -1, bits = 0, acc = 0, di = 0, oi = 0, first = 0;
+  for (let i = 0; i < clear; i++) suffix[i] = i;
+  while (oi < npix){
+    while (bits < size){ if (di >= data.length) return out; acc |= data[di++] << bits; bits += 8; }
+    let code = acc & mask; acc >>= size; bits -= size;
+    if (code === clear){ size = minCode + 1; next = eoi + 1; mask = (1 << size) - 1; prev = -1; continue; }
+    if (code === eoi) break;
+    if (prev === -1){ out[oi++] = suffix[code]; prev = code; first = code; continue; }
+    const inCode = code; let sp = 0;
+    if (code >= next){ stack[sp++] = first; code = prev; }
+    while (code >= clear){ stack[sp++] = suffix[code]; code = prefix[code]; }
+    first = suffix[code]; stack[sp++] = first;
+    if (next < 4096){ prefix[next] = prev; suffix[next] = first; next++; if ((next & mask) === 0 && next < 4096){ size++; mask = (1 << size) - 1; } }
+    prev = inCode; while (sp > 0 && oi < npix) out[oi++] = stack[--sp];
+  }
+  return out;
+}
+function decodeGif(buf){
+  const d = new Uint8Array(buf); if (d[0] !== 71 || d[1] !== 73 || d[2] !== 70) throw new Error('GIF non valida');
+  let p = 6; const W = d[p] | d[p+1] << 8, H = d[p+2] | d[p+3] << 8, fl = d[p+4]; p += 7;
+  let gct = null; if (fl & 0x80){ const n = 3 << ((fl & 7) + 1); gct = d.subarray(p, p + n); p += n; }
+  const comp = document.createElement('canvas'); comp.width = W; comp.height = H; const cg = comp.getContext('2d', { willReadFrequently:true });
+  const sc = Math.min(1, 720 / Math.max(W, H)), OW = Math.max(1, Math.round(W * sc)), OH = Math.max(1, Math.round(H * sc));
+  const frames = []; let gce = { disp:0, trans:-1, delay:100 }, prevDisp = 0, prevRect = null, saved = null, t = 0;
+  const skip = () => { while (d[p]) p += d[p] + 1; p++; };
+  while (p < d.length){
+    const b = d[p++]; if (b === 0x3B) break;
+    if (b === 0x21){ const lab = d[p++]; if (lab === 0xF9){ const f = d[p+1]; let dl = (d[p+2] | d[p+3] << 8) * 10; if (dl <= 10) dl = 100; gce = { disp:(f >> 2) & 7, trans:(f & 1) ? d[p+4] : -1, delay:dl }; } skip(); continue; }
+    if (b !== 0x2C) break;
+    const x = d[p] | d[p+1] << 8, y = d[p+2] | d[p+3] << 8, w = d[p+4] | d[p+5] << 8, h = d[p+6] | d[p+7] << 8, f = d[p+8]; p += 9;
+    let ct = gct; if (f & 0x80){ const n = 3 << ((f & 7) + 1); ct = d.subarray(p, p + n); p += n; }
+    const minCode = d[p++], data = []; while (d[p]){ const n = d[p++]; for (let i = 0; i < n; i++) data.push(d[p + i]); p += n; } p++;
+    if (prevDisp === 2 && prevRect) cg.clearRect(prevRect[0], prevRect[1], prevRect[2], prevRect[3]); else if (prevDisp === 3 && saved) cg.putImageData(saved, 0, 0);
+    if (gce.disp === 3) saved = cg.getImageData(0, 0, W, H);
+    const idx = lzwDecode(data, minCode, w * h), im = new ImageData(w, h), o = im.data, order = (f & 0x40) ? [].concat(...[[0,8],[4,8],[2,4],[1,2]].map(([a, st]) => { const r = []; for (let yy = a; yy < h; yy += st) r.push(yy); return r; })) : null;
+    for (let i = 0; i < w * h; i++){
+      const c = idx[i]; if (c === gce.trans || !ct) continue;
+      const row = (i / w) | 0, q = ((order ? order[row] : row) * w + (i - row * w)) * 4;
+      o[q] = ct[c*3]; o[q+1] = ct[c*3+1]; o[q+2] = ct[c*3+2]; o[q+3] = 255;
+    }
+    const tc = document.createElement('canvas'); tc.width = w; tc.height = h; tc.getContext('2d').putImageData(im, 0, 0); cg.drawImage(tc, x, y);
+    const fc = document.createElement('canvas'); fc.width = OW; fc.height = OH; fc.getContext('2d').drawImage(comp, 0, 0, OW, OH);
+    t += gce.delay / 1000; frames.push({ c:fc, end:t }); prevDisp = gce.disp; prevRect = [x, y, w, h]; gce = { disp:0, trans:-1, delay:100 };
+  }
+  if (!frames.length) throw new Error('GIF vuota');
+  return { w:OW, h:OH, frames, dur:t };
+}
+function thumbOf(cv){ const th = document.createElement('canvas'); th.width = 160; th.height = Math.max(1, Math.round(160 * cv.height / cv.width)); th.getContext('2d').drawImage(cv, 0, 0, th.width, th.height); return th.toDataURL('image/png'); }
+const gifItem = (name, dec, o, sticker) => ({ type:'gif', sticker:!!sticker, name, url:null, el:dec.frames[0].c, frames:dec.frames, gdur:dec.dur, w:dec.w, h:dec.h, thumb:thumbOf(dec.frames[0].c), prep:null, prepKey:'', o });
+async function addFiles(files){
   const list = [...files].filter(f => /^(image|video)\//.test(f.type));
   list.sort((a,b) => a.name.localeCompare(b.name, undefined, {numeric:true}));
   $('mediaSub').textContent = 'Caricamento…';
   for (const f of list){
-    const url = URL.createObjectURL(f);
+    const url = URL.createObjectURL(f); readSettings(); const o = S.free ? { at:+S.mainTotal.toFixed(2) } : {};
+    if (f.type === 'image/gif'){
+      try { const dec = decodeGif(await f.arrayBuffer()); if (dec.frames.length > 1){ items.push(gifItem(f.name, dec, o)); continue; } } catch(e){}
+    }
     if (f.type.startsWith('image/')){
       const img = new Image(); img.src = url;
       try { await img.decode(); } catch(e){ alert('Immagine non leggibile: ' + f.name); continue; }
-      L.push({type:'image', name:f.name, url, el:img, w:img.naturalWidth, h:img.naturalHeight, thumb:url, prep:null, prepKey:'', o: toOv ? ovDefaults() : {}});
+      items.push({type:'image', name:f.name, url, el:img, w:img.naturalWidth, h:img.naturalHeight, thumb:url, prep:null, prepKey:'', o});
     } else {
       const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
       try { await new Promise((ok, ko) => { v.onloadeddata = ok; v.onerror = ko; }); }
@@ -365,17 +439,11 @@ async function addFiles(files, toOv = false){
       await seekTo(v, Math.min(0.1, v.duration / 2));
       const c = document.createElement('canvas'); c.width = 200; c.height = Math.max(1, Math.round(200 * v.videoHeight / v.videoWidth));
       c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-      L.push({type:'video', name:f.name, url, el:v, w:v.videoWidth, h:v.videoHeight, dur:v.duration, thumb:c.toDataURL('image/jpeg', .7), o: toOv ? ovDefaults() : {}});
+      items.push({type:'video', name:f.name, url, el:v, w:v.videoWidth, h:v.videoHeight, dur:v.duration, thumb:c.toDataURL('image/jpeg', .7), o});
     }
   }
-  renderThumbs(); redraw(); if (toOv && L.length) selectItem(L[L.length - 1]); snapSoon();
+  renderThumbs(); redraw(); snapSoon();
 }
-const dropOv = $('dropOv');
-dropOv.addEventListener('click', () => $('fileOv').click());
-$('fileOv').addEventListener('change', e => { addFiles(e.target.files, true); e.target.value = ''; });
-['dragenter','dragover'].forEach(ev => dropOv.addEventListener(ev, e => { if (!e.dataTransfer.types.includes('Files')) return; e.preventDefault(); dropOv.classList.add('over'); }));
-['dragleave','drop'].forEach(ev => dropOv.addEventListener(ev, () => dropOv.classList.remove('over')));
-dropOv.addEventListener('drop', e => { if (e.dataTransfer.files.length){ e.preventDefault(); e.stopPropagation(); addFiles(e.dataTransfer.files, true); } });
 const drop = $('drop');
 drop.addEventListener('click', () => $('file').click());
 $('file').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
@@ -389,14 +457,13 @@ let dragFrom = -1, dragList = null;
 function removeItem(list, it){
   stopPlay(); if (isVid(it)) it.el.pause(); if (selObj === it) selObj = null;
   const i = list.indexOf(it); if (i >= 0) list.splice(i, 1);
-  renderThumbs(); fillItemPanel(); redraw(); snapSoon();
+  renderThumbs(); fillItemPanel(); redraw(); snapNow();
 }
-function thumbList(list, box){
-  box.innerHTML = '';
+function thumbList(list, box, isOv){
   list.forEach((it, i) => {
     const d = document.createElement('div');
-    d.className = 'thumb' + (it === selObj ? ' sel' : ''); d.draggable = true; d.title = it.name; d.onclick = () => selectItem(it);
-    d.innerHTML = `<img src="${it.thumb}" alt=""><span class="n">${i+1}</span>${isVid(it) ? `<span class="vb">▶ ${fmtS(it.dur)}s</span>` : ''}<button class="x" title="Rimuovi">×</button>`;
+    d.className = 'thumb' + (it === selObj ? ' sel' : ''); d.draggable = true; d.title = it.name + (isOv ? ' · livello ' + (it.o.track || 1) : ' · traccia principale'); d.onclick = () => selectItem(it);
+    d.innerHTML = `<img src="${it.thumb}" alt=""><span class="n">${isOv ? 'L' + (it.o.track || 1) : i + 1}</span>${isVid(it) ? `<span class="vb">▶ ${fmtS(it.dur)}s</span>` : it.type === 'gif' ? '<span class="vb">GIF</span>' : ''}<button class="x" title="Rimuovi">×</button>`;
     d.querySelector('.x').onclick = ev => { ev.stopPropagation(); removeItem(list, it); };
     d.addEventListener('dragstart', e => { dragFrom = i; dragList = list; d.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)); });
     d.addEventListener('dragend', () => { d.classList.remove('dragging'); dragFrom = -1; document.querySelectorAll('.thumb.target').forEach(t => t.classList.remove('target')); });
@@ -407,24 +474,25 @@ function thumbList(list, box){
   });
 }
 function renderThumbs(){
-  thumbList(items, $('thumbs')); thumbList(ovs, $('thumbsOv'));
-  const ni = items.filter(i => i.type === 'image').length, nv = items.length - ni;
-  $('mediaSub').textContent = items.length ? `${ni} foto · ${nv} video` + (ovs.length ? ` · ${ovs.length} sovrapp.` : '') : 'Foto e video';
+  const box = $('thumbs'); box.innerHTML = ''; thumbList(items, box, false); thumbList(ovs, box, true);
+  const all = [...items, ...ovs], nv = all.filter(isVid).length, ng = all.filter(i => i.type === 'gif').length, ni = all.length - nv - ng;
+  $('mediaSub').textContent = all.length ? [ni && `${ni} foto`, nv && `${nv} video`, ng && `${ng} GIF`].filter(Boolean).join(' · ') : 'Foto e video';
   readSettings();
-  $('countInfo').textContent = items.length ? `Durata totale ${fmtS(total())} s. Clicca una miniatura per modificarla, trascinala per cambiare l'ordine.` : "Nessun elemento caricato.";
+  $('countInfo').textContent = hasMedia() ? `Durata totale ${fmtS(total())} s. Clicca una miniatura per modificarla. Per spostare un clip tra la traccia principale e i livelli (L1, L2…) trascinalo nella timeline.` : "Nessun elemento caricato.";
 }
 
 /* ============ IMPOSTAZIONI PER ELEMENTO ============ */
 let selObj = null;
 const ODEF = {px:0, py:0, rot:0, scale:100}, OVDEF = {px:28, py:28, rot:0, scale:40}, DEF2 = {opacity:100, round:0, vol:100}, GL = ['', 'Come globale'];
 const OANIM = [['fade','Dissolvenza'],['pop','Rimbalzo'],['slide','Sale dal basso'],['none','Nessuna']];
-const ovDefaults = () => ({ at: +curT.toFixed(1), scale: 40, px: 28, py: 28, oanim: 'fade' });
+const ovDefaults = () => ({ at: +curT.toFixed(1), track: 1, scale: 40, px: 28, py: 28, oanim: 'fade' });
 const OF = [
  ['Durata', 'all', [['dur','Durata (s)','num']]],
  ['Audio del video', 'vid', [['vol','Volume della clip (%)','rng',0,150,1],['mute','Muto (senza audio)','chk']]],
  ['Transizione verso il successivo', 'main', [['trans','Effetto','sel',[GL, ...TRANS]],['T','Durata transizione (s)','num']]],
  ['Zoom', 'main', [['kb','Movimento','sel',[GL, ...KB]],['kbAmt','Intensità zoom (%)','rng',0,40,1]]],
- ['Livello sovrapposto', 'ov', [['at','Compare al secondo','num'],['oanim','Animazione','sel',OANIM],['opacity','Opacità (%)','rng',5,100,1],['round','Angoli arrotondati (%)','rng',0,50,1],['border','Cornice bianca','chk'],['shadow','Ombra','chk']]],
+ ['Livello sovrapposto', 'ov', [['track','Livello (traccia)','num'],['oanim','Animazione','sel',OANIM],['opacity','Opacità (%)','rng',5,100,1],['round','Angoli arrotondati (%)','rng',0,50,1],['border','Cornice bianca','chk'],['shadow','Ombra','chk']]],
+ ['Posizione nel tempo', 'at', [['at','Inizia al secondo','num']]],
  ['Posizione e dimensione', 'all', [['px','Posizione orizzontale (%)','rng',-80,80,1],['py','Posizione verticale (%)','rng',-80,80,1],['scale','Dimensione (%)','rng',50,300,1],['rot','Rotazione (°)','rng',-45,45,1]]],
  ['Adattamento', 'main', [['fit','Come riempire il formato','sel',[GL, ...FITS]]]]
 ];
@@ -444,7 +512,7 @@ const itIdx = it => ovs.includes(it) ? ovs.indexOf(it) : items.indexOf(it);
 function fillItemPanel(){
   const pn = $('itemPanel'); pn.hidden = !selObj; if (!selObj) return;
   const o = selObj.o, ov = ovs.includes(selObj), vid = isVid(selObj), ix = itIdx(selObj);
-  pn.querySelectorAll('[data-g]').forEach(x => { const g = x.dataset.g; x.hidden = (g === 'main' && ov) || (g === 'ov' && !ov) || (g === 'vid' && !vid); });
+  pn.querySelectorAll('[data-g]').forEach(x => { const g = x.dataset.g; x.hidden = (g === 'main' && ov) || (g === 'ov' && !ov) || (g === 'vid' && !vid) || (g === 'at' && !(ov || S.free)); });
   $('iMove').textContent = ov ? 'Riporta nella sequenza' : 'Sposta nei livelli sovrapposti';
   $('vTrim').hidden = !vid;
   pn.querySelectorAll('[data-r]').forEach(x => x.hidden = o.vmode !== 'range');
@@ -461,18 +529,16 @@ function fillItemPanel(){
     }
     else if (el.type === 'checkbox') el.checked = !!v;
     else if (el.type === 'number'){
-      el.value = k === 'at' ? (v ?? 0) : (v ?? '');
+      el.value = k === 'at' ? (v ?? (ov ? 0 : +(S.starts[ix] || 0).toFixed(2))) : k === 'track' ? (v ?? 1) : (v ?? '');
       el.placeholder = k === 'dur' ? `${fmtS((ov ? S.ovDurs : S.durs)[ix] || 0)} (${vid ? 'automatica' : 'globale'})` : `${fmtS(S.fade)} (globale)`;
     } else el.value = v || '';
   });
 }
 function onChange(){ actual.video = actual.gif = 0; redraw(); if (playing){ playStart = performance.now(); playOffset = curT; } }
-function selectItem(it, noJump){
-  selObj = it; const ov = ovs.includes(it);
-  [...$('thumbs').children].forEach((d, i) => d.classList.toggle('sel', items[i] === it));
-  [...$('thumbsOv').children].forEach((d, i) => d.classList.toggle('sel', ovs[i] === it));
-  (ov ? $('ovInfo') : $('countInfo')).after($('itemPanel'));
-  $('secMedia').open = true; readSettings(); fillItemPanel();
+function selectItem(it, noJump, noOpen){
+  selObj = it; const ov = ovs.includes(it), all = [...items, ...ovs];
+  [...$('thumbs').children].forEach((d, i) => d.classList.toggle('sel', all[i] === it));
+  if (!noOpen) $('secMedia').open = true; readSettings(); fillItemPanel();
   if (!noJump){ const ix = itIdx(it); goTo(ov ? (it.o.at || 0) + Math.min(.3, S.ovDurs[ix] / 2) : S.starts[ix] + Math.min(.3, S.durs[ix] / 2)); }
   renderTL();
 }
@@ -484,7 +550,7 @@ $('itemPanel').addEventListener('input', e => {
     if (k === 've' && v < (o.vs ?? 0) + .1) o.vs = Math.max(0, v - .1);
   }
   else if (el.type === 'checkbox'){ if (el.checked) o[k] = true; else delete o[k]; }
-  else if (el.type === 'number'){ if (el.value === '') delete o[k]; else o[k] = Math.max(0, parseFloat(el.value) || 0); }
+  else if (el.type === 'number'){ if (el.value === '') delete o[k]; else o[k] = Math.max(k === 'track' ? 1 : 0, parseFloat(el.value) || 0); if (k === 'track') o.track = Math.round(o.track || 1); }
   else if (el.value === '') delete o[k]; else o[k] = el.value;
   onChange(); if (AG){ applyMix(); if (playing) scheduleDuck(curT); }
   const ov = ovs.includes(selObj), i = itIdx(selObj), a0 = ov ? (selObj.o.at || 0) : S.starts[i], dd = (ov ? S.ovDurs : S.durs)[i];
@@ -495,15 +561,18 @@ $('itemPanel').addEventListener('input', e => {
 const copyKeys = keys => { items.forEach(it => keys.forEach(k => { if (selObj.o[k] !== undefined) it.o[k] = selObj.o[k]; else delete it.o[k]; })); onChange(); };
 $('iAllT').onclick = () => selObj && copyKeys(['trans', 'T']);
 $('iAllP').onclick = () => selObj && copyKeys(['px','py','scale','rot','kb','kbAmt','fit']);
-$('iReset').onclick = () => { if (!selObj) return; selObj.o = ovs.includes(selObj) ? { ...ovDefaults(), at: selObj.o.at || 0 } : {}; fillItemPanel(); onChange(); if (AG) applyMix(); };
+$('iReset').onclick = () => {
+  if (!selObj) return; const ov = ovs.includes(selObj), at = selObj.o.at, tk = selObj.o.track || 1;
+  selObj.o = ov ? { ...ovDefaults(), at: at || 0, track: tk } : (S.free && at !== undefined ? { at } : {});
+  fillItemPanel(); onChange(); if (AG) applyMix();
+};
 $('iMove').onclick = () => {
-  if (!selObj || busy) return; stopPlay(); const toOv = !ovs.includes(selObj);
-  if (toOv){ if (items.length <= 1){ alert('Nella sequenza principale deve restare almeno un elemento.'); return; } items.splice(items.indexOf(selObj), 1); selObj.o = ovDefaults(); ovs.push(selObj); }
-  else { ovs.splice(ovs.indexOf(selObj), 1); selObj.o = {}; items.push(selObj); }
-  renderThumbs(); readSettings(); selectItem(selObj); redraw(); snapSoon();
+  if (!selObj || busy) return; stopPlay(); readSettings(); const toOv = !ovs.includes(selObj), ix = itIdx(selObj);
+  moveClip(selObj, toOv ? 1 : 0, toOv ? S.starts[ix] : (selObj.o.at || 0), toOv ? S.durs[ix] : S.ovDurs[ix]);
+  renderThumbs(); selectItem(selObj); redraw(); snapNow();
 };
 $('gResetAll').onclick = () => { items.forEach(it => it.o = {}); fillItemPanel(); onChange(); };
-$('iTry').onclick = () => { if (!selObj || busy) return; stopPlay(); const k = items.indexOf(selObj); curT = Math.max(0, S.starts[k] + S.durs[k] - tr(k) - .8); startPlay(); };
+$('iTry').onclick = () => { if (!selObj || busy) return; stopPlay(); const k = items.indexOf(selObj); curT = Math.max(0, S.starts[k] + S.durs[k] - (S.free ? 1.5 : tr(k)) - .8); startPlay(); };
 
 /* ============ RENDERING MEDIA ============ */
 const tmpC = document.createElement('canvas');
@@ -533,11 +602,19 @@ function getPrep(k){
 function kbOn(k){ const o = items[k].o; return (o.kb || S.kbMode) !== 'none' && (o.kbAmt ?? S.kbAmt) > 0; }
 function kbScale(k, t){
   if (!kbOn(k)) return 1;
-  const o = items[k].o, m = o.kb || S.kbMode, amt = o.kbAmt ?? S.kbAmt;
-  const N = items.length, pk = (k + N - 1) % N, Tin = (k > 0 || (S.loop && N > 1)) ? tr(pk) : 0;
-  let tt = t; if (k === 0 && t > S.durs[0]) tt = t - S.mainTotal;
-  const p = clamp((tt - (S.starts[k] - Tin)) / (S.durs[k] + Tin), 0, 1);
+  const o = items[k].o, m = o.kb || S.kbMode, amt = o.kbAmt ?? S.kbAmt; let p;
+  if (S.free) p = clamp((t - S.starts[k]) / S.durs[k], 0, 1);
+  else {
+    const N = items.length, pk = (k + N - 1) % N, Tin = (k > 0 || (S.loop && N > 1)) ? tr(pk) : 0; let tt = t; if (k === 0 && t > S.durs[0]) tt = t - S.mainTotal;
+    p = clamp((tt - (S.starts[k] - Tin)) / (S.durs[k] + Tin), 0, 1);
+  }
   return (m === 'in' || (m === 'alt' && k % 2 === 0)) ? 1 + amt * p : 1 + amt * (1 - p);
+}
+function srcOf(it, lt){
+  if (it.type !== 'gif') return it.el;
+  const f = it.frames, x = lt > 0 ? lt % it.gdur : 0;
+  for (let i = 0; i < f.length; i++) if (x < f[i].end) return f[i].c;
+  return f[f.length - 1].c;
 }
 function drawItem(g, k, alpha, t, W, H, ex){
   ex = ex || {}; const it = items[k], o = it.o, s = kbScale(k, t) * (o.scale || 100) / 100 * (ex.zoom || 1);
@@ -545,7 +622,7 @@ function drawItem(g, k, alpha, t, W, H, ex){
   g.translate(W/2 + ((o.px || 0)/100 + (ex.dx || 0)) * W, H/2 + ((o.py || 0)/100 + (ex.dy || 0)) * H);
   if (o.rot) g.rotate(o.rot * Math.PI / 180);
   g.scale(s, s); g.translate(-W/2, -H/2);
-  try { if (it.type === 'image') g.drawImage(getPrep(k), 0, 0, W, H); else compose(g, it.el, it.w, it.h, W, H, o.fit || S.fit); } catch(e){}
+  try { if (it.type === 'image') g.drawImage(getPrep(k), 0, 0, W, H); else compose(g, srcOf(it, t - S.starts[k]), it.w, it.h, W, H, o.fit || S.fit); } catch(e){}
   g.restore();
 }
 function drawTrans(g, st, t, W, H){
@@ -568,8 +645,17 @@ function drawTrans(g, st, t, W, H){
   }
 }
 function stateAt(t){
-  const N = items.length; let i = N - 1;
-  for (let k=0; k<N; k++) if (t < S.starts[k] + S.durs[k]){ i = k; break; }
+  const N = items.length; if (!N) return { i:-1, j:-1, inTrans:false, a:0 };
+  if (S.free){
+    const act = []; for (let k = 0; k < N; k++) if (t >= S.starts[k] && t < S.starts[k] + S.durs[k]) act.push(k);
+    if (!act.length) return { i:-1, j:-1, inTrans:false, a:0 };
+    act.sort((x, y) => S.starts[x] - S.starts[y]); const i = act[0], j = act[act.length - 1];
+    if (i === j) return { i, j:i, inTrans:false, a:0 };
+    const ov = Math.max(.05, Math.min(S.starts[i] + S.durs[i] - S.starts[j], S.durs[j]));
+    return { i, j, inTrans:true, a: clamp((t - S.starts[j]) / ov, 0, 1) };
+  }
+  let i = N - 1;
+  for (let k = 0; k < N; k++) if (t < S.starts[k] + S.durs[k]){ i = k; break; }
   const local = t - S.starts[i], T = tr(i), hasNext = i < N-1 || (S.loop && N > 1), start = S.durs[i] - T;
   const inTrans = T > 0 && hasNext && local > start;
   return { i, j:(i+1) % N, inTrans, a: inTrans ? (local - start) / T : 0 };
@@ -585,16 +671,17 @@ function drawOverlay(g, ov, k, t, W, H){
   g.save(); g.globalAlpha = clamp(al, 0, 1); g.translate(G.cx, G.cy + dy); if (o.rot) g.rotate(o.rot * Math.PI / 180);
   if (o.shadow){ g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = Math.max(8, W * .025); g.shadowOffsetY = Math.max(4, W * .01); g.fillStyle = '#000'; rr(g, -w/2, -h/2, w, h, r); g.fill(); g.restore(); }
   rr(g, -w/2, -h/2, w, h, r); g.clip();
-  try { g.drawImage(ov.el, -w/2, -h/2, w, h); } catch(e){}
+  try { g.drawImage(srcOf(ov, t - a0), -w/2, -h/2, w, h); } catch(e){}
   if (o.border){ g.lineWidth = Math.max(3, W * .005) * 2; g.strokeStyle = '#fff'; rr(g, -w/2, -h/2, w, h, r); g.stroke(); }
   g.restore();
 }
 function drawFrame(g, t, W, H){
   g.imageSmoothingQuality = 'high'; g.fillStyle = S.bg; g.fillRect(0, 0, W, H);
-  if (!items.length) return;
-  if (t >= S.mainTotal) drawItem(g, items.length - 1, 1, S.mainTotal - .001, W, H);
-  else { const st = stateAt(t); if (!st.inTrans) drawItem(g, st.i, 1, t, W, H); else drawTrans(g, st, t, W, H); }
-  ovs.forEach((ov, k) => drawOverlay(g, ov, k, t, W, H));
+  if (items.length){
+    if (!S.free && t >= S.mainTotal) drawItem(g, items.length - 1, 1, S.mainTotal - .001, W, H);
+    else { const st = stateAt(t); if (st.i >= 0){ if (!st.inTrans) drawItem(g, st.i, 1, t, W, H); else drawTrans(g, st, t, W, H); } }
+  }
+  S.ovOrder.forEach(k => drawOverlay(g, ovs[k], k, t, W, H));
   texts.forEach(T => drawText(g, T, W, H, t));
 }
 function drawEmpty(){
@@ -608,9 +695,12 @@ function drawEmpty(){
 function activeSet(t){
   const m = new Map();
   if (items.length){
-    const tm = Math.min(t, S.mainTotal - .001), st = stateAt(tm);
-    m.set(items[st.i], Math.max(0, tm - S.starts[st.i]));
-    if (st.inTrans && t < S.mainTotal && !m.has(items[st.j])) m.set(items[st.j], 0);
+    if (S.free){ items.forEach((it, k) => { if (t >= S.starts[k] && t < S.starts[k] + S.durs[k]) m.set(it, t - S.starts[k]); }); }
+    else {
+      const tm = Math.min(t, S.mainTotal - .001), st = stateAt(tm);
+      m.set(items[st.i], Math.max(0, tm - S.starts[st.i]));
+      if (st.inTrans && t < S.mainTotal && !m.has(items[st.j])) m.set(items[st.j], 0);
+    }
   }
   ovs.forEach((ov, k) => { const a = ov.o.at || 0; if (t >= a && t < a + S.ovDurs[k]) m.set(ov, t - a); });
   return m;
@@ -744,7 +834,7 @@ function paint(){ drawFrame(ctx, curT, S.W, S.H); overlay(); }
 // trascinamento del testo sull'anteprima
 const cpt = e => { const r = canvas.getBoundingClientRect(); return { x:(e.clientX - r.left) * S.W / r.width, y:(e.clientY - r.top) * S.H / r.height }; };
 canvas.addEventListener('pointerdown', e => {
-  if (busy || !items.length) return;
+  if (busy || !hasMedia()) return;
   const pt = cpt(e);
   for (let i = texts.length - 1; i >= 0; i--){
     const T = texts[i], L = layout(T, S.W, S.H), dx = pt.x - L.cx, dy = pt.y - L.cy, r = -T.rot * Math.PI / 180;
@@ -754,8 +844,8 @@ canvas.addEventListener('pointerdown', e => {
       $('secText').open = true; renderChips(); fillForm(); paint(); return;
     }
   }
-  for (let k = ovs.length - 1; k >= 0; k--){
-    const ov = ovs[k], a0 = ov.o.at || 0; if (curT < a0 || curT >= a0 + S.ovDurs[k]) continue;
+  for (let n = S.ovOrder.length - 1; n >= 0; n--){
+    const k = S.ovOrder[n], ov = ovs[k], a0 = ov.o.at || 0; if (curT < a0 || curT >= a0 + S.ovDurs[k]) continue;
     const G = ovGeom(ov, S.W, S.H), dx = pt.x - G.cx, dy = pt.y - G.cy, r = -(ov.o.rot || 0) * Math.PI / 180;
     const lx = dx*Math.cos(r) - dy*Math.sin(r), ly = dx*Math.sin(r) + dy*Math.cos(r);
     if (Math.abs(lx) <= G.w/2 && Math.abs(ly) <= G.h/2){ selectItem(ov, true); dragOv = { ov, ox:dx, oy:dy }; canvas.setPointerCapture(e.pointerId); return; }
@@ -985,13 +1075,13 @@ $('aDel').onclick = () => {
 
 /* ============ STIMA PESO ============ */
 function holdKey(t, st){
-  if (st.inTrans || t >= S.mainTotal || kbOn(st.i) || isVid(items[st.i])) return null;
+  if (st.i < 0 || st.inTrans || (!S.free && t >= S.mainTotal) || kbOn(st.i) || isDyn(items[st.i])) return null;
   return st.i + '|' + texts.map(T => {
     const e = endOf(T); if (t < T.start || t > e) return 0;
     const typ = T.anim === 'type' && (t - T.start) < T.text.length * .06 + .1;
     return T.anim !== 'none' && (t - T.start < .65 || e - t < .45 || typ) ? t : 1;
   }).join(',') + '|' + ovs.map((ov, k) => {
-    const a0 = ov.o.at || 0, e = a0 + S.ovDurs[k]; if (t < a0 || t >= e) return 0; if (isVid(ov)) return t;
+    const a0 = ov.o.at || 0, e = a0 + S.ovDurs[k]; if (t < a0 || t >= e) return 0; if (isDyn(ov)) return t;
     return (ov.o.oanim || 'fade') !== 'none' && (t - a0 < .45 || e - t < .45) ? t : 1;
   }).join(',');
 }
@@ -1037,21 +1127,22 @@ function renderTL(){
   const tot = total(), el = $('tl'), wrap = $('tlWrap');
   el.style.width = (tlZ * 100) + '%';
   if (!tot){ el.innerHTML = '<div class="empty">La timeline apparirà qui dopo aver caricato dei media</div>'; return; }
-  const pc = v => (v / tot * 100) + '%', pxs = (wrap.clientWidth || 600) * tlZ / tot, lanes = [];
-  const bars = tracks.map((t, j) => {
+  const pc = v => (v / tot * 100) + '%', pxs = (wrap.clientWidth || 600) * tlZ / tot;
+  const lbl = it => (isVid(it) ? (it.o.mute ? '🔇 ' : '▶ ') : it.type === 'gif' ? 'GIF ' : '');
+  const clip = (it, kind, idx, st, du) => { const s0 = Math.min(st, tot), e0 = Math.min(st + du, tot);
+    return `<div class="clip${kind === 'ov' ? ' ovb' : ''}${it === selObj ? ' sel' : ''}" data-${kind === 'ov' ? 'v' : 'k'}="${idx}" style="left:${pc(s0)};width:${pc(Math.max(.15, e0 - s0))};background-image:url('${it.thumb}')"><i class="hl"></i><span>${lbl(it)}${fmtS(du)}s</span><i class="hr"></i></div>`; };
+  const maxTr = Math.max(0, ...ovs.map(o => o.o.track || 1));
+  let h = rulerHTML(tot, pxs);
+  for (let n = maxTr + 1; n >= 1; n--)
+    h += `<div class="trk ovr" data-row="t${n}" data-l="Livello ${n}">` + ovs.map((ov, k) => (ov.o.track || 1) === n ? clip(ov, 'ov', k, ov.o.at || 0, S.ovDurs[k]) : '').join('') + '</div>';
+  h += `<div class="trk mainr" data-row="main" data-l="Principale">` + items.map((it, k) => clip(it, 'main', k, S.starts[k], S.durs[k])).join('') + '</div>';
+  h += '<div class="trk t">' + texts.map((T, i) => { const e = endOf(T, tot); return `<div class="tb ${i === selT ? 'sel' : ''}" data-i="${i}" style="left:${pc(Math.min(T.start, tot))};width:${pc(Math.max(.25, Math.min(e, tot) - Math.min(T.start, tot)))}"><i class="hl"></i>${esc(T.text.split('\n')[0])}<i class="hr"></i></div>`; }).join('') + '</div>';
+  const lanes = [], bars = tracks.map((t, j) => {
     const s0 = Math.min(t.start, tot), e0 = Math.min(aEff(t), tot); let L = lanes.findIndex(x => x <= s0 + 1e-6); if (L < 0){ L = lanes.length; lanes.push(0); } lanes[L] = e0;
-    return `<div class="ab${j === selA ? ' sel' : ''}" data-j="${j}" style="left:${pc(s0)};width:${pc(Math.max(.2, e0 - s0))};top:${L * 24 + 2}px">♪ ${esc(t.name)}</div>`;
+    return `<div class="ab${j === selA ? ' sel' : ''}" data-j="${j}" style="left:${pc(s0)};width:${pc(Math.max(.2, e0 - s0))};top:${L * 24 + 2}px"><i class="hl"></i>♪ ${esc(t.name)}<i class="hr"></i></div>`;
   });
-  const aH = Math.max(1, lanes.length) * 24, ovLanes = [];
-  const ovBars = ovs.map((ov, k) => {
-    const s0 = Math.min(ov.o.at || 0, tot), e0 = Math.min((ov.o.at || 0) + S.ovDurs[k], tot); let L = ovLanes.findIndex(x => x <= s0 + 1e-6); if (L < 0){ L = ovLanes.length; ovLanes.push(0); } ovLanes[L] = e0;
-    return `<div class="clip ovb${ov === selObj ? ' sel' : ''}" data-v="${k}" style="left:${pc(s0)};width:${pc(Math.max(.2, e0 - s0))};top:${L * 30}px;height:28px;bottom:auto;background-image:url('${ov.thumb}')"><span>${isVid(ov) ? (ov.o.mute ? '🔇 ' : '▶ ') : ''}${fmtS(S.ovDurs[k])}s</span></div>`;
-  });
-  el.innerHTML = rulerHTML(tot, pxs) + '<div class="trk">' + items.map((it, k) => `<div class="clip${items[k]===selObj?' sel':''}" data-k="${k}" style="left:${pc(S.starts[k])};width:${pc(S.durs[k])};background-image:url('${it.thumb}')"><span>${it.type==='video' ? (it.o.mute ? '🔇 ' : '▶ ') : ''}${fmtS(S.durs[k])}s</span></div>`).join('') + '</div>'
-    + (ovs.length ? `<div class="trk" style="height:${ovLanes.length * 30}px">${ovBars.join('')}</div>` : '')
-    + '<div class="trk t">' + texts.map((T, i) => { const e = endOf(T, tot); return `<div class="tb ${i===selT?'sel':''}" data-i="${i}" style="left:${pc(Math.min(T.start, tot))};width:${pc(Math.max(.25, Math.min(e, tot) - Math.min(T.start, tot)))}">${esc(T.text.split('\n')[0])}</div>`; }).join('') + '</div>'
-    + `<div class="trk a" style="height:${aH}px" title="Clicca per aprire le impostazioni della colonna sonora">` + (tracks.length ? bars.join('') : '<div class="ab0">♪ Clicca per aggiungere una colonna sonora</div>') + '</div><div id="ph"></div>';
-  updateTime();
+  h += `<div class="trk a" style="height:${Math.max(1, lanes.length) * 24}px" title="Clicca per aprire le impostazioni della colonna sonora">` + (tracks.length ? bars.join('') : '<div class="ab0">♪ Clicca per aggiungere una colonna sonora</div>') + '</div><div id="ph"></div>';
+  el.innerHTML = h; updateTime();
 }
 function setZoom(z){
   const wrap = $('tlWrap'), inner = $('tl'), frac = inner.offsetWidth ? (wrap.scrollLeft + wrap.clientWidth / 2) / inner.offsetWidth : .5;
@@ -1070,14 +1161,14 @@ function updateTime(){
   if (playing && tlZ > 1){ const wrap = $('tlWrap'), x = tot ? curT / tot * $('tl').offsetWidth : 0; if (x < wrap.scrollLeft || x > wrap.scrollLeft + wrap.clientWidth - 30) wrap.scrollLeft = x - wrap.clientWidth * .25; }
 }
 function goTo(t){
-  if (!items.length) return; stopPlay();
+  if (!hasMedia()) return; stopPlay();
   curT = clamp(t, 0, Math.max(0, total() - .001)); paint(); updateTime();
   if ([...items, ...ovs].some(isVid)){ const tok = ++seekTok; seekAll(curT).then(() => { if (tok === seekTok && !playing && !busy) paint(); }); }
 }
 function redraw(){
   if (busy) return;
   readSettings(); renderTL(); updateMeters();
-  if (!items.length){ drawEmpty(); curT = 0; updateTime(); return; }
+  if (!hasMedia()){ drawEmpty(); curT = 0; updateTime(); return; }
   goTo(curT);
 }
 function tick(){
@@ -1088,41 +1179,127 @@ function tick(){
   lastT = nt; curT = nt; syncVideos(curT);
   drawFrame(ctx, curT, S.W, S.H); updateTime(); drawVU(); requestAnimationFrame(tick);
 }
-function startPlay(){ if (!items.length || busy) return; [...items, ...ovs].forEach(ensureVideoAudio); playing = true; playStart = performance.now(); playOffset = curT; lastT = curT; $('play').textContent = '❚❚'; audioStart(null, curT); requestAnimationFrame(tick); }
+function startPlay(){ if (!hasMedia() || busy) return; [...items, ...ovs].forEach(ensureVideoAudio); playing = true; playStart = performance.now(); playOffset = curT; lastT = curT; $('play').textContent = '❚❚'; audioStart(null, curT); requestAnimationFrame(tick); }
 function stopPlay(){ if (!playing) return; playing = false; $('play').textContent = '▶'; audioStop(); pauseVideos(); applyMix(); vuPeak = 0; drawVU(); }
 $('play').onclick = () => playing ? stopPlay() : startPlay();
 $('scrub').addEventListener('input', e => goTo(e.target.value / 1000 * total()));
 let tlDrag = false, tlMove = null;
 const tlSeek = e => { const r = $('tl').getBoundingClientRect(); goTo((e.clientX - r.left) / r.width * total()); };
-$('tl').addEventListener('pointerdown', e => {
-  tlMove = null;
-  const ob = e.target.closest('.ovb'), c = ob ? null : e.target.closest('.clip');
-  if (ob){ const ov = ovs[+ob.dataset.v]; selectItem(ov, true); tlMove = { kind:'ov', obj:ov, x0:e.clientX, a0:ov.o.at || 0 }; }
-  else if (c) selectItem(items[+c.dataset.k], true);
-  if (e.target.closest('.trk.a')){
-    const ab = e.target.closest('.ab');
-    if (ab){ selA = +ab.dataset.j; renderAudioUI(); renderTL(); const t = tracks[selA]; tlMove = { kind:'au', obj:t, x0:e.clientX, a0:t.start, e0:t.end }; }
-    $('secAudio').open = true;
+const magnetOn = () => $('snapChk').checked;
+const tlPxs = () => $('tl').offsetWidth / Math.max(.001, total());
+const r1 = v => Math.round(v * 10) / 10;
+function rowAt(y){ for (const r of $('tl').querySelectorAll('.trk[data-row]')){ const b = r.getBoundingClientRect(); if (y >= b.top - 3 && y <= b.bottom + 3) return r; } return null; }
+function snapMove(start, dur, skip){
+  if (!magnetOn()) return start;
+  const th = 8 / tlPxs(), c = [0, curT, S.mainTotal]; let best = start, bd = th;
+  items.forEach((it, k) => { if (it !== skip) c.push(S.starts[k], S.starts[k] + S.durs[k]); });
+  ovs.forEach((ov, k) => { if (ov !== skip){ const a = ov.o.at || 0; c.push(a, a + S.ovDurs[k]); } });
+  c.forEach(x => [x - start, x - start - dur].forEach(d => { if (Math.abs(d) < bd){ bd = Math.abs(d); best = start + d; } }));
+  return Math.max(0, best);
+}
+function sortMain(){ const st = new Map(items.map((x, k) => [x, x.o.at ?? S.starts[k]])); items.sort((a, b) => st.get(a) - st.get(b)); }
+function reorderMain(it, ns, d){
+  if (S.free){ it.o.at = Math.max(0, +ns.toFixed(2)); sortMain(); return; }
+  const c = ns + d / 2; let idx = 0; items.forEach((x, k) => { if (x !== it && S.starts[k] + S.durs[k] / 2 < c) idx++; });
+  items.splice(items.indexOf(it), 1); items.splice(idx, 0, it);
+}
+const KEEP = ['dur','vmode','vs','ve','vol','mute'];
+function moveClip(it, dest, ns, d){
+  const keep = {}; KEEP.forEach(k => { if (it.o[k] !== undefined) keep[k] = it.o[k]; });
+  const fromMain = items.includes(it);
+  if (dest === 0){
+    if (fromMain) return;
+    ovs.splice(ovs.indexOf(it), 1); it.o = { ...(it.sticker ? { fit:'contain' } : {}), ...keep };
+    if (S.free){ it.o.at = Math.max(0, +(ns ?? 0).toFixed(2)); items.push(it); sortMain(); }
+    else { const c = (ns ?? 0) + (d || 0) / 2; let idx = 0; items.forEach((x, k) => { if (S.starts[k] + S.durs[k] / 2 < c) idx++; }); items.splice(idx, 0, it); }
+  } else if (fromMain){
+    const ix = items.indexOf(it), at = ns ?? S.starts[ix]; items.splice(ix, 1);
+    it.o = { ...keep, at: Math.max(0, +at.toFixed(2)), track: dest, scale: it.sticker ? 30 : 40, px: 28, py: 28, oanim: 'fade' }; ovs.push(it);
+  } else { it.o.track = dest; if (ns !== undefined) it.o.at = Math.max(0, +ns.toFixed(2)); }
+}
+function trimCommit(m, dt){
+  const d = r1(dt), it = m.obj, o = it.o;
+  if (m.kind === 'main' || m.kind === 'ov'){
+    const freeStart = m.kind === 'ov' || S.free;
+    if (isVid(it)){
+      const a = vRange(it)[0], b = a + m.d0;
+      if (m.zone === 'L'){ const na = clamp(a + d, 0, b - .3); o.vs = +na.toFixed(2); o.ve = +b.toFixed(2); if (freeStart) o.at = Math.max(0, +(m.a0 + (na - a)).toFixed(2)); }
+      else { o.vs = +a.toFixed(2); o.ve = +clamp(b + d, a + .3, it.dur).toFixed(2); }
+      o.vmode = 'range'; delete o.dur;
+    } else if (m.zone === 'L'){ const nd = Math.max(.3, m.d0 - d); o.dur = +nd.toFixed(2); if (freeStart) o.at = Math.max(0, +(m.a0 + (m.d0 - nd)).toFixed(2)); }
+    else o.dur = +Math.max(.3, m.d0 + d).toFixed(2);
+  } else if (m.kind === 'tx'){
+    const end0 = endOf(it);
+    if (m.zone === 'L') it.start = +clamp(it.start + d, 0, end0 - .2).toFixed(1); else it.end = +clamp(end0 + d, it.start + .2, Math.max(total(), it.start + .2)).toFixed(1);
+  } else {
+    const end0 = aEnd(it);
+    if (m.zone === 'L'){ const dd = clamp(d, -Math.min(it.start, it.trim), aEff(it) - it.start - .2); it.start = +(it.start + dd).toFixed(1); it.trim = +(it.trim + dd).toFixed(1); }
+    else it.end = +clamp(end0 + d, it.start + .2, Math.max(total(), it.start + .2)).toFixed(1);
   }
-  const b = e.target.closest('.tb');
-  if (b){ selT = +b.dataset.i; renderChips(); fillForm(); $('secText').open = true; const T = texts[selT]; tlMove = { kind:'tx', obj:T, x0:e.clientX, a0:T.start, e0:T.end }; }
-  $('tl').setPointerCapture(e.pointerId);
-  if (tlMove) return;
-  tlDrag = true; tlSeek(e);
+}
+function commitMove(m, e){
+  const dt = (e.clientX - m.x0) / m.pxs;
+  if (m.zone !== 'B'){ trimCommit(m, dt); return; }
+  if (m.kind === 'main' || m.kind === 'ov'){
+    const it = m.obj, row = rowAt(e.clientY), rid = row ? row.dataset.row : (m.kind === 'main' ? 'main' : 't' + (it.o.track || 1));
+    let ns = Math.max(0, r1(m.a0 + dt));
+    if (!(m.kind === 'main' && rid === 'main' && !S.free)) ns = Math.max(0, r1(snapMove(ns, m.d0, it)));
+    if (rid === 'main'){ if (m.kind === 'ov') moveClip(it, 0, ns, m.d0); else reorderMain(it, ns, m.d0); }
+    else moveClip(it, +rid.slice(1), ns, m.d0);
+  } else {
+    const o = m.obj, ns = Math.max(0, r1(snapMove(Math.max(0, r1(m.a0 + dt)), m.d0, null))), dd = ns - m.a0;
+    o.start = ns; if (m.e0 > 0) o.end = +(m.e0 + dd).toFixed(1);
+  }
+}
+function afterCommit(m){
+  if (m.kind === 'main' || m.kind === 'ov'){ renderThumbs(); redraw(); fillItemPanel(); }
+  else if (m.kind === 'tx'){ fillForm(); renderTL(); paint(); }
+  else { fillAudioForm(); renderTL(); updateMeters(); if (playing) audioStart(null, curT); }
+  snapNow();
+}
+$('tl').addEventListener('pointerdown', e => {
+  tlMove = null; const el = e.target.closest('.clip, .tb, .ab');
+  if (!el){ if (e.target.closest('.trk.a')) $('secAudio').open = true; $('tl').setPointerCapture(e.pointerId); tlDrag = true; tlSeek(e); return; }
+  const zone = e.target.classList.contains('hl') ? 'L' : e.target.classList.contains('hr') ? 'R' : 'B'; let m;
+  if (el.classList.contains('clip')){
+    const isOv = el.classList.contains('ovb'), it = isOv ? ovs[+el.dataset.v] : items[+el.dataset.k]; selectItem(it, true); readSettings(); const ix = itIdx(it);
+    m = { kind:isOv ? 'ov' : 'main', obj:it, a0:isOv ? (it.o.at || 0) : S.starts[ix], d0:isOv ? S.ovDurs[ix] : S.durs[ix], sel:isOv ? `.ovb[data-v="${ix}"]` : `.mainr .clip[data-k="${ix}"]` };
+  } else if (el.classList.contains('tb')){
+    selT = +el.dataset.i; renderChips(); fillForm(); $('secText').open = true; renderTL(); const T = texts[selT];
+    m = { kind:'tx', obj:T, a0:T.start, e0:T.end, d0:endOf(T) - T.start, sel:`.tb[data-i="${selT}"]` };
+  } else {
+    selA = +el.dataset.j; renderAudioUI(); $('secAudio').open = true; renderTL(); const t = tracks[selA];
+    m = { kind:'au', obj:t, a0:t.start, e0:t.end, d0:aEff(t) - t.start, sel:`.ab[data-j="${selA}"]` };
+  }
+  m.zone = zone; m.x0 = e.clientX; m.y0 = e.clientY; m.pxs = tlPxs(); tlMove = m; $('tl').setPointerCapture(e.pointerId);
 });
 $('tl').addEventListener('pointermove', e => {
   if (tlMove){
-    const m = tlMove, dt = (e.clientX - m.x0) / $('tl').offsetWidth * total(), sn = v => Math.max(0, Math.round(v * 10) / 10);
-    if (m.kind === 'ov'){ m.obj.o.at = sn(m.a0 + dt); redraw(); fillItemPanel(); }
-    else {
-      const ns = sn(m.a0 + dt); m.obj.start = ns; if (m.e0 > 0) m.obj.end = +(m.e0 + ns - m.a0).toFixed(1);
-      if (m.kind === 'tx'){ fillForm(); renderTL(); paint(); } else { fillAudioForm(); renderTL(); }
+    const m = tlMove, dx = e.clientX - m.x0, dy = e.clientY - m.y0;
+    if (!m.moved){ if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return; m.moved = true; m.el = $('tl').querySelector(m.sel); if (m.el){ m.left0 = m.el.offsetLeft; m.w0 = m.el.offsetWidth; m.el.style.zIndex = 6; m.el.style.opacity = .85; } }
+    if (m.el){
+      if (m.zone === 'B') m.el.style.transform = `translate(${dx}px, ${dy}px)`;
+      else if (m.zone === 'L'){ const c = clamp(dx, -m.left0, m.w0 - 8); m.el.style.left = (m.left0 + c) + 'px'; m.el.style.width = (m.w0 - c) + 'px'; }
+      else m.el.style.width = Math.max(8, m.w0 + dx) + 'px';
     }
+    $('tl').querySelectorAll('.trk.dropt').forEach(r => r.classList.remove('dropt'));
+    if (m.zone === 'B' && (m.kind === 'main' || m.kind === 'ov')){ const r = rowAt(e.clientY); if (r) r.classList.add('dropt'); }
     return;
   }
   if (tlDrag) tlSeek(e);
 });
-$('tl').addEventListener('pointerup', () => { tlDrag = false; if (tlMove){ const m = tlMove; tlMove = null; if (m.kind === 'au' && playing) audioStart(null, curT); } });
+$('tl').addEventListener('pointerup', e => {
+  tlDrag = false; $('tl').querySelectorAll('.trk.dropt').forEach(r => r.classList.remove('dropt'));
+  if (!tlMove) return; const m = tlMove; tlMove = null;
+  if (!m.moved){ if (m.kind === 'main' || m.kind === 'ov') tlSeek(e); return; }
+  commitMove(m, e); afterCommit(m);
+});
+$('snapChk').addEventListener('change', () => {
+  readSettings();
+  if (S.free) items.forEach((it, k) => { if (it.o.at === undefined) it.o.at = +S.starts[k].toFixed(2); });
+  else { sortMain(); items.forEach(it => delete it.o.at); }
+  renderThumbs(); redraw(); fillItemPanel(); snapNow();
+});
 document.addEventListener('keydown', e => {
   const tg = e.target, typing = tg.tagName === 'TEXTAREA' || (tg.tagName === 'INPUT' && /text|number/.test(tg.type));
   if ((e.ctrlKey || e.metaKey) && !typing && e.code === 'KeyZ'){ e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
@@ -1215,7 +1392,7 @@ function pickMime(){
 
 /* ============ EXPORT VIDEO ============ */
 $('btnVideo').onclick = async () => {
-  if (!items.length) return alert('Carica prima almeno un\'immagine o un video.');
+  if (!hasMedia()) return alert('Carica prima almeno un\'immagine o un video.');
   const mime = pickMime(); if (!mime) return alert('Questo browser non supporta la registrazione video.');
   stopPlay(); readSettings(); EXK = 'V'; setBusy(true);
   setStatus('Registrazione in tempo reale… tieni questa scheda in primo piano.');
@@ -1254,11 +1431,11 @@ $('btnVideo').onclick = async () => {
 
 /* ============ EXPORT GIF ============ */
 $('btnGif').onclick = async () => {
-  if (!items.length) return alert('Carica prima almeno un\'immagine o un video.');
+  if (!hasMedia()) return alert('Carica prima almeno un\'immagine o un video.');
   stopPlay(); readSettings(); EXK = 'G'; setBusy(true);
   try {
     await preloadFonts(); const base = estGif() / gK;
-    const gw = S.gifW, gh = Math.round(S.gifW * S.H / S.W), hasVid = items.some(i => i.type === 'video');
+    const gw = S.gifW, gh = Math.round(S.gifW * S.H / S.W), hasVid = [...items, ...ovs].some(isVid);
     const gc = document.createElement('canvas'); gc.width = gw; gc.height = gh;
     const gg = gc.getContext('2d', { willReadFrequently: true });
     items.forEach((it, k) => it.type === 'image' && getPrep(k));
@@ -1282,6 +1459,95 @@ $('btnGif').onclick = async () => {
     setStatus('GIF pronta.'); showResult(blob, `animazione-${stamp()}.gif`, 'gif', poster);
   } catch(err){ console.error(err); setStatus('Errore durante la creazione della GIF: ' + err.message); }
   finally { pauseVideos(); setBusy(false); redraw(); }
+};
+
+/* ============ STICKERS ============ */
+const EMOJI = {
+  'Facce':'😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😎 🤩 🥳 😜 🤪 😏 😴 🤔 🙄 😱 😭 😡 🥺 🤯 😈'.split(' '),
+  'Gesti':'👍 👎 👏 🙌 🙏 💪 ✌️ 🤞 👌 🤟 👋 ☝️ 👉 👈 🤝 🫶 ✍️ 🖐️ 🤙 👊'.split(' '),
+  'Cuori':'❤️ 🧡 💛 💚 💙 💜 🖤 🤍 💖 💗 💓 💕 💞 💘 💝 💔 ❣️ 💋 💯 💢'.split(' '),
+  'Festa':'🎉 🎊 🎈 🎁 🎂 🍾 🥂 🎆 🎇 ✨ 🎵 🎶 🎤 🎧 🏆 🥇 🎯 🎬 📸 🔥'.split(' '),
+  'Natura':'🌞 🌙 ⭐ 🌟 ☁️ ⚡ 🌈 ❄️ 💧 🌊 🌸 🌹 🌻 🌴 🍀 🍁 🦋 🐶 🐱 🦄 🐼 🦁 🐢'.split(' '),
+  'Cibo':'🍕 🍔 🍟 🌭 🍿 🍩 🍪 🍫 🍦 🍰 🍎 🍌 🍓 🍉 🥑 ☕ 🍺 🍷 🍹 🥤'.split(' '),
+  'Viaggi':'✈️ 🚗 🚀 🚲 ⛵ 🏖️ 🏝️ ⛰️ 🗼 🗽 🏠 🌍 📍 🧳 🎒 🗺️'.split(' '),
+  'Oggetti':'📱 💻 📷 🎥 💡 🔔 📌 🔑 💎 💰 🛍️ 👑 🎮 ⚽ 🏀 📣 ✅ ❌ ⚠️ ❓ ❗ 💬 💭 👀'.split(' ')
+};
+const SYMBOLS = '★ ☆ ✦ ✧ ❤ ♥ ♡ ✓ ✔ ✗ ✘ ➜ ➤ ➔ ✚ ☀ ☁ ☂ ♪ ♫ ✂ ✈ ☎ ✉ ✎ ✿ ❀ ❁ ❝ ❞ © ® ™ € $ £ ¥ % # @ & ∞ ☮ ☯ ⚑ ♠ ♣ ♦ ‼ ⁉ ① ② ③ ◆ ◇ ● ○ ■ □ ▲ △ ▶ ◀ ♻ ⌛'.split(' ');
+const mkC = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
+function heartPath(g, s){ g.beginPath(); g.moveTo(0, s * .42); g.bezierCurveTo(-s * 1.1, -s * .15, -s * .5, -s * .85, 0, -s * .3); g.bezierCurveTo(s * .5, -s * .85, s * 1.1, -s * .15, 0, s * .42); g.closePath(); }
+function starPath(g, n, R, r){ g.beginPath(); for (let i = 0; i < n * 2; i++){ const a = -Math.PI / 2 + i * Math.PI / n, rad = i % 2 ? r : R; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rad, Math.sin(a) * rad); } g.closePath(); }
+function arrowPath(g, L){ g.beginPath(); g.moveTo(-L/2, -L*.12); g.lineTo(L*.1, -L*.12); g.lineTo(L*.1, -L*.3); g.lineTo(L/2, 0); g.lineTo(L*.1, L*.3); g.lineTo(L*.1, L*.12); g.lineTo(-L/2, L*.12); g.closePath(); }
+function bubblePath(g, s){ rr(g, -s*.9, -s*.7, s*1.8, s*1.2, s*.3); g.moveTo(-s*.5, s*.4); g.lineTo(-s*.75, s*.95); g.lineTo(-s*.05, s*.45); g.closePath(); }
+const SHAPES = [
+  ['Cerchio', g => { g.beginPath(); g.arc(0, 0, 200, 0, 7); }],
+  ['Quadrato', g => rr(g, -190, -190, 380, 380, 50)],
+  ['Triangolo', g => { g.beginPath(); g.moveTo(0, -210); g.lineTo(210, 170); g.lineTo(-210, 170); g.closePath(); }],
+  ['Stella', g => starPath(g, 5, 220, 92)],
+  ['Cuore', g => heartPath(g, 230)],
+  ['Fumetto', g => bubblePath(g, 230)],
+  ['Freccia', g => arrowPath(g, 420)],
+  ['Scintilla', g => starPath(g, 4, 230, 50)],
+  ['Esplosione', g => starPath(g, 12, 230, 160)],
+  ['Anello', g => { g.beginPath(); g.arc(0, 0, 210, 0, 7); g.moveTo(130, 0); g.arc(0, 0, 130, 0, 7); }, 'evenodd'],
+  ['Croce', g => { g.beginPath(); [[-60,-200],[60,-200],[60,-60],[200,-60],[200,60],[60,60],[60,200],[-60,200],[-60,60],[-200,60],[-200,-60],[-60,-60]].forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); }],
+  ['Fulmine', g => { g.beginPath(); [[40,-220],[-120,20],[-10,20],[-50,220],[130,-40],[10,-40]].forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); }]
+];
+const ANIMS = [
+  ['Cuore che pulsa', (g, p) => { const s = 1 + .14 * Math.sin(p * 2 * Math.PI); g.translate(128, 130); g.scale(s, s); heartPath(g, 95); g.fillStyle = '#ff3d6e'; g.fill(); }],
+  ['Stella che gira', (g, p) => { g.translate(128, 128); g.rotate(p * 2 * Math.PI / 5); starPath(g, 5, 105, 44); g.fillStyle = '#ffd23f'; g.fill(); g.lineWidth = 7; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.stroke(); }],
+  ['Scintille', (g, p) => { [[70, 80, 0], [182, 72, .33], [138, 184, .66]].forEach(([x, y, o]) => { const s = Math.sin(((p + o) % 1) * Math.PI); g.save(); g.translate(x, y); g.scale(s * 1.1, s * 1.1); starPath(g, 4, 46, 10); g.fillStyle = '#fff3a0'; g.fill(); g.restore(); }); }],
+  ['Pallina che rimbalza', (g, p) => { const h = Math.abs(Math.sin(p * Math.PI)), sq = 1 + (1 - h) * .2; g.translate(128, 215 - h * 150); g.scale(1 / sq, sq); g.beginPath(); g.arc(0, -36, 38, 0, 7); g.fillStyle = '#4da3ff'; g.fill(); g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke(); }],
+  ['Onde', (g, p) => { for (let i = 0; i < 3; i++){ const q = (p + i / 3) % 1; g.beginPath(); g.arc(128, 128, 20 + q * 100, 0, 7); g.lineWidth = 10; g.strokeStyle = `rgba(80,200,255,${1 - q})`; g.stroke(); } }],
+  ['Freccia che indica', (g, p) => { g.translate(128 + Math.sin(p * 2 * Math.PI) * 18, 128); arrowPath(g, 170); g.fillStyle = '#ff9a3c'; g.fill(); g.lineWidth = 7; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.stroke(); }],
+  ['Faccina che salta', (g, p) => { const h = Math.abs(Math.sin(p * Math.PI)); g.font = '120px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('😍', 128, 200 - h * 110); }]
+];
+function makeAnim(i){ const N = 12, frames = []; for (let f = 0; f < N; f++){ const c = mkC(256), g = c.getContext('2d'); g.save(); ANIMS[i][1](g, f / N); g.restore(); frames.push({ c, end: (f + 1) * .08 }); } return { w:256, h:256, frames, dur:N * .08, name:ANIMS[i][0] }; }
+const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla",sans-serif', SYM_FONT = '"Segoe UI Symbol","Noto Sans Symbols","Apple Symbols",Arial,sans-serif';
+function glyphCanvas(txt, family, color, outline){
+  const c = mkC(512), g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; let fs = 380; g.font = `${fs}px ${family}`;
+  const w = g.measureText(txt).width; if (w > 440){ fs = Math.floor(fs * 440 / w); g.font = `${fs}px ${family}`; }
+  if (outline){ g.lineWidth = fs * .07; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.strokeText(txt, 256, 270); }
+  if (color) g.fillStyle = color; g.fillText(txt, 256, 270); return c;
+}
+function shapeCanvas(i, color, outline, n = 512){
+  const c = mkC(n), g = c.getContext('2d'); g.scale(n / 512, n / 512); g.translate(256, 256); const [, fn, rule] = SHAPES[i]; fn(g);
+  g.fillStyle = color; g.fill(rule || 'nonzero'); if (outline){ g.lineWidth = 16; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.stroke(); } return c;
+}
+const stickerItem = (name, cv) => ({ type:'image', sticker:true, name, url:null, el:cv, w:cv.width, h:cv.height, thumb:thumbOf(cv), prep:null, prepKey:'', o:{} });
+function addSticker(it){
+  readSettings(); const at = +curT.toFixed(1), dur = 3; let tr = 1;
+  const busyTr = n => ovs.some((o, k) => (o.o.track || 1) === n && (o.o.at || 0) < at + dur && (o.o.at || 0) + S.ovDurs[k] > at);
+  while (busyTr(tr)) tr++;
+  const n = ovs.length; it.o = { at, track:tr, dur, scale:30, px:((n % 5) - 2) * 9, py:-12 + (n % 3) * 8, oanim:'pop' };
+  ovs.push(it); renderThumbs(); redraw(); selectItem(it, false, true); snapNow();
+}
+const ST_TABS = [['emoji','Emoji'],['sym','Simboli'],['shape','Forme'],['anim','Animati'],['gif','GIF']];
+let stTab = 'emoji', stCat = 'Facce'; const stPrev = {};
+const animPrev = i => stPrev[i] || (stPrev[i] = makeAnim(i).frames[3].c.toDataURL());
+function renderStickers(){
+  $('stTabs').innerHTML = ST_TABS.map(([k, l]) => `<button class="chip ${k === stTab ? 'on' : ''}" data-t="${k}" type="button">${l}</button>`).join('');
+  $('stColorRow').hidden = !(stTab === 'sym' || stTab === 'shape'); $('stCats').hidden = stTab !== 'emoji'; $('stGif').hidden = stTab !== 'gif'; $('stGrid').hidden = stTab === 'gif';
+  let h = '';
+  if (stTab === 'emoji'){ $('stCats').innerHTML = Object.keys(EMOJI).map(c => `<button class="chip ${c === stCat ? 'on' : ''}" data-c="${c}" type="button">${c}</button>`).join(''); h = EMOJI[stCat].map(e => `<button class="stb" data-e="${e}" title="${e}">${e}</button>`).join(''); }
+  else if (stTab === 'sym') h = SYMBOLS.map(x => `<button class="stb" data-s="${x}" style="color:${$('stColor').value}">${x}</button>`).join('');
+  else if (stTab === 'shape') h = SHAPES.map((sh, i) => `<button class="stb" data-sh="${i}" title="${sh[0]}"><img alt="" src="${shapeCanvas(i, $('stColor').value, $('stOutline').checked, 96).toDataURL()}"></button>`).join('');
+  else if (stTab === 'anim') h = ANIMS.map((a, i) => `<button class="stb" data-an="${i}" title="${a[0]}"><img alt="" src="${animPrev(i)}"></button>`).join('');
+  $('stGrid').innerHTML = h;
+}
+$('stTabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b){ stTab = b.dataset.t; renderStickers(); } };
+$('stCats').onclick = e => { const b = e.target.closest('[data-c]'); if (b){ stCat = b.dataset.c; renderStickers(); } };
+$('stColor').addEventListener('input', renderStickers); $('stOutline').addEventListener('change', renderStickers);
+$('stGrid').onclick = e => {
+  const b = e.target.closest('.stb'); if (!b) return; const d = b.dataset;
+  if (d.e) addSticker(stickerItem(d.e, glyphCanvas(d.e, EMOJI_FONT, null, false)));
+  else if (d.s) addSticker(stickerItem(d.s, glyphCanvas(d.s, SYM_FONT, $('stColor').value, $('stOutline').checked)));
+  else if (d.sh !== undefined) addSticker(stickerItem(SHAPES[+d.sh][0], shapeCanvas(+d.sh, $('stColor').value, $('stOutline').checked)));
+  else if (d.an !== undefined){ const dec = makeAnim(+d.an); addSticker(gifItem(dec.name, dec, {}, true)); }
+};
+$('stGifBtn').onclick = () => $('stGifFile').click();
+$('stGifFile').onchange = async e => {
+  const files = [...e.target.files]; e.target.value = '';
+  for (const f of files){ try { addSticker(gifItem(f.name, decodeGif(await f.arrayBuffer()), {}, true)); } catch(err){ alert('GIF non leggibile: ' + f.name); } }
 };
 
 /* ============ ENCODER GIF (nessuna libreria esterna) ============ */
@@ -1431,7 +1697,7 @@ class GifEncoder {
 }
 
 /* ============ AVVIO ============ */
-renderChips(); renderAudioUI(); readSettings(); renderTL(); updateMeters(); redraw(); snapNow();
+renderChips(); renderAudioUI(); renderStickers(); readSettings(); renderTL(); updateMeters(); redraw(); snapNow();
 </script>
 </body>
 </html>
