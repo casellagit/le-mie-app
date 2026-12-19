@@ -69,6 +69,7 @@
   .seg svg{width:19px;height:19px;display:block;pointer-events:none}
   .seg:hover{color:var(--text)}
   .seg.active{background:var(--accent);color:#07222f}
+  .seg:disabled{opacity:.45;cursor:progress}
   .range{width:100%;accent-color:var(--accent);margin:2px 0 6px}
   .chk{display:flex;align-items:center;gap:8px;margin:8px 0 6px;font-size:12px;color:var(--text);cursor:pointer;user-select:none}
   .chk input{width:16px;height:16px;accent-color:var(--accent);flex:none;margin:0;cursor:pointer}
@@ -186,6 +187,8 @@
       <button class="seg" id="arBtn" title="Realtà aumentata: mostra i prodotti nel mondo reale" aria-label="Realtà aumentata" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M12 8l4 2.2v3.6L12 16l-4-2.2v-3.6z"/></svg></button>
       <span class="tsep" aria-hidden="true"></span>
       <button class="seg" id="pdfBtn" title="Scheda progetto: crea un PDF con elenco componenti, vista dall'alto e foto della scena" aria-label="Scheda progetto PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></button>
+      <span class="tsep" aria-hidden="true"></span>
+      <button class="seg" id="renderBtn" title="Render realistico: crea un'immagine PNG della composizione" aria-label="Render realistico PNG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/><path d="M18 9.5h.01"/></svg></button>
     </div>
     <div id="pdfCard" hidden>
       <div class="pdfHead">
@@ -333,7 +336,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 /* ------------------------------------------------------------------ */
 /* A ogni nuova versione dell'app aumenta APP_VERSION e aggiornala qui. */
 const APP_NAME = 'Composer 3D';
-const APP_VERSION = '1.8.2';
+const APP_VERSION = '1.9.0';
 const vp = document.getElementById('viewport');
 const canvas = document.getElementById('canvas');
 const catalogEl = document.getElementById('catalog');
@@ -381,6 +384,7 @@ const dimsDlgOk = document.getElementById('dimsDlgOk');
 const dimsDlgCancel = document.getElementById('dimsDlgCancel');
 const dimsDlgReset = document.getElementById('dimsDlgReset');
 const lockPosBtn = document.getElementById('lockPos');
+const renderBtn = document.getElementById('renderBtn');
 const infoDlg = document.getElementById('infoDlg');
 const infoDlgTitle = document.getElementById('infoDlgTitle');
 const infoDlgBody = document.getElementById('infoDlgBody');
@@ -438,7 +442,8 @@ const pivot = new THREE.Object3D();
 scene.add(pivot);
 
 /* Luci */
-scene.add(new THREE.HemisphereLight(0xffffff, 0x444a55, 1.1));
+const hemi = new THREE.HemisphereLight(0xffffff, 0x444a55, 1.1);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 2.6);
 sun.position.set(12, 20, 8);
 sun.castShadow = true;
@@ -973,6 +978,7 @@ const INFO = {
       '<p><b>Pannelli:</b> con la ✕ chiudi la libreria o le proprietà e lasci più spazio alla scena; riaprile con i pulsanti <b>Libreria</b> e <b>Proprietà</b>.</p>' +
       '<p><b>Realtà aumentata:</b> da smartphone premi il tasto AR in alto: inquadra il pavimento e tocca lo schermo per posizionare i prodotti, che mostrano la loro ombra sul pavimento.</p>' +
       '<p><b>Scheda progetto:</b> il tasto con il foglio in alto apre una scheda richiudibile: inserisci nome progetto, cliente e autore, scatta una foto della scena con <b>Scatta foto della scena</b> e premi <b>Crea PDF</b>. Il PDF contiene intestazione, vista dei componenti dall\'alto, foto e elenco dei componenti con codici e quantità.</p>' +
+      '<p><b>Render realistico:</b> il tasto con la macchina fotografica in alto crea un\'immagine <b>PNG</b> ad alta risoluzione della composizione, con luce da studio, riflessi e ombre morbide. Il render usa l\'angolo della vista 3D; se sei in Pianta, inquadra da solo tutti i componenti da una vista a tre quarti. Il file viene salvato nella cartella Download.</p>' +
       '<p><b>Memoria:</b> <b>Svuota memoria</b> nella libreria cancella dal browser componenti caricati, scena, immagine in pianta, unità di misura modificate e dati del progetto.</p>' +
       '<p><b>V</b> cambia vista · <b>Esc</b> annulla · <b>Canc</b> elimina l\'oggetto selezionato.</p>',
   },
@@ -2410,6 +2416,234 @@ function captureTopView(numByItem) {
   renderer.setAnimationLoop(animate);
   return url;
 }
+
+/* ------------------------------------------------------------------ */
+/* Render realistico (PNG)                                            */
+/* ------------------------------------------------------------------ */
+let renderBusy = false;
+
+function renderFileName() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return 'composer3d-render-' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + '.png';
+}
+
+/* Inquadratura del render: in 3D usa l'angolo scelto dall'utente;
+   in Pianta crea una vista prospettica a tre quarti che contiene
+   tutti i componenti. */
+function renderCamera(aspect) {
+  const target = new THREE.Vector3();
+  if (view === '3d') {
+    const cam = perspCam.clone();
+    cam.aspect = aspect;
+    cam.updateProjectionMatrix();
+    cam.userData.targetPoint = controls3D.target.clone();
+    return cam;
+  }
+  const box = new THREE.Box3();
+  for (const it of items) box.expandByObject(it.object);
+  if (box.isEmpty()) return null;
+  box.getCenter(target);
+  const size = box.getSize(new THREE.Vector3());
+  const radius = Math.max(size.length() * 0.5, 0.5);
+  const cam = new THREE.PerspectiveCamera(40, aspect, 0.05, 5000);
+  const dir = new THREE.Vector3(0.72, 0.55, 0.9).normalize();
+  /* Distanza minima che fa entrare tutti gli angoli della scatola
+     nel riquadro, con un piccolo margine attorno. In due passate
+     sposto anche il bersaglio per centrare bene la composizione. */
+  const fwd = dir.clone().negate();
+  const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+  const up = new THREE.Vector3().crossVectors(right, fwd).normalize();
+  const tanV = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * 0.86;
+  const tanH = tanV * aspect;
+  const corners = [];
+  for (const x of [box.min.x, box.max.x]) {
+    for (const y of [box.min.y, box.max.y]) {
+      for (const z of [box.min.z, box.max.z]) corners.push(new THREE.Vector3(x, y, z));
+    }
+  }
+  let dist = radius * 1.5;
+  const a = new THREE.Vector3();
+  const v = new THREE.Vector3();
+  for (let pass = 0; pass < 3; pass++) {
+    dist = radius * 1.5;
+    for (const c of corners) {
+      a.copy(c).sub(target);
+      const az = a.dot(fwd);
+      dist = Math.max(dist, Math.abs(a.dot(right)) / tanH - az, Math.abs(a.dot(up)) / tanV - az);
+    }
+    cam.position.copy(target).addScaledVector(dir, dist);
+    cam.lookAt(target);
+    cam.updateMatrixWorld(true);
+    cam.updateProjectionMatrix();
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const c of corners) {
+      v.copy(c).project(cam);
+      minX = Math.min(minX, v.x); maxX = Math.max(maxX, v.x);
+      minY = Math.min(minY, v.y); maxY = Math.max(maxY, v.y);
+    }
+    target.addScaledVector(right, ((minX + maxX) / 2) * tanH * dist);
+    target.addScaledVector(up, ((minY + maxY) / 2) * tanV * dist);
+  }
+  cam.position.copy(target).addScaledVector(dir, dist);
+  cam.lookAt(target);
+  cam.near = Math.max(0.05, dist - radius * 2);
+  cam.far = dist + radius * 4 + 400;
+  cam.updateProjectionMatrix();
+  cam.userData.targetPoint = target;
+  return cam;
+}
+
+/* Crea un PNG ad alta risoluzione: luce da studio (ambiente con
+   riflessi), pavimento chiaro, ombre morbide e sfondo sfumato.
+   La scena dell'editor non cambia: tutto viene ripristinato alla fine. */
+async function makeRealisticRender() {
+  if (renderBusy) return;
+  if (arActive) { toast('Chiudi la realtà aumentata per creare il render.', 4000); return; }
+  if (!items.length) { toast('Aggiungi almeno un componente alla scena, poi crea il render.', 5000); return; }
+  renderBusy = true;
+  renderBtn.disabled = true;
+  toast('Creo il render realistico…', 2000);
+
+  const saved = {
+    environment: scene.environment,
+    background: scene.background,
+    fog: scene.fog,
+    groundMat: ground.material,
+    hemi: hemi.intensity,
+    sun: sun.intensity,
+    fill: fillLight.intensity,
+    mapSize: sun.shadow.mapSize.clone(),
+    grid: grid.visible,
+    tcontrols: tcontrols.visible,
+    selBox: selBox.visible,
+    ghost: !!(ghost && ghost.visible),
+  };
+  let r2 = null, pmrem = null, envRT = null, bgTex = null, tempGround = null;
+  let ok = false;
+  try {
+    const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+    const aspect = view === '3d' ? Math.min(Math.max((vp.clientWidth || 16) / (vp.clientHeight || 9), 0.5), 3) : 16 / 9;
+    const outLong = 2048;
+    let outW, outH;
+    if (aspect >= 1) { outW = outLong; outH = Math.round(outLong / aspect / 2) * 2; }
+    else { outH = outLong; outW = Math.round(outLong * aspect / 2) * 2; }
+    const SS = 2; // disegno a doppia risoluzione, poi riduco: bordi morbidi
+    const rW = outW * SS, rH = outH * SS;
+    const cam = renderCamera(aspect);
+    if (!cam) throw new Error('nessun componente da inquadrare');
+
+    r2 = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+    r2.setPixelRatio(1);
+    r2.setSize(rW, rH, false);
+    r2.shadowMap.enabled = true;
+    r2.shadowMap.type = THREE.PCFSoftShadowMap;
+    r2.toneMapping = THREE.ACESFilmicToneMapping;
+    r2.toneMappingExposure = 1.0;
+
+    /* Ambiente da studio: dà riflessi e luce morbida ai materiali. */
+    pmrem = new THREE.PMREMGenerator(r2);
+    envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = envRT.texture;
+
+    /* Sfondo chiaro sfumato. */
+    const g = document.createElement('canvas');
+    g.width = 16; g.height = 512;
+    const gx = g.getContext('2d');
+    const grad = gx.createLinearGradient(0, 0, 0, 512);
+    grad.addColorStop(0, '#f4f3f0');
+    grad.addColorStop(0.55, '#e7e7e5');
+    grad.addColorStop(1, '#dcdfe2');
+    gx.fillStyle = grad;
+    gx.fillRect(0, 0, 16, 512);
+    bgTex = new THREE.CanvasTexture(g);
+    bgTex.colorSpace = THREE.SRGBColorSpace;
+    scene.background = bgTex;
+
+    /* Pavimento chiaro da studio. */
+    tempGround = new THREE.MeshStandardMaterial({ color: 0xdedbd6, roughness: 0.86, metalness: 0, envMapIntensity: 0.55 });
+    ground.material = tempGround;
+
+    /* Il pavimento lontano sfuma nello sfondo. */
+    const cd = cam.position.distanceTo(cam.userData.targetPoint);
+    const fogFar = Math.max(140, cd * 4);
+    scene.fog = new THREE.Fog(0xdcdfe2, fogFar * 0.35, fogFar);
+
+    /* Luci: sole come luce principale, ambiente per il riempimento. */
+    hemi.intensity = 0.15;
+    sun.intensity = 2.6;
+    fillLight.intensity = 0.2;
+    sun.shadow.mapSize.set(4096, 4096);
+    if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+
+    /* Nasconde gli aiuti dell'editor. */
+    grid.visible = false;
+    tcontrols.visible = false;
+    selBox.visible = false;
+    if (ghost) ghost.visible = false;
+    renderer.setAnimationLoop(null);
+
+    r2.render(scene, cam);
+    r2.render(scene, cam); // seconda passata: ombre e riflessi stabili
+
+    /* Riduco a misura finale per bordi morbidi (supersampling). */
+    const outCv = document.createElement('canvas');
+    outCv.width = outW; outCv.height = outH;
+    const octx = outCv.getContext('2d');
+    octx.imageSmoothingEnabled = true;
+    octx.imageSmoothingQuality = 'high';
+    octx.drawImage(r2.domElement, 0, 0, rW, rH, 0, 0, outW, outH);
+    const blob = await new Promise((res, rej) => outCv.toBlob((b) => b ? res(b) : rej(new Error('PNG non creato')), 'image/png'));
+    download(blob, renderFileName());
+    ok = true;
+    toast('Render creato: immagine PNG salvata nella cartella Download.', 6000);
+  } catch (err) {
+    console.error('Render realistico non riuscito:', err);
+  } finally {
+    scene.environment = saved.environment;
+    scene.background = saved.background;
+    scene.fog = saved.fog;
+    ground.material = saved.groundMat;
+    hemi.intensity = saved.hemi;
+    sun.intensity = saved.sun;
+    fillLight.intensity = saved.fill;
+    sun.shadow.mapSize.copy(saved.mapSize);
+    if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+    grid.visible = saved.grid;
+    tcontrols.visible = saved.tcontrols;
+    selBox.visible = saved.selBox;
+    if (ghost) ghost.visible = saved.ghost;
+    if (envRT) envRT.dispose();
+    if (pmrem) pmrem.dispose();
+    if (bgTex) bgTex.dispose();
+    if (tempGround) tempGround.dispose();
+    if (r2) { r2.dispose(); r2.forceContextLoss(); }
+    renderer.setAnimationLoop(animate);
+    renderBusy = false;
+    renderBtn.disabled = false;
+  }
+
+  /* Se il render ad alta qualità non riesce, salva un PNG della vista attuale. */
+  if (!ok) {
+    try {
+      renderer.setAnimationLoop(null);
+      renderer.render(scene, activeCamera());
+      const url = renderer.domElement.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = renderFileName();
+      document.body.append(a);
+      a.click();
+      a.remove();
+      toast('Render creato in qualità base: PNG della vista attuale.', 5000);
+    } catch (err2) {
+      console.error(err2);
+      toast('Impossibile creare il render.', 5000);
+    }
+    renderer.setAnimationLoop(animate);
+  }
+}
+renderBtn.addEventListener('click', makeRealisticRender);
 
 /* Righe dell'elenco PDF: solo componenti con nome "codice-Nome".
    Gli elementi ridimensionati rispetto alle misure originali diventano
