@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Forma — Convertitore universale e upscaling intelligente</title>
+<title>Image &amp; Video Converter — Convertitore universale e upscaling intelligente</title>
 <meta name="description" content="Converti immagini e video nel browser. Scegli formato e codifica, guarda l'anteprima e migliora le immagini con l'upscaling intelligente.">
 <meta name="theme-color" content="#0f171f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23c8f25a'/%3E%3Cpath d='M8 12h13m-4-4 4 4-4 4M24 20H11m4 4-4-4 4-4' fill='none' stroke='%23101820' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -46,7 +46,7 @@ img,video{max-width:100%}
 .brand-mark{width:38px;height:38px;border-radius:12px;background:var(--lime);color:var(--ink);display:grid;place-items:center;flex-shrink:0;box-shadow:0 8px 18px rgba(0,0,0,.22)}
 .brand-mark svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 .brand-text{display:flex;flex-direction:column;line-height:1.05;min-width:0}
-.brand-name{font-family:var(--font-display);font-weight:700;font-size:1.32rem;letter-spacing:-.03em;color:#fff;white-space:nowrap}
+.brand-name{font-family:var(--font-display);font-weight:700;font-size:.98rem;line-height:1.12;letter-spacing:-.01em;color:#fff;white-space:normal}
 .brand-dot{color:var(--lime)}
 .brand-version{font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:#8c9aa6;font-weight:600;margin-top:4px}
 .collapse-btn{width:34px;height:34px;border-radius:11px;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.04);color:#dfe6df;display:grid;place-items:center;flex-shrink:0;transition:background .18s,transform .25s}
@@ -508,9 +508,9 @@ input[type=range]:disabled{opacity:.45;cursor:not-allowed}
 <div class="app" id="app">
   <aside class="sidebar" id="sidebar" aria-label="Menu principale">
     <div class="sidebar-top">
-      <a class="brand" href="#" data-nav="convert" aria-label="Forma, torna al convertitore">
+      <a class="brand" href="#" data-nav="convert" aria-label="Image &amp; Video Converter, torna al convertitore">
         <span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-convert"></use></svg></span>
-        <span class="brand-text"><span class="brand-name">forma<span class="brand-dot">.</span></span><span class="brand-version">v1.0.1</span></span>
+        <span class="brand-text"><span class="brand-name">Image <span class="brand-dot">&amp;</span> Video Converter</span><span class="brand-version">v1.1.0</span></span>
       </a>
       <button class="icon-btn ghost-dark collapse-btn" id="sidebarToggle" type="button" aria-label="Richiedi menu" title="Richiedi menu"><svg class="ico"><use href="#i-chevron-left"></use></svg></button>
     </div>
@@ -536,7 +536,7 @@ input[type=range]:disabled{opacity:.45;cursor:not-allowed}
         <span class="status-dot" id="engineDot"></span>
         <div class="engine-copy"><span class="engine-title">Motore locale</span><span class="engine-sub" id="engineLabel">FFmpeg su richiesta</span></div>
       </div>
-      <div class="sidebar-meta"><span>Versione 1.0.1</span><span>Build 002</span></div>
+      <div class="sidebar-meta"><span>Versione 1.1.0</span><span>Build 003</span></div>
     </div>
   </aside>
   <div class="sidebar-overlay" id="sidebarOverlay"></div>
@@ -548,7 +548,7 @@ input[type=range]:disabled{opacity:.45;cursor:not-allowed}
         <div class="crumbs"><span>Studio</span><span class="crumb-sep">/</span><strong id="crumbCurrent">Convertitore</strong></div>
         <div class="topbar-right">
           <span class="privacy-pill"><svg class="ico"><use href="#i-shield"></use></svg>100% nel browser</span>
-          <span class="version-pill"><span class="version-dot"></span>v1.0.1</span>
+          <span class="version-pill"><span class="version-dot"></span>v1.1.0</span>
         </div>
       </div>
     </header>
@@ -842,13 +842,14 @@ input[type=range]:disabled{opacity:.45;cursor:not-allowed}
         <div class="page-hero">
           <p class="eyebrow"><span class="eyebrow-dot"></span>Informazioni</p>
           <h1 id="aboutTitle">Piccolo, ma <em>potente.</em></h1>
-          <p class="lede">Forma è un convertitore universale e un laboratorio di upscaling che vive in un unico file HTML. Funziona nel browser, senza account e senza server.</p>
+          <p class="lede">Image &amp; Video Converter è un convertitore universale e un laboratorio di upscaling che vive in un unico file HTML. Funziona nel browser, senza account e senza server.</p>
         </div>
         <div class="about-grid">
           <div class="card about-card">
-            <div class="version-hero"><div><span class="section-kicker">Versione corrente</span><div class="version-number">1.0.1</div></div><span class="status-pill">Stabile</span></div>
+            <div class="version-hero"><div><span class="section-kicker">Versione corrente</span><div class="version-number">1.1.0</div></div><span class="status-pill">Stabile</span></div>
             <p class="about-p">Un numero di versione progressivo (SemVer) identifica ogni rilascio: <strong>maggiore</strong> per cambi incompatibili, <strong>minore</strong> per nuove funzioni, <strong>patch</strong> per correzioni.</p>
             <div class="timeline">
+              <div class="timeline-item"><span class="timeline-dot"></span><div><div class="timeline-head"><strong>v1.1.0</strong><span>19 dicembre 2026</span></div><p>Nuovo nome dell'app: Image &amp; Video Converter.</p></div></div>
               <div class="timeline-item"><span class="timeline-dot"></span><div><div class="timeline-head"><strong>v1.0.1</strong><span>19 dicembre 2026</span></div><p>Correzioni: download singolo al salvataggio e caricamento del motore FFmpeg anche quando il file della pagina viene servito da un altro indirizzo.</p></div></div>
               <div class="timeline-item"><span class="timeline-dot"></span><div><div class="timeline-head"><strong>v1.0.0</strong><span>19 dicembre 2026</span></div><p>Prima release: convertitore immagini e video, codifiche multiple per MP4, anteprima, cronologia di sessione e modulo di upscaling intelligente 2×–4×.</p></div></div>
             </div>
@@ -873,7 +874,7 @@ input[type=range]:disabled{opacity:.45;cursor:not-allowed}
             <div class="how-card"><span class="how-num">4</span><h3>Nitidezza adattiva</h3><p>Il micro-contrasto aumenta dove serve, con protezione dalle sovra-oscillazioni sui bordi forti.</p></div>
           </div>
         </div>
-        <div class="section-block"><div class="card note-card"><h3>Limiti utili da sapere</h3><ul class="limit-list"><li><strong>Upscaling:</strong> massimo 20 megapixel e 8192 px per lato in uscita; oltre, il browser esaurirebbe la memoria.</li><li><strong>Video:</strong> FFmpeg gira in un solo thread. Clip brevi e codec veloci (H.264, VP8/VP9) sono i più indicati; AV1 e ProRes richiedono pazienza; H.265/HEVC è supportato in ingresso, ma non come codifica di uscita in questa versione.</li><li><strong>Formati:</strong> AVIF e AV1 usano il motore esteso. Se il download del motore esteso non riesce, Forma ripiega sul motore standard e lo segnala.</li><li><strong>Browser:</strong> serve un browser recente con WebAssembly. Chrome, Edge, Firefox e Safari aggiornati sono consigliati.</li></ul></div></div>
+        <div class="section-block"><div class="card note-card"><h3>Limiti utili da sapere</h3><ul class="limit-list"><li><strong>Upscaling:</strong> massimo 20 megapixel e 8192 px per lato in uscita; oltre, il browser esaurirebbe la memoria.</li><li><strong>Video:</strong> FFmpeg gira in un solo thread. Clip brevi e codec veloci (H.264, VP8/VP9) sono i più indicati; AV1 e ProRes richiedono pazienza; H.265/HEVC è supportato in ingresso, ma non come codifica di uscita in questa versione.</li><li><strong>Formati:</strong> AVIF e AV1 usano il motore esteso. Se il download del motore esteso non riesce, l'app ripiega sul motore standard e lo segnala.</li><li><strong>Browser:</strong> serve un browser recente con WebAssembly. Chrome, Edge, Firefox e Safari aggiornati sono consigliati.</li></ul></div></div>
       </section>
     </div>
   </main>
@@ -885,11 +886,11 @@ input[type=range]:disabled{opacity:.45;cursor:not-allowed}
 <script>
 'use strict';
 /* =====================================================================
-       FORMA v1.0.1 — convertitore universale e upscaling intelligente
+       IMAGE & VIDEO CONVERTER v1.1.0 — convertitore universale e upscaling intelligente
    Tutto vive in un unico file HTML. I file dell'utente non lasciano il browser.
    ===================================================================== */
-const APP_VERSION = '1.0.1';
-const BUILD = '002';
+const APP_VERSION = '1.1.0';
+const BUILD = '003';
 const MAX_UPSCALE_PIXELS = 20_000_000;
 const MAX_UPSCALE_SIDE = 8192;
 
@@ -1061,7 +1062,7 @@ async function loadFfmpegBundle() {
       if (!window.FFmpegWASM) throw new Error('Bundle FFmpeg non valido');
       window.__formaFfmpegBase = base;
       return;
-    } catch (err) { lastErr = err; console.warn('[Forma] CDN FFmpeg non disponibile:', base, err); }
+    } catch (err) { lastErr = err; console.warn('[Image & Video Converter] CDN FFmpeg non disponibile:', base, err); }
   }
   throw new Error(`Impossibile scaricare FFmpeg (${lastErr ? lastErr.message : 'rete non disponibile'}).`);
 }
@@ -1126,7 +1127,7 @@ async function ensureEngine(statusCb) {
         return engine;
       } catch (err) {
         lastErr = err;
-        console.warn('[Forma] Core non disponibile:', cand.id, err);
+        console.warn('[Image & Video Converter] Core non disponibile:', cand.id, err);
         if (ff) { try { ff.terminate(); } catch (e) { /* ignora */ } }
       }
     }
@@ -1309,7 +1310,7 @@ function switchView(name) {
   $$('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${name}`));
   $$('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
   $('#crumbCurrent').textContent = VIEW_META[name].crumb;
-  document.title = `${VIEW_META[name].title} · Forma v${APP_VERSION}`;
+  document.title = `${VIEW_META[name].title} · Image & Video Converter v${APP_VERSION}`;
   pauseHiddenMedia();
   closeMobileSidebar();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1881,7 +1882,7 @@ async function startConvert() {
     toast('Conversione completata. Il file è pronto da scaricare.', 'success');
     attachConvertResultPreview(result);
   } catch (err) {
-    console.error('[Forma] Conversione:', err);
+    console.error('[Image & Video Converter] Conversione:', err);
     setConvertBusy(false);
     showConvertError(err);
     toast('Conversione non riuscita. Controlla i dettagli e riprova.', 'error');
@@ -2594,7 +2595,7 @@ async function startUpscale() {
     toast(s.kind === 'image' ? 'Upscaling completato. Trascina la maniglia per confrontare prima e dopo.' : 'Upscaling video completato. Il file è pronto da scaricare.', 'success');
     attachUpscaleResultPreview(result);
   } catch (err) {
-    console.error('[Forma] Upscaling:', err);
+    console.error('[Image & Video Converter] Upscaling:', err);
     setUpscaleBusy(false);
     showUpscaleError(err);
     toast('Upscaling non riuscito. Controlla i dettagli e riprova.', 'error');
@@ -2659,7 +2660,7 @@ function renderFormatsPage() {
   $('#imageInputCloud').innerHTML = IMAGE_INPUT_EXTS.map((e) => `<span class="ext-chip">${escapeHtml(e.toUpperCase())}</span>`).join('');
   $('#videoInputCloud').innerHTML = VIDEO_INPUT_EXTS.map((e) => `<span class="ext-chip">${escapeHtml(e.toUpperCase())}</span>`).join('');
   $('#inputCountLabel').textContent = `${ALL_INPUT_EXTS.length} estensioni riconosciute. La decodifica dipende dal browser o dal motore FFmpeg.`;
-  $('#formatsEngineNote').innerHTML = `<div style="display:flex;gap:10px;align-items:flex-start">${icon('shield')}<div><strong>Motore FFmpeg locale.</strong> I formati marcati "FFmpeg" richiedono il download del motore (circa 38 MB per la versione estesa con AV1), una sola volta per sessione. Viene scaricato solo quando scegli un formato che lo richiede; i file non vengono mai inviati. Se la versione estesa non è raggiungibile, Forma usa il motore standard e disattiva automaticamente AVIF e AV1. H.265/HEVC è decodificabile in ingresso ma non è disponibile come codifica di uscita nel motore a thread singolo.</div></div>`;
+  $('#formatsEngineNote').innerHTML = `<div style="display:flex;gap:10px;align-items:flex-start">${icon('shield')}<div><strong>Motore FFmpeg locale.</strong> I formati marcati "FFmpeg" richiedono il download del motore (circa 38 MB per la versione estesa con AV1), una sola volta per sessione. Viene scaricato solo quando scegli un formato che lo richiede; i file non vengono mai inviati. Se la versione estesa non è raggiungibile, l'app usa il motore standard e disattiva automaticamente AVIF e AV1. H.265/HEVC è decodificabile in ingresso ma non è disponibile come codifica di uscita nel motore a thread singolo.</div></div>`;
 }
 
 /* =====================================================================
