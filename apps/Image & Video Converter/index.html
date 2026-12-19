@@ -1866,7 +1866,6 @@ async function startConvert() {
     $('#convertResult').hidden = false;
     $('#convertResultName').textContent = outName;
     updateConvertResultPanel();
-    $('#convertDownload').onclick = () => downloadBlob(result.blob, result.name);
     setConvertView('result');
     setConvertBusy(false);
     showConvertProgress(100, 'Conversione completata');
@@ -2167,7 +2166,6 @@ function renderUpscaleResultPanel() {
   $('#upscaleResult').hidden = false;
   $('#upscaleResultName').textContent = r.name;
   $('#upscaleResultStats').innerHTML = resultStatsUpscaleHTML(r);
-  $('#upscaleDownload').onclick = () => downloadBlob(r.blob, r.name);
 }
 function revokeUpscaleResult() {
   const s = state.upscale;
