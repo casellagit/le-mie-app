@@ -1048,7 +1048,13 @@ async function loadFfmpegBundle() {
       const res = await fetch(`${base}/ffmpeg.js`, { mode: 'cors' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       let js = await res.text();
+      const hasWorkerCall = js.includes('new URL(e.p+e.u(814),e.b)');
+      const pubRe = /\(\(\)=>\{var t;e\.g\.importScripts[\s\S]*?,e\.p=t\}\)\(\),/;
+      if (!hasWorkerCall || !pubRe.test(js)) throw new Error('Bundle FFmpeg non riconosciuto');
       js = js.replace('new URL(e.p+e.u(814),e.b)', 'r.workerLoadURL');
+      // Webpack non riesce a calcolare da solo il percorso quando lo script arriva da un blob:
+      // lo impostiamo sulla CDN del bundle, senza dipendere dai tag <script> della pagina.
+      js = js.replace(pubRe, `e.p=${JSON.stringify(base.replace(/\/?$/, '/'))},`);
       const jsUrl = URL.createObjectURL(new Blob([js], { type: 'text/javascript' }));
       await import(jsUrl);
       if (!window.FFmpegWASM) throw new Error('Bundle FFmpeg non valido');
