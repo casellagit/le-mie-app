@@ -155,15 +155,20 @@ summary b{flex:1}summary small{margin-left:0}
 </head>
 <body>
 <header>
-  <div class="logo">R</div><h1>Reel Studio</h1><span class="ver" title="Versione">v1.6</span><p>Trasforma foto e video in reel e GIF</p>
+  <div class="logo">R</div><h1>Reel Studio</h1><span class="ver" title="Versione">v1.7</span><p>Trasforma foto e video in reel e GIF</p>
   <div class="hbtns"><button class="btn" id="undoBtn" type="button" title="Annulla (Ctrl+Z)" disabled>↶ Annulla</button><button class="btn" id="redoBtn" type="button" title="Ripeti (Ctrl+Maiusc+Z)" disabled>↷ Ripeti</button></div>
 </header>
 <main>
 <aside><fieldset id="settings">
 
 <details class="acc" id="secMedia" open><summary><i>▣</i><b>Media</b><small id="mediaSub">Foto e video</small></summary><div class="body">
-  <div id="drop">Trascina qui foto e video oppure <strong>clicca per sceglierli</strong>
-    <input id="file" type="file" accept="image/*,video/*" multiple hidden></div>
+  <div id="drop">Trascina qui foto, video o intere cartelle oppure <strong>clicca per sceglierli</strong>
+    <input id="file" type="file" accept="image/*,video/*,.mkv,.avi,.mov,.wmv,.flv,.mpg,.mpeg,.m4v,.3gp,.ts,.mts,.m2ts,.hevc,.h265,.ogv,.vob,.asf,.divx,.mxf" multiple hidden></div>
+  <div class="btns" style="margin-top:8px"><button class="btn" id="dirBtn" type="button">Carica un'intera cartella…</button></div>
+  <input id="fileDir" type="file" webkitdirectory multiple hidden>
+  <p class="hint" style="margin:10px 0 8px">Per scegliere più file insieme: Ctrl (Cmd su Mac) o Maiusc + clic, oppure Ctrl+A nella cartella. I video che il browser non legge (HEVC/H.265, AVI, MKV, MOV, WMV…) vengono convertiti automaticamente.</p>
+  <label style="margin-bottom:6px">Qualità della conversione<select id="convQ"><option value="960">Veloce · max 960 px</option><option value="1280" selected>Bilanciata · max 1280 px</option><option value="1920">Alta · max 1920 px (più lenta)</option></select></label>
+  <div id="loadBox" class="meter" hidden style="margin:10px 0 0"><div class="mt"><span id="loadTxt"></span><b id="loadPct"></b></div><div class="bar"><i class="ok"></i></div><div class="btns" style="margin-top:8px"><button class="btn" id="loadCancel" type="button">Annulla</button></div></div>
   <div id="thumbs"></div>
   <p class="hint" id="countInfo" style="margin-top:10px">Nessun elemento caricato.</p>
   <div id="itemPanel" class="ipanel" hidden></div>
@@ -419,39 +424,167 @@ function decodeGif(buf){
 }
 function thumbOf(cv){ const th = document.createElement('canvas'); th.width = 160; th.height = Math.max(1, Math.round(160 * cv.height / cv.width)); th.getContext('2d').drawImage(cv, 0, 0, th.width, th.height); return th.toDataURL('image/png'); }
 const gifItem = (name, dec, o, sticker) => ({ type:'gif', sticker:!!sticker, name, url:null, el:dec.frames[0].c, frames:dec.frames, gdur:dec.dur, w:dec.w, h:dec.h, thumb:thumbOf(dec.frames[0].c), prep:null, prepKey:'', o });
-async function addFiles(files){
-  const list = [...files].filter(f => /^(image|video)\//.test(f.type));
-  list.sort((a,b) => a.name.localeCompare(b.name, undefined, {numeric:true}));
-  $('mediaSub').textContent = 'Caricamento…';
-  for (const f of list){
-    const url = URL.createObjectURL(f); readSettings(); const o = S.free ? { at:+S.mainTotal.toFixed(2) } : {};
-    if (f.type === 'image/gif'){
-      try { const dec = decodeGif(await f.arrayBuffer()); if (dec.frames.length > 1){ items.push(gifItem(f.name, dec, o)); continue; } } catch(e){}
-    }
-    if (f.type.startsWith('image/')){
-      const img = new Image(); img.src = url;
-      try { await img.decode(); } catch(e){ alert('Immagine non leggibile: ' + f.name); continue; }
-      items.push({type:'image', name:f.name, url, el:img, w:img.naturalWidth, h:img.naturalHeight, thumb:url, prep:null, prepKey:'', o});
-    } else {
-      const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
-      try { await new Promise((ok, ko) => { v.onloadeddata = ok; v.onerror = ko; }); }
-      catch(e){ alert('Il browser non riesce a leggere questo video: ' + f.name + '. Prova con un MP4 (H.264) o WebM.'); continue; }
-      await seekTo(v, Math.min(0.1, v.duration / 2));
-      const c = document.createElement('canvas'); c.width = 200; c.height = Math.max(1, Math.round(200 * v.videoHeight / v.videoWidth));
-      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-      items.push({type:'video', name:f.name, url, el:v, w:v.videoWidth, h:v.videoHeight, dur:v.duration, thumb:c.toDataURL('image/jpeg', .7), o});
-    }
+const VID_EXT = /\.(mp4|m4v|mov|webm|mkv|avi|wmv|flv|f4v|mpe?g|ts|mts|m2ts|3gp|3g2|ogv|hevc|h265|h264|vob|asf|divx|mxf|rm|rmvb)$/i, IMG_EXT = /\.(jpe?g|jfif|png|gif|webp|bmp|avif|svg|tiff?)$/i;
+const kindOf = f => /^video\//.test(f.type) ? 'video' : /^image\//.test(f.type) ? 'image' : VID_EXT.test(f.name) ? 'video' : IMG_EXT.test(f.name) ? 'image' : null;
+let loadCancelled = false, convAllowed, FF = null, ffLoading = null;
+function loadUI(txt, pct, cancellable){
+  $('loadBox').hidden = txt == null; if (txt == null) return;
+  $('loadTxt').textContent = txt; $('loadPct').textContent = pct == null ? '' : Math.round(pct * 100) + '%';
+  $('loadBox').querySelector('.bar i').style.width = (pct == null ? 35 : clamp(pct, 0, 1) * 100) + '%'; $('loadCancel').hidden = !cancellable;
+}
+$('loadCancel').onclick = () => { loadCancelled = true; if (FF){ try { FF.terminate(); } catch(e){} FF = null; } };
+
+/* ---- convertitore (ffmpeg compilato per il web, scaricato solo quando serve) ---- */
+const FF_BASES = ['https://cdn.jsdelivr.net/npm', 'https://unpkg.com'], CORE_VER = '@ffmpeg/core@0.12.6';
+const FF_WORKER = `let core;
+self.onmessage = async ({ data:{ id, type, data } }) => {
+  try {
+    let res = true;
+    if (type === 'LOAD'){
+      (0, eval)(data.coreJs);
+      core = await self.createFFmpegCore({ wasmBinary: data.wasm });
+      core.setLogger(m => self.postMessage({ type:'LOG', data:m })); core.setProgress(m => self.postMessage({ type:'PROGRESS', data:m }));
+    } else if (type === 'EXEC'){ core.setTimeout(-1); core.exec(...data.args); res = core.ret; core.reset(); }
+    else if (type === 'WRITE') core.FS.writeFile(data.path, data.data);
+    else if (type === 'READ') res = core.FS.readFile(data.path);
+    else if (type === 'DEL') core.FS.unlink(data.path);
+    self.postMessage({ id, type, data:res }, res instanceof Uint8Array ? [res.buffer] : []);
+  } catch (e) { self.postMessage({ id, type:'ERROR', data:String(e) }); }
+};`;
+class FFWorker {
+  constructor(){
+    this.w = new Worker(URL.createObjectURL(new Blob([FF_WORKER], { type:'text/javascript' }))); this.n = 0; this.p = new Map(); this.ls = { log:[], progress:[] };
+    this.w.onmessage = ({ data }) => {
+      if (data.type === 'LOG') this.ls.log.forEach(f => f(data.data)); else if (data.type === 'PROGRESS') this.ls.progress.forEach(f => f(data.data));
+      else { const h = this.p.get(data.id); if (h){ this.p.delete(data.id); data.type === 'ERROR' ? h.ko(new Error(data.data)) : h.ok(data.data); } }
+    };
+    this.w.onerror = () => { const err = new Error('errore del convertitore'); this.p.forEach(h => h.ko(err)); this.p.clear(); };
   }
-  renderThumbs(); redraw(); snapSoon();
+  call(type, data, tr){ return new Promise((ok, ko) => { const id = ++this.n; this.p.set(id, { ok, ko }); this.w.postMessage({ id, type, data }, tr || []); }); }
+  on(ev, f){ this.ls[ev].push(f); } off(ev, f){ this.ls[ev] = this.ls[ev].filter(x => x !== f); }
+  writeFile(path, data){ return this.call('WRITE', { path, data }, [data.buffer]); } readFile(path){ return this.call('READ', { path }); } deleteFile(path){ return this.call('DEL', { path }); }
+  exec(args){ return this.call('EXEC', { args }); }
+  terminate(){ this.w.terminate(); const err = new Error('annullato'); this.p.forEach(h => h.ko(err)); this.p.clear(); }
+}
+async function fetchData(url, label){
+  const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status);
+  const total = +r.headers.get('content-length') || 0, rd = r.body.getReader(), chunks = []; let got = 0;
+  for (;;){ const { done, value } = await rd.read(); if (done) break; chunks.push(value); got += value.length; loadUI(total ? `${label} ${Math.round(got / 1048576)} / ${Math.round(total / 1048576)} MB` : label, total ? got / total : null, true); }
+  return new Blob(chunks);
+}
+async function getFFmpeg(){
+  if (FF) return FF; if (ffLoading) return ffLoading;
+  ffLoading = (async () => {
+    let lastErr;
+    for (const base of FF_BASES){
+      try {
+        loadUI('Scarico il convertitore video (una sola volta)…', null, true);
+        const core = `${base}/${CORE_VER}/dist/umd`;
+        const coreJs = await (await fetchData(`${core}/ffmpeg-core.js`, 'Scarico il convertitore…')).text();
+        const wasm = await (await fetchData(`${core}/ffmpeg-core.wasm`, 'Scarico il convertitore (circa 30 MB)…')).arrayBuffer();
+        loadUI('Avvio il convertitore…', null, true);
+        const ff = new FFWorker(); await ff.call('LOAD', { coreJs, wasm }, [wasm]); return FF = ff;
+      } catch(e){ lastErr = e; }
+    }
+    throw new Error('impossibile scaricare il convertitore video (serve una connessione internet): ' + (lastErr && lastErr.message || ''));
+  })();
+  try { return await ffLoading; } finally { ffLoading = null; }
+}
+const canMp4 = () => !!document.createElement('video').canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"');
+async function convertVideo(f){
+  if (convAllowed === false) throw new Error('conversione non autorizzata');
+  if (convAllowed === undefined){
+    convAllowed = confirm(`«${f.name}» non è leggibile direttamente dal browser (formato o codec non supportato, per esempio HEVC/H.265, AVI o MKV).\n\nPosso convertirlo automaticamente in un formato compatibile. La prima volta viene scaricato un componente di circa 30 MB e la conversione può richiedere da qualche secondo a diversi minuti, secondo la durata del video.\n\nVuoi procedere?`);
+    if (!convAllowed) throw new Error('conversione non autorizzata');
+  }
+  if (f.size > 700 * 1048576) throw new Error('file troppo grande per la conversione nel browser (massimo circa 700 MB)');
+  const ff = await getFFmpeg(); if (loadCancelled) throw new Error('annullato');
+  const mp4 = canMp4(), id = 'v' + Date.now(), inName = id + '_in' + ((f.name.match(/\.[a-z0-9]{1,5}$/i) || ['.bin'])[0]), outName = id + (mp4 ? '.mp4' : '.webm'), M = parseInt($('convQ').value) || 1280;
+  const logs = [], onLog = ({ message }) => { logs.push(message); if (logs.length > 30) logs.shift(); };
+  const onProg = ({ progress }) => { if (progress >= 0 && progress <= 1) loadUI(`Conversione di ${f.name}…`, progress, true); };
+  ff.on('log', onLog); ff.on('progress', onProg);
+  try {
+    loadUI(`Preparo ${f.name}…`, null, true);
+    await ff.writeFile(inName, new Uint8Array(await f.arrayBuffer()));
+    loadUI(`Conversione di ${f.name}…`, null, true);
+    const vf = `scale=w='if(gt(iw,ih),min(${M},iw),-2)':h='if(gt(iw,ih),-2,min(${M},ih))'`;
+    const enc = mp4 ? ['-c:v','libx264','-preset','ultrafast','-crf','27','-pix_fmt','yuv420p','-c:a','aac','-b:a','128k','-movflags','+faststart']
+                    : ['-c:v','libvpx','-deadline','realtime','-cpu-used','8','-b:v','2M','-pix_fmt','yuv420p','-c:a','libvorbis'];
+    const code = await ff.exec(['-i', inName, '-map', '0:v:0', '-map', '0:a:0?', '-sn', '-dn', '-vf', vf, ...enc, outName]);
+    if (loadCancelled) throw new Error('annullato');
+    if (code !== 0) throw new Error('conversione non riuscita: ' + logs.slice(-2).join(' ').slice(0, 160));
+    const data = await ff.readFile(outName);
+    return new Blob([data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength)], { type: mp4 ? 'video/mp4' : 'video/webm' });
+  } finally {
+    try { ff.off('log', onLog); ff.off('progress', onProg); } catch(e){}
+    try { await ff.deleteFile(inName); } catch(e){} try { await ff.deleteFile(outName); } catch(e){}
+  }
+}
+
+/* ---- lettura dei singoli file ---- */
+async function loadVideoNative(url){
+  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+  await new Promise((ok, ko) => { const to = setTimeout(() => ko(new Error('timeout')), 20000); v.onloadeddata = () => { clearTimeout(to); ok(); }; v.onerror = () => { clearTimeout(to); ko(new Error('formato non supportato')); }; });
+  if (!v.videoWidth || !isFinite(v.duration) || v.duration <= 0) throw new Error('nessun video decodificabile');
+  await seekTo(v, Math.min(0.1, v.duration / 2));
+  const c = document.createElement('canvas'); c.width = 200; c.height = Math.max(1, Math.round(200 * v.videoHeight / v.videoWidth));
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  return { el:v, w:v.videoWidth, h:v.videoHeight, dur:v.duration, thumb:c.toDataURL('image/jpeg', .7) };
+}
+async function addVideo(f, o){
+  let url = URL.createObjectURL(f), info, converted = false;
+  try { info = await loadVideoNative(url); }
+  catch(e){
+    URL.revokeObjectURL(url);
+    const blob = await convertVideo(f); url = URL.createObjectURL(blob); converted = true;
+    info = await loadVideoNative(url);
+  }
+  items.push({ type:'video', name:f.name, url, el:info.el, w:info.w, h:info.h, dur:info.dur, thumb:info.thumb, converted, o });
+}
+async function addImage(f, o){
+  const url = URL.createObjectURL(f);
+  if (f.type === 'image/gif' || /\.gif$/i.test(f.name)){
+    try { const dec = decodeGif(await f.arrayBuffer()); if (dec.frames.length > 1){ items.push(gifItem(f.name, dec, o)); return; } } catch(e){}
+  }
+  const img = new Image(); img.src = url;
+  try { await img.decode(); } catch(e){ throw new Error('immagine non leggibile'); }
+  items.push({ type:'image', name:f.name, url, el:img, w:img.naturalWidth, h:img.naturalHeight, thumb:url, prep:null, prepKey:'', o });
+}
+async function addFiles(files){
+  const all = [...files], list = all.filter(f => kindOf(f));
+  if (!list.length){ if (all.length) alert('Nessun file di tipo foto o video tra quelli scelti.'); return; }
+  list.sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, undefined, { numeric:true }));
+  loadCancelled = false; const failed = []; let n = 0;
+  for (const f of list){
+    if (loadCancelled) break; n++;
+    loadUI(`Caricamento ${n} di ${list.length} · ${f.name}`, (n - 1) / list.length, true);
+    readSettings(); const o = S.free ? { at:+S.mainTotal.toFixed(2) } : {};
+    try { if (kindOf(f) === 'image') await addImage(f, o); else await addVideo(f, o); renderThumbs(); redraw(); }
+    catch(e){ if (loadCancelled) break; failed.push(`• ${f.name}: ${e.message || e}`); }
+  }
+  loadUI(null); renderThumbs(); redraw(); snapNow();
+  if (failed.length) alert('Alcuni file non sono stati caricati:\n\n' + failed.join('\n'));
+}
+async function collectDrop(dt){
+  const ents = [...(dt.items || [])].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean), out = [];
+  if (!ents.length) return [...dt.files];
+  const walk = async en => {
+    if (en.isFile) await new Promise(r => en.file(f => { out.push(f); r(); }, r));
+    else if (en.isDirectory){ const rd = en.createReader(); let batch; do { batch = await new Promise(r => rd.readEntries(r, () => r([]))); for (const c of batch) await walk(c); } while (batch.length); }
+  };
+  for (const en of ents) await walk(en);
+  return out;
 }
 const drop = $('drop');
 drop.addEventListener('click', () => $('file').click());
-$('file').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+$('dirBtn').addEventListener('click', () => $('fileDir').click());
+$('file').addEventListener('change', e => { const fl = [...e.target.files]; e.target.value = ''; addFiles(fl); });
+$('fileDir').addEventListener('change', e => { const fl = [...e.target.files]; e.target.value = ''; addFiles(fl); });
 ['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { if (!e.dataTransfer.types.includes('Files')) return; e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave','drop'].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove('over')));
-drop.addEventListener('drop', e => { if (e.dataTransfer.files.length){ e.preventDefault(); addFiles(e.dataTransfer.files); } });
+drop.addEventListener('drop', e => { if (e.dataTransfer.types.includes('Files')){ e.preventDefault(); e.stopPropagation(); collectDrop(e.dataTransfer).then(addFiles); } });
 window.addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); });
-window.addEventListener('drop', e => { if (e.dataTransfer.types.includes('Files')){ e.preventDefault(); addFiles(e.dataTransfer.files); } });
+window.addEventListener('drop', e => { if (e.dataTransfer.types.includes('Files')){ e.preventDefault(); collectDrop(e.dataTransfer).then(addFiles); } });
 
 let dragFrom = -1, dragList = null;
 function removeItem(list, it){
