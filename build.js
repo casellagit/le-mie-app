@@ -154,7 +154,7 @@ ${ROOT_ICON_TAG}
 <body>
 <div class="wrap">
   <header>
-    <h1>Le app di Enzo</h1>
+    <h1>Le app di Cel-Vin</h1>
     <input id="q" class="search" type="search" placeholder="Cerca app..." autocomplete="off">
   </header>
   <div class="filters">${filters}</div>
