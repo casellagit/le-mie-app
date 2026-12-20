@@ -123,7 +123,7 @@ fs.writeFileSync(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Le app di Enzo</title>
+<title>Le app di Cel-Vin</title>
 ${ROOT_ICON_TAG}
 <style>
   :root { color-scheme: light dark; --bg: #0f1115; --fg: #eef1f6; --card: #171a21; --border: #2a2f3a; --muted: #9aa3b2; }
