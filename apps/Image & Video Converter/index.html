@@ -640,6 +640,37 @@ input[type=range]::-moz-range-thumb{background:var(--accent-a);border:2px solid 
 .toast.error{background:#3b1420;border-color:rgba(255,107,129,.3)}
 .toast.error .ico{color:#ffb3bd}
 
+/* da link */
+.link-card{padding:22px 24px;display:flex;flex-direction:column;gap:14px}
+.link-form{display:flex;gap:10px;align-items:stretch;margin-top:8px}
+.link-input-wrap{position:relative;flex:1 1 320px;min-width:0}
+.link-input-wrap .ico{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:#8b8698;pointer-events:none}
+.link-input{width:100%;height:50px;padding:0 14px 0 42px;border-radius:14px;border:1px solid var(--line-strong);background:#100e17;color:var(--ink);font-size:.92rem;font-weight:500;font-family:inherit;transition:border-color .18s,box-shadow .18s}
+.link-input::placeholder{color:#6f6a82}
+.link-input:focus{outline:none;border-color:#b06cff;box-shadow:0 0 0 3px rgba(176,108,255,.24)}
+.link-form .btn{height:50px;flex:0 0 auto;width:auto;padding-left:22px;padding-right:20px}
+.link-hint{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:.76rem;line-height:1.5;color:var(--muted);margin-top:9px}
+.link-hint code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.72rem;padding:2px 7px;border-radius:7px;background:#1b1826;color:#c9b8ee;word-break:break-all}
+.link-result{margin-top:4px;padding-top:18px;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:20px;align-items:start}
+.link-thumb{position:relative;border-radius:16px;overflow:hidden;background:linear-gradient(135deg,rgba(230,63,158,.22),rgba(143,92,247,.26));aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;border:1px solid var(--line)}
+.link-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.link-thumb > .ico{width:34px;height:34px;color:#d5b8ff}
+.link-info{display:flex;flex-direction:column;gap:10px;min-width:0}
+.link-source{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;padding:5px 10px;border-radius:999px;background:var(--lime-soft);color:var(--lime-ink);font-size:.67rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+.link-source .ico{width:13px;height:13px}
+.link-title{font-family:var(--font-display);font-weight:600;font-size:1.28rem;line-height:1.25;letter-spacing:-.02em;color:var(--ink);overflow-wrap:anywhere}
+.link-meta{display:flex;flex-wrap:wrap;gap:7px}
+.link-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+.link-actions .btn{min-width:200px;width:auto;flex:0 1 auto}
+.link-actions .btn.audio{background:rgba(255,255,255,.06);border:1px solid var(--line-strong);color:var(--ink);box-shadow:none}
+.link-actions .btn.audio:hover{background:rgba(255,255,255,.11)}
+.link-actions .btn.audio .ico{color:#d5b8ff}
+.link-disclaimer{font-size:.74rem;line-height:1.55;color:var(--muted)}
+.history-icon.link{background:rgba(90,170,255,.14);color:#8cc2ff}
+.history-mode.link{background:rgba(90,170,255,.14);color:#8cc2ff}
+.note-card h3{font-family:var(--font-display);font-size:1rem;font-weight:600;letter-spacing:-.01em;color:var(--ink);margin-bottom:8px}
+@media (max-width:760px){.link-form{flex-direction:column}.link-form .btn{width:100%}.link-result{grid-template-columns:1fr}.link-thumb{max-width:320px}.link-actions .btn{width:100%}}
+
 </style>
 </head>
 <body>
@@ -666,6 +697,8 @@ input[type=range]::-moz-range-thumb{background:var(--accent-a);border:2px solid 
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
   <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h16"/><path d="m16 4 4 4-4 4"/><path d="M20 16H4"/><path d="m8 12-4 4 4 4"/></symbol>
   <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 10-13h-7l0-7Z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
 </svg>
 
 <div class="app" id="app">
@@ -673,7 +706,7 @@ input[type=range]::-moz-range-thumb{background:var(--accent-a);border:2px solid 
     <div class="sidebar-top">
       <a class="brand" href="#" data-nav="convert" aria-label="Image &amp; Video Converter, torna al convertitore">
         <span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-convert"></use></svg></span>
-        <span class="brand-text"><span class="brand-name">Image <span class="brand-dot">&amp;</span> Video Converter</span><span class="brand-version">v1.2.0</span></span>
+        <span class="brand-text"><span class="brand-name">Image <span class="brand-dot">&amp;</span> Video Converter</span><span class="brand-version">v1.3.0</span></span>
       </a>
       <button class="icon-btn ghost-dark collapse-btn" id="sidebarToggle" type="button" aria-label="Richiedi menu" title="Richiedi menu"><svg class="ico"><use href="#i-chevron-left"></use></svg></button>
     </div>
@@ -682,6 +715,7 @@ input[type=range]::-moz-range-thumb{background:var(--accent-a);border:2px solid 
         <button class="nav-group-title" type="button" aria-expanded="true"><span>Strumenti</span><svg class="ico nav-group-chev"><use href="#i-chevron-down"></use></svg></button>
         <div class="nav-group-items">
           <button class="nav-item active" type="button" data-view="convert" title="Convertitore"><svg class="ico"><use href="#i-convert"></use></svg><span class="nav-label">Convertitore</span></button>
+          <button class="nav-item" type="button" data-view="link" title="Video e audio da link"><svg class="ico"><use href="#i-link"></use></svg><span class="nav-label">Da link</span><span class="nav-tag">web</span></button>
           <button class="nav-item" type="button" data-view="upscale" title="Upscaling intelligente"><svg class="ico"><use href="#i-sparkles"></use></svg><span class="nav-label">Upscaling</span><span class="nav-tag">smart</span></button>
           <button class="nav-item" type="button" data-view="history" title="Cronologia"><svg class="ico"><use href="#i-history"></use></svg><span class="nav-label">Cronologia</span><span class="nav-count" id="historyCount" hidden>0</span></button>
         </div>
@@ -699,7 +733,7 @@ input[type=range]::-moz-range-thumb{background:var(--accent-a);border:2px solid 
         <span class="status-dot" id="engineDot"></span>
         <div class="engine-copy"><span class="engine-title">Motore locale</span><span class="engine-sub" id="engineLabel">FFmpeg su richiesta</span></div>
       </div>
-      <div class="sidebar-meta"><span>Versione 1.2.0</span><span>Build 004</span></div>
+      <div class="sidebar-meta"><span>Versione 1.3.0</span><span>Build 005</span></div>
     </div>
   </aside>
   <div class="sidebar-overlay" id="sidebarOverlay"></div>
@@ -711,7 +745,7 @@ input[type=range]::-moz-range-thumb{background:var(--accent-a);border:2px solid 
         <div class="crumbs"><span>Studio</span><span class="crumb-sep">/</span><strong id="crumbCurrent">Convertitore</strong></div>
         <div class="topbar-right">
           <span class="privacy-pill"><svg class="ico"><use href="#i-shield"></use></svg>100% nel browser</span>
-          <span class="version-pill"><span class="version-dot"></span>v1.2.0</span>
+          <span class="version-pill"><span class="version-dot"></span>v1.3.0</span>
         </div>
       </div>
     </header>
@@ -960,6 +994,49 @@ input[type=range]::-moz-range-thumb{background:var(--accent-a);border:2px solid 
         </div>
       </section>
 
+      <!-- ============ DA LINK ============ -->
+      <section class="view" id="view-link" aria-labelledby="linkTitle">
+        <div class="page-hero">
+          <p class="eyebrow"><span class="eyebrow-dot"></span>Video e audio da link</p>
+          <h1 id="linkTitle">Incolla un link. <em>Scaricalo.</em></h1>
+          <p class="lede">Video o solo audio da YouTube, Shorts, TikTok, Instagram, Vimeo e molti altri siti. Incolla l'indirizzo, scegli cosa vuoi e scarica il file.</p>
+        </div>
+        <div class="card link-card">
+          <div>
+            <label class="field-label" for="linkUrl">Link del video</label>
+            <div class="link-form">
+              <div class="link-input-wrap"><svg class="ico" aria-hidden="true"><use href="#i-link"></use></svg><input class="link-input" id="linkUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://www.youtube.com/shorts/…" aria-describedby="linkHint"></div>
+              <button class="btn primary" id="linkAnalyzeBtn" type="button"><span class="btn-spinner" hidden></span><span id="linkAnalyzeLabel">Analizza link</span><svg class="ico"><use href="#i-arrow-right"></use></svg></button>
+            </div>
+            <p class="link-hint" id="linkHint">Incolla l'indirizzo e premi Invio. Esempio: <code>https://www.youtube.com/shorts/E62pbN6JNL4</code></p>
+          </div>
+          <div class="inline-error" id="linkError" hidden><svg class="ico"><use href="#i-alert"></use></svg><div><strong id="linkErrorText">Non riesco a leggere questo link.</strong></div></div>
+          <div class="link-result" id="linkResult" hidden>
+            <div class="link-thumb" id="linkThumbWrap"><svg class="ico" aria-hidden="true"><use href="#i-video"></use></svg><img id="linkThumb" alt="" hidden></div>
+            <div class="link-info">
+              <span class="link-source"><svg class="ico" aria-hidden="true"><use href="#i-link"></use></svg><span id="linkSourceText">Web</span></span>
+              <h2 class="link-title" id="linkTitleOut">—</h2>
+              <div class="link-meta" id="linkMetaOut"></div>
+              <div class="link-actions">
+                <button class="btn primary" id="linkVideoBtn" type="button"><svg class="ico"><use href="#i-download"></use></svg><span id="linkVideoLabel">Scarica video</span></button>
+                <button class="btn audio" id="linkAudioBtn" type="button"><svg class="ico"><use href="#i-music"></use></svg><span id="linkAudioLabel">Solo audio</span></button>
+              </div>
+              <p class="link-disclaimer">Il file arriva direttamente dal servizio di download al tuo browser. Per i video lunghi il download può richiedere qualche minuto.</p>
+            </div>
+          </div>
+        </div>
+        <div class="section-block">
+          <div class="card note-card">
+            <h3>Come funziona</h3>
+            <ul class="limit-list">
+              <li><strong>Analisi del link:</strong> l'indirizzo viene inviato al servizio esterno GenDownload, che trova il video e prepara il file. I file caricati dal tuo dispositivo non vengono mai inviati.</li>
+              <li><strong>Cosa puoi scaricare:</strong> il video in MP4 con l'audio, oppure solo la traccia audio in MP3, quando è disponibile.</li>
+              <li><strong>Uso corretto:</strong> scarica solo contenuti tuoi o che puoi usare liberamente. Il servizio esterno può cambiare o introdurre limiti senza preavviso.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
       <!-- ============ CRONOLOGIA ============ -->
       <section class="view" id="view-history" aria-labelledby="historyTitle">
         <div class="page-hero">
@@ -971,7 +1048,7 @@ input[type=range]::-moz-range-thumb{background:var(--accent-a);border:2px solid 
         <div class="card empty-state" id="historyEmpty">
           <span class="empty-art"><svg class="ico"><use href="#i-history"></use></svg></span>
           <h3>Ancora nessuna conversione</h3>
-          <p>I file che converti o migliori compariranno qui, pronti da scaricare finché la pagina resta aperta.</p>
+          <p>I file che converti, migliori o scarichi da un link compariranno qui, pronti da scaricare finché la pagina resta aperta.</p>
           <button class="btn primary auto" type="button" data-nav="convert"><svg class="ico"><use href="#i-convert"></use></svg>Apri il convertitore</button>
         </div>
         <div class="history-list" id="historyList"></div>
@@ -1009,9 +1086,10 @@ input[type=range]::-moz-range-thumb{background:var(--accent-a);border:2px solid 
         </div>
         <div class="about-grid">
           <div class="card about-card">
-            <div class="version-hero"><div><span class="section-kicker">Versione corrente</span><div class="version-number">1.2.0</div></div><span class="status-pill">Stabile</span></div>
+            <div class="version-hero"><div><span class="section-kicker">Versione corrente</span><div class="version-number">1.3.0</div></div><span class="status-pill">Stabile</span></div>
             <p class="about-p">Un numero di versione progressivo (SemVer) identifica ogni rilascio: <strong>maggiore</strong> per cambi incompatibili, <strong>minore</strong> per nuove funzioni, <strong>patch</strong> per correzioni.</p>
             <div class="timeline">
+              <div class="timeline-item"><span class="timeline-dot"></span><div><div class="timeline-head"><strong>v1.3.0</strong><span>20 dicembre 2026</span></div><p>Nuova sezione "Da link": incolla l'indirizzo di un video (anche YouTube e Shorts) e scarica il video o solo l'audio.</p></div></div>
               <div class="timeline-item"><span class="timeline-dot"></span><div><div class="timeline-head"><strong>v1.2.0</strong><span>19 dicembre 2026</span></div><p>Nuovo tema scuro minimale con accenti magenta e viola, in linea con Reel Studio.</p></div></div>
               <div class="timeline-item"><span class="timeline-dot"></span><div><div class="timeline-head"><strong>v1.1.0</strong><span>19 dicembre 2026</span></div><p>Nuovo nome dell'app: Image &amp; Video Converter.</p></div></div>
               <div class="timeline-item"><span class="timeline-dot"></span><div><div class="timeline-head"><strong>v1.0.1</strong><span>19 dicembre 2026</span></div><p>Correzioni: download singolo al salvataggio e caricamento del motore FFmpeg anche quando il file della pagina viene servito da un altro indirizzo.</p></div></div>
@@ -1021,7 +1099,7 @@ input[type=range]::-moz-range-thumb{background:var(--accent-a);border:2px solid 
           <div class="card about-card">
             <span class="section-kicker">Privacy</span>
             <h2 class="about-h">I file restano tuoi.</h2>
-            <p class="about-p">Nessun file viene inviato a un server. La conversione usa il browser e un motore FFmpeg scaricato una sola volta. La cronologia vive nella memoria della pagina e si azzera al ricaricamento.</p>
+            <p class="about-p">Nessun file caricato dal dispositivo viene inviato a un server. La conversione usa il browser e un motore FFmpeg scaricato una sola volta. La cronologia vive nella memoria della pagina e si azzera al ricaricamento. La sezione "Da link" invia solo l'indirizzo del video al servizio esterno GenDownload.</p>
             <div class="privacy-list">
               <div><svg class="ico"><use href="#i-shield"></use></svg><span>Elaborazione locale</span></div>
               <div><svg class="ico"><use href="#i-lock"></use></svg><span>Nessun account, nessun tracciamento</span></div>
@@ -1050,11 +1128,11 @@ input[type=range]::-moz-range-thumb{background:var(--accent-a);border:2px solid 
 <script>
 'use strict';
 /* =====================================================================
-       IMAGE & VIDEO CONVERTER v1.2.0 — convertitore universale e upscaling intelligente
+       IMAGE & VIDEO CONVERTER v1.3.0 — convertitore universale, upscaling intelligente e download da link
    Tutto vive in un unico file HTML. I file dell'utente non lasciano il browser.
    ===================================================================== */
-const APP_VERSION = '1.2.0';
-const BUILD = '004';
+const APP_VERSION = '1.3.0';
+const BUILD = '005';
 const MAX_UPSCALE_PIXELS = 20_000_000;
 const MAX_UPSCALE_SIDE = 8192;
 
@@ -1450,10 +1528,12 @@ const state = {
   view: 'convert',
   convert: { file: null, kind: null, ext: '', srcUrl: null, width: 0, height: 0, duration: 0, previewable: false, animated: false, loading: false, busy: false, outId: null, opts: { quality: 80, bg: '#ffffff', audio: true, speed: 'medium', gifFps: 12, gifWidth: 480 }, view: 'source', result: null, token: 0, lastSourceLabel: '' },
   upscale: { file: null, kind: null, ext: '', srcUrl: null, width: 0, height: 0, duration: 0, previewable: false, animated: false, loading: false, busy: false, factor: 2, profile: 'photo', sharpness: 55, denoise: 25, videoOutId: 'mp4_h264', quality: 68, view: 'original', result: null, token: 0, noiseScore: null, lastStats: null },
+  link: { busy: false, data: null, url: '', video: null, audio: null, token: 0 },
   history: []
 };
 const VIEW_META = {
   convert: { title: 'Convertitore', crumb: 'Convertitore' },
+  link: { title: 'Da link', crumb: 'Video e audio da link' },
   upscale: { title: 'Upscaling', crumb: 'Upscaling intelligente' },
   history: { title: 'Cronologia', crumb: 'Cronologia' },
   formats: { title: 'Formati supportati', crumb: 'Formati supportati' },
@@ -2767,6 +2847,131 @@ async function startUpscale() {
 }
 
 /* =====================================================================
+   DA LINK — video e audio da un indirizzo web
+   ===================================================================== */
+const LINK_API = 'https://gendownload.com/api/extract';
+const LINK_SOURCE_LABELS = { youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook', twitter: 'X / Twitter', x: 'X / Twitter', vimeo: 'Vimeo', reddit: 'Reddit', soundcloud: 'SoundCloud', dailymotion: 'Dailymotion', twitch: 'Twitch', bilibili: 'Bilibili', pinterest: 'Pinterest', snapchat: 'Snapchat', threads: 'Threads', default: 'Link diretto' };
+function normalizeLinkUrl(raw) {
+  const value = (raw || '').trim();
+  if (!value) return null;
+  try {
+    const u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(value) ? value : `https://${value}`);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+    if (!u.hostname.includes('.')) return null;
+    return u.href;
+  } catch (e) { return null; }
+}
+function setLinkBusy(busy) {
+  state.link.busy = busy;
+  const btn = $('#linkAnalyzeBtn');
+  btn.disabled = busy;
+  btn.querySelector('.btn-spinner').hidden = !busy;
+  $('#linkAnalyzeLabel').textContent = busy ? 'Cerco il video…' : 'Analizza link';
+}
+function showLinkError(message) {
+  $('#linkErrorText').textContent = message;
+  $('#linkError').hidden = false;
+}
+function hideLinkError() { $('#linkError').hidden = true; }
+function pickLinkFormat(list, kind) {
+  const items = (list || []).filter((f) => f && f.type === kind && typeof f.url === 'string' && f.url);
+  return items.length ? items[0] : null;
+}
+function renderLinkResult() {
+  const s = state.link, d = s.data;
+  if (!d) { $('#linkResult').hidden = true; return; }
+  const thumb = $('#linkThumb'), art = $('#linkThumbWrap > .ico');
+  if (d.thumbnail) {
+    thumb.hidden = false; art.style.display = 'none';
+    thumb.onerror = () => { thumb.hidden = true; art.style.display = ''; };
+    thumb.src = d.thumbnail;
+    thumb.alt = d.title ? `Anteprima di ${d.title}` : 'Anteprima del video';
+  } else {
+    thumb.hidden = true; thumb.removeAttribute('src'); art.style.display = '';
+  }
+  const src = String(d.source || '').toLowerCase();
+  $('#linkSourceText').textContent = LINK_SOURCE_LABELS[src] || (src ? src.charAt(0).toUpperCase() + src.slice(1) : 'Web');
+  $('#linkTitleOut').textContent = d.title || 'Video senza titolo';
+  const video = s.video, audio = s.audio, chips = [];
+  if (d.author) chips.push(`<span class="chip">${escapeHtml(d.author)}</span>`);
+  if (Number.isFinite(d.duration) && d.duration > 0) chips.push(`<span class="chip">${escapeHtml(formatDuration(d.duration))}</span>`);
+  if (video) {
+    const q = video.label && /^\d+p$/i.test(video.label) ? ` · fino a ${video.label}` : '';
+    chips.push(`<span class="chip accent">Video ${escapeHtml(String(video.ext || 'mp4').toUpperCase())}${escapeHtml(q)}</span>`);
+    if (Number.isFinite(video.filesize) && video.filesize > 0) chips.push(`<span class="chip">≈ ${escapeHtml(formatBytes(video.filesize))}</span>`);
+  }
+  if (audio) chips.push(`<span class="chip">Solo audio ${escapeHtml(String(audio.ext || 'mp3').toUpperCase())}</span>`);
+  $('#linkMetaOut').innerHTML = chips.join('');
+  $('#linkVideoBtn').hidden = !video;
+  $('#linkVideoLabel').textContent = video ? `Scarica video · ${String(video.ext || 'mp4').toUpperCase()}` : 'Video non disponibile';
+  $('#linkAudioBtn').hidden = !audio;
+  $('#linkAudioLabel').textContent = audio ? `Solo audio · ${String(audio.ext || 'mp3').toUpperCase()}` : 'Audio non disponibile';
+  $('#linkResult').hidden = false;
+}
+function linkErrorText(status, raw) {
+  if (status === 429 || /limit|many requests/i.test(raw)) return 'Troppe richieste in poco tempo. Aspetta un minuto e riprova.';
+  if (/private|login|sign in|age/i.test(raw)) return 'Questo video è privato o richiede un accesso. Prova con un contenuto pubblico.';
+  if (/not found|unavailable|removed|deleted/i.test(raw)) return 'Video non trovato o non disponibile.';
+  if (status >= 500) return 'Il servizio di download non risponde (errore ' + status + '). Riprova tra poco.';
+  return 'Non riesco a leggere questo link. Controlla l\'indirizzo e riprova.';
+}
+async function analyzeLink() {
+  const s = state.link;
+  if (s.busy) return;
+  hideLinkError();
+  const url = normalizeLinkUrl($('#linkUrl').value);
+  if (!url) { $('#linkResult').hidden = true; showLinkError('Incolla un link valido che inizia con http:// o https://.'); return; }
+  const token = ++s.token;
+  setLinkBusy(true);
+  $('#linkResult').hidden = true;
+  try {
+    const res = await fetch(LINK_API, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ url }) });
+    let data = null;
+    try { data = await res.json(); } catch (e) { data = null; }
+    if (token !== s.token) return;
+    if (!res.ok || !data || data.error) {
+      const raw = data && data.error ? String(data.error) : '';
+      showLinkError(linkErrorText(res.status, raw));
+      return;
+    }
+    const formats = Array.isArray(data.formats) ? data.formats : [];
+    const video = pickLinkFormat(formats, 'video');
+    const audio = pickLinkFormat(formats, 'audio');
+    if (!video && !audio) { showLinkError('Nessun video o audio scaricabile trovato in questo link. Prova con un altro indirizzo.'); return; }
+    s.url = url; s.data = data; s.video = video; s.audio = audio;
+    renderLinkResult();
+    toast('Link analizzato. Scegli video o solo audio.', 'success');
+  } catch (err) {
+    if (token !== s.token) return;
+    console.warn('[Image & Video Converter] Link:', err);
+    showLinkError('Non riesco a contattare il servizio di download. Controlla la connessione e riprova.');
+  } finally {
+    if (token === s.token) setLinkBusy(false);
+  }
+}
+function clickDownloadUrl(url, name) {
+  // Iframe nascosto: il browser scarica il file senza lasciare la pagina.
+  const frame = document.createElement('iframe');
+  frame.hidden = true;
+  frame.setAttribute('aria-hidden', 'true');
+  frame.title = name || 'download';
+  frame.src = url;
+  document.body.appendChild(frame);
+  setTimeout(() => frame.remove(), 120000);
+}
+function startLinkDownload(kind) {
+  const s = state.link, f = kind === 'audio' ? s.audio : s.video;
+  if (!f || !f.url) return;
+  const d = s.data || {};
+  const ext = String(f.ext || (kind === 'audio' ? 'mp3' : 'mp4')).toLowerCase();
+  const outName = `${safeFileBase(d.title || `video-${kind}`)}.${ext}`;
+  clickDownloadUrl(f.url, outName);
+  const quality = f.label && /^\d+p$/i.test(f.label) ? ` · ${f.label}` : '';
+  addHistory({ mode: 'link', title: outName, inputName: s.url, meta: `${kind === 'audio' ? 'Solo audio' : 'Video'} ${ext.toUpperCase()}${quality} · da link`, outName, url: f.url });
+  toast(kind === 'audio' ? 'Download audio avviato. Controlla i download del browser.' : 'Download video avviato. Controlla i download del browser.', 'success');
+}
+
+/* =====================================================================
    CRONOLOGIA
    ===================================================================== */
 function addHistory(entry) {
@@ -2785,10 +2990,11 @@ function renderHistory() {
   clear.hidden = n === 0;
   list.innerHTML = state.history.map((h) => {
     const isUp = h.mode === 'upscale';
+    const isLink = h.mode === 'link';
     return `<article class="card history-item">
-      <span class="history-icon ${isUp ? 'upscale' : ''}">${icon(isUp ? 'sparkles' : 'convert')}</span>
+      <span class="history-icon ${isLink ? 'link' : isUp ? 'upscale' : ''}">${icon(isLink ? 'link' : isUp ? 'sparkles' : 'convert')}</span>
       <div class="history-main">
-        <div class="history-title"><span title="${escapeHtml(h.title)}">${escapeHtml(h.title)}</span><span class="history-mode ${isUp ? 'up' : ''}">${isUp ? 'Upscaling' : 'Conversione'}</span></div>
+        <div class="history-title"><span title="${escapeHtml(h.title)}">${escapeHtml(h.title)}</span><span class="history-mode ${isLink ? 'link' : isUp ? 'up' : ''}">${isLink ? 'Da link' : isUp ? 'Upscaling' : 'Conversione'}</span></div>
         <div class="history-meta" title="${escapeHtml(h.inputName)}">${escapeHtml(h.meta)}</div>
       </div>
       <div class="history-side">
@@ -2958,11 +3164,20 @@ function bindEvents() {
   stage.addEventListener('pointercancel', endDrag);
   stage.addEventListener('lostpointercapture', endDrag);
 
+  // da link
+  $('#linkAnalyzeBtn').addEventListener('click', analyzeLink);
+  $('#linkUrl').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); analyzeLink(); } });
+  $('#linkUrl').addEventListener('input', hideLinkError);
+  $('#linkUrl').addEventListener('paste', () => setTimeout(() => { if (normalizeLinkUrl($('#linkUrl').value)) analyzeLink(); }, 40));
+  $('#linkVideoBtn').addEventListener('click', () => startLinkDownload('video'));
+  $('#linkAudioBtn').addEventListener('click', () => startLinkDownload('audio'));
+
   // cronologia
   $('#historyList').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-history-id]'); if (!btn) return;
     const item = state.history.find((h) => h.id === btn.dataset.historyId);
-    if (item) downloadBlob(item.blob, item.outName);
+    if (!item) return;
+    if (item.url) clickDownloadUrl(item.url, item.outName); else downloadBlob(item.blob, item.outName);
   });
   $('#historyClear').addEventListener('click', () => {
     state.history = []; updateHistoryBadge(); renderHistory(); toast('Cronologia svuotata. I file non erano stati salvati da nessuna parte.', 'info');
