@@ -666,6 +666,9 @@ input[type=range]::-moz-range-thumb{background:var(--accent-a);border:2px solid 
 .link-actions .btn.audio:hover{background:rgba(255,255,255,.11)}
 .link-actions .btn.audio .ico{color:#d5b8ff}
 .link-disclaimer{font-size:.74rem;line-height:1.55;color:var(--muted)}
+.link-fallback{font-size:.8rem;line-height:1.55;color:var(--muted);margin-top:2px}
+.link-fallback a{color:#d5b8ff;font-weight:600;text-decoration:underline;text-underline-offset:2px}
+.link-fallback a:hover{color:#fff}
 .history-icon.link{background:rgba(90,170,255,.14);color:#8cc2ff}
 .history-mode.link{background:rgba(90,170,255,.14);color:#8cc2ff}
 .note-card h3{font-family:var(--font-display);font-size:1rem;font-weight:600;letter-spacing:-.01em;color:var(--ink);margin-bottom:8px}
@@ -706,7 +709,7 @@ input[type=range]::-moz-range-thumb{background:var(--accent-a);border:2px solid 
     <div class="sidebar-top">
       <a class="brand" href="#" data-nav="convert" aria-label="Image &amp; Video Converter, torna al convertitore">
         <span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-convert"></use></svg></span>
-        <span class="brand-text"><span class="brand-name">Image <span class="brand-dot">&amp;</span> Video Converter</span><span class="brand-version">v1.3.0</span></span>
+        <span class="brand-text"><span class="brand-name">Image <span class="brand-dot">&amp;</span> Video Converter</span><span class="brand-version">v1.3.1</span></span>
       </a>
       <button class="icon-btn ghost-dark collapse-btn" id="sidebarToggle" type="button" aria-label="Richiedi menu" title="Richiedi menu"><svg class="ico"><use href="#i-chevron-left"></use></svg></button>
     </div>
@@ -733,7 +736,7 @@ input[type=range]::-moz-range-thumb{background:var(--accent-a);border:2px solid 
         <span class="status-dot" id="engineDot"></span>
         <div class="engine-copy"><span class="engine-title">Motore locale</span><span class="engine-sub" id="engineLabel">FFmpeg su richiesta</span></div>
       </div>
-      <div class="sidebar-meta"><span>Versione 1.3.0</span><span>Build 005</span></div>
+      <div class="sidebar-meta"><span>Versione 1.3.1</span><span>Build 006</span></div>
     </div>
   </aside>
   <div class="sidebar-overlay" id="sidebarOverlay"></div>
@@ -745,7 +748,7 @@ input[type=range]::-moz-range-thumb{background:var(--accent-a);border:2px solid 
         <div class="crumbs"><span>Studio</span><span class="crumb-sep">/</span><strong id="crumbCurrent">Convertitore</strong></div>
         <div class="topbar-right">
           <span class="privacy-pill"><svg class="ico"><use href="#i-shield"></use></svg>100% nel browser</span>
-          <span class="version-pill"><span class="version-dot"></span>v1.3.0</span>
+          <span class="version-pill"><span class="version-dot"></span>v1.3.1</span>
         </div>
       </div>
     </header>
@@ -1021,6 +1024,7 @@ input[type=range]::-moz-range-thumb{background:var(--accent-a);border:2px solid 
                 <button class="btn primary" id="linkVideoBtn" type="button"><svg class="ico"><use href="#i-download"></use></svg><span id="linkVideoLabel">Scarica video</span></button>
                 <button class="btn audio" id="linkAudioBtn" type="button"><svg class="ico"><use href="#i-music"></use></svg><span id="linkAudioLabel">Solo audio</span></button>
               </div>
+              <p class="link-fallback" id="linkFallback" hidden>Il download non parte? <a id="linkFallbackLink" href="#" target="_blank" rel="noopener">Apri il link diretto</a></p>
               <p class="link-disclaimer">Il file arriva direttamente dal servizio di download al tuo browser. Per i video lunghi il download può richiedere qualche minuto.</p>
             </div>
           </div>
@@ -1086,9 +1090,10 @@ input[type=range]::-moz-range-thumb{background:var(--accent-a);border:2px solid 
         </div>
         <div class="about-grid">
           <div class="card about-card">
-            <div class="version-hero"><div><span class="section-kicker">Versione corrente</span><div class="version-number">1.3.0</div></div><span class="status-pill">Stabile</span></div>
+            <div class="version-hero"><div><span class="section-kicker">Versione corrente</span><div class="version-number">1.3.1</div></div><span class="status-pill">Stabile</span></div>
             <p class="about-p">Un numero di versione progressivo (SemVer) identifica ogni rilascio: <strong>maggiore</strong> per cambi incompatibili, <strong>minore</strong> per nuove funzioni, <strong>patch</strong> per correzioni.</p>
             <div class="timeline">
+              <div class="timeline-item"><span class="timeline-dot"></span><div><div class="timeline-head"><strong>v1.3.1</strong><span>21 dicembre 2026</span></div><p>Download da link più affidabile: il file si apre in una nuova scheda e, se il browser lo blocca, compare un link diretto da premere a mano.</p></div></div>
               <div class="timeline-item"><span class="timeline-dot"></span><div><div class="timeline-head"><strong>v1.3.0</strong><span>20 dicembre 2026</span></div><p>Nuova sezione "Da link": incolla l'indirizzo di un video (anche YouTube e Shorts) e scarica il video o solo l'audio.</p></div></div>
               <div class="timeline-item"><span class="timeline-dot"></span><div><div class="timeline-head"><strong>v1.2.0</strong><span>19 dicembre 2026</span></div><p>Nuovo tema scuro minimale con accenti magenta e viola, in linea con Reel Studio.</p></div></div>
               <div class="timeline-item"><span class="timeline-dot"></span><div><div class="timeline-head"><strong>v1.1.0</strong><span>19 dicembre 2026</span></div><p>Nuovo nome dell'app: Image &amp; Video Converter.</p></div></div>
@@ -1128,11 +1133,11 @@ input[type=range]::-moz-range-thumb{background:var(--accent-a);border:2px solid 
 <script>
 'use strict';
 /* =====================================================================
-       IMAGE & VIDEO CONVERTER v1.3.0 — convertitore universale, upscaling intelligente e download da link
+       IMAGE & VIDEO CONVERTER v1.3.1 — convertitore universale, upscaling intelligente e download da link
    Tutto vive in un unico file HTML. I file dell'utente non lasciano il browser.
    ===================================================================== */
-const APP_VERSION = '1.3.0';
-const BUILD = '005';
+const APP_VERSION = '1.3.1';
+const BUILD = '006';
 const MAX_UPSCALE_PIXELS = 20_000_000;
 const MAX_UPSCALE_SIDE = 8192;
 
@@ -2906,6 +2911,8 @@ function renderLinkResult() {
   $('#linkVideoLabel').textContent = video ? `Scarica video · ${String(video.ext || 'mp4').toUpperCase()}` : 'Video non disponibile';
   $('#linkAudioBtn').hidden = !audio;
   $('#linkAudioLabel').textContent = audio ? `Solo audio · ${String(audio.ext || 'mp3').toUpperCase()}` : 'Audio non disponibile';
+  $('#linkFallback').hidden = true;
+  $('#linkFallbackLink').setAttribute('href', '#');
   $('#linkResult').hidden = false;
 }
 function linkErrorText(status, raw) {
@@ -2950,14 +2957,18 @@ async function analyzeLink() {
   }
 }
 function clickDownloadUrl(url, name) {
-  // Iframe nascosto: il browser scarica il file senza lasciare la pagina.
-  const frame = document.createElement('iframe');
-  frame.hidden = true;
-  frame.setAttribute('aria-hidden', 'true');
-  frame.title = name || 'download';
-  frame.src = url;
-  document.body.appendChild(frame);
-  setTimeout(() => frame.remove(), 120000);
+  // Link temporaneo in una nuova scheda: il browser scarica il file e chiude la scheda da solo.
+  // Funziona anche quando i frame nascosti sono bloccati (Safari, Firefox, smartphone).
+  const a = document.createElement('a');
+  a.href = url;
+  a.target = '_blank';
+  a.rel = 'noopener';
+  if (name) a.download = name;
+  a.style.display = 'none';
+  a.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => a.remove(), 1000);
 }
 function startLinkDownload(kind) {
   const s = state.link, f = kind === 'audio' ? s.audio : s.video;
@@ -2966,9 +2977,11 @@ function startLinkDownload(kind) {
   const ext = String(f.ext || (kind === 'audio' ? 'mp3' : 'mp4')).toLowerCase();
   const outName = `${safeFileBase(d.title || `video-${kind}`)}.${ext}`;
   clickDownloadUrl(f.url, outName);
+  $('#linkFallbackLink').href = f.url;
+  $('#linkFallback').hidden = false;
   const quality = f.label && /^\d+p$/i.test(f.label) ? ` · ${f.label}` : '';
   addHistory({ mode: 'link', title: outName, inputName: s.url, meta: `${kind === 'audio' ? 'Solo audio' : 'Video'} ${ext.toUpperCase()}${quality} · da link`, outName, url: f.url });
-  toast(kind === 'audio' ? 'Download audio avviato. Controlla i download del browser.' : 'Download video avviato. Controlla i download del browser.', 'success');
+  toast(kind === 'audio' ? 'Download audio avviato. Se non parte, premi «Apri il link diretto».' : 'Download video avviato. Se non parte, premi «Apri il link diretto».', 'success');
 }
 
 /* =====================================================================
