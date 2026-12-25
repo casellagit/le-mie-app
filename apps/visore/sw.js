@@ -1,5 +1,5 @@
 /* Generato automaticamente da scripts/make-sw.mjs — non modificare a mano. */
-const VERSION = '7191e4fc38';
+const VERSION = 'ff0889e1b8';
 const CACHE = 'casa-vr-' + VERSION;
 const ASSETS = [
   "./assets/basis_transcoder-VXdx5NbI.wasm",
@@ -9,8 +9,8 @@ const ASSETS = [
   "./assets/draco_decoder-fzg4nYZr.js",
   "./assets/draco_wasm_wrapper-DxJM36Ib.js",
   "./assets/draco_wasm_wrapper-fZCQGLGb.js",
-  "./assets/index-B8BGjaUV.js",
   "./assets/index-B9CaNSpW.css",
+  "./assets/index-DxmUC7o9.js",
   "./decoders/basis/basis_transcoder.js",
   "./decoders/basis/basis_transcoder.wasm",
   "./decoders/draco/draco_decoder.js",

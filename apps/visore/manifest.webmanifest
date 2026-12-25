@@ -1,7 +1,7 @@
 {
-  "name": "Casa VR — visita i modelli in scala reale",
-  "short_name": "Casa VR",
-  "description": "Apri i modelli GLB della casa e visitandoli in scala reale su Meta Quest, anche senza rete dopo il primo caricamento.",
+  "name": "Quest Viewer — Naviga qualsiasi ambiente 3D in VR",
+  "short_name": "Quest Viewer",
+  "description": "Naviga qualsiasi ambiente 3D in VR: apri i modelli GLB su Meta Quest e nel browser, anche senza rete dopo il primo caricamento.",
   "lang": "it",
   "dir": "ltr",
   "start_url": "./",

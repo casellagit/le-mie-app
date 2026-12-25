@@ -4,12 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0f1621" />
-    <meta name="description" content="Quest Viewer — Naviga qualsiasi ambiente 3D in VR." />
+    <meta name="description" content="Quest Viewer — Naviga qualsiasi ambiente 3D in VR" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/png" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />
     <title>Quest Viewer — Naviga qualsiasi ambiente 3D in VR</title>
-    <script type="module" crossorigin src="./assets/index-B8BGjaUV.js"></script>
+    <script type="module" crossorigin src="./assets/index-DxmUC7o9.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-B9CaNSpW.css">
   </head>
   <body data-view="boot">
@@ -23,7 +23,7 @@
             <svg viewBox="0 0 48 48"><path d="M6 24 24 8l18 16v17a2 2 0 0 1-2 2H29V31H19v12H8a2 2 0 0 1-2-2Z" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/></svg>
           </span>
           <div>
-            <strong>Casa VR</strong>
+            <strong>Quest Viewer</strong>
             <span>Preparazione dell’app…</span>
           </div>
         </div>
@@ -38,11 +38,12 @@
                 <svg viewBox="0 0 48 48"><path d="M6 24 24 8l18 16v17a2 2 0 0 1-2 2H29V31H19v12H8a2 2 0 0 1-2-2Z" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/></svg>
               </span>
               <div>
-                <strong>Casa VR</strong>
+                <strong>Quest Viewer</strong>
                 <span>I tuoi modelli</span>
               </div>
             </div>
             <div class="library-head-actions">
+              <span id="app-version" class="chip" title="Versione dell'app">v1.0.2</span>
               <span id="xr-availability" class="chip">Controllo visore…</span>
               <button id="btn-install" class="btn btn-ghost hidden" type="button">Installa app</button>
             </div>
@@ -50,7 +51,7 @@
 
           <div class="library-intro">
             <div>
-              <h1 id="library-title">Quale casa vuoi visitare?</h1>
+              <h1 id="library-title">Quale ambiente vuoi esplorare?</h1>
               <p>Importa un file <strong>.glb</strong> dal visore o incolla un link diretto. I modelli restano sul dispositivo e funzionano anche senza rete.</p>
             </div>
             <div class="library-import">
@@ -61,7 +62,7 @@
               <input id="file-input" type="file" accept=".glb,model/gltf-binary" hidden />
               <form id="url-form" class="url-form" autocomplete="off">
                 <label class="sr-only" for="url-input">Link diretto al file GLB</label>
-                <input id="url-input" type="url" inputmode="url" placeholder="https://esempio.it/casa.glb" spellcheck="false" />
+                <input id="url-input" type="url" inputmode="url" placeholder="https://esempio.it/ambiente.glb" spellcheck="false" />
                 <button class="btn btn-secondary" type="submit">Scarica da link</button>
               </form>
               <p class="micro-copy">Sul Quest copia il file via USB nella cartella <strong>Download</strong>, poi premi “Importa GLB”. Il server del link deve consentire la lettura del file.</p>
@@ -278,7 +279,7 @@
         <div class="tutorial-card">
           <button id="tutorial-x" class="icon-btn tutorial-x" type="button" aria-label="Chiudi guida">×</button>
           <span class="hud-kicker">Guida ai comandi</span>
-          <h2 id="tutorial-title">Benvenuto in Casa VR</h2>
+          <h2 id="tutorial-title">Benvenuto in Quest Viewer</h2>
           <p id="tutorial-lead" class="muted">Quattro cose da sapere prima di entrare. Puoi riaprire questa guida dal pulsante “Guida”.</p>
           <div class="tutorial-grid">
             <article class="tutorial-item">
